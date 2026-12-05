@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0
+
+- `pretty-jsdoc-lines` wraps a JSDoc tag whose object type literal sits on one line longer than 120 columns: `{{` ends the tag line and each top-level member gets its own line.
+- The `indent` docs had the `f(a || b)` example in the wrong section: an operator line inside call parentheses is indented one level past the argument it continues.
+
 ## 0.11.0
 
 - Add `pretty-click-css`, which lays out click-css class tokens (base tokens first, one selector per line, tokens and declarations in ASCII order, the shorthands click-css has) and reports unknown and repeated properties; it is in no config.

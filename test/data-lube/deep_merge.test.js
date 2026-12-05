@@ -87,7 +87,12 @@ describe(
 				}
 				/**
 				 * @param {string} name
-				 * @returns {{ a?: number, b?: number, left?: ReturnType<typeof diamond>, right?: ReturnType<typeof diamond> }}
+				 * @returns {{
+				 *   a?: number,
+				 *   b?: number,
+				 *   left?: ReturnType<typeof diamond>,
+				 *   right?: ReturnType<typeof diamond>
+				 * }}
 				 */
 				function diamond(name) {
 					/** @type {ReturnType<typeof diamond>} */

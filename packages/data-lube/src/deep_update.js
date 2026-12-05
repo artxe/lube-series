@@ -616,7 +616,14 @@ function release(scope) {
 		revoke()
 	}
 }
-/** @type {{ Array: ProxyHandler<[ DraftState ]>, Map: ProxyHandler<DraftState>, Object: ProxyHandler<DraftState>, Set: ProxyHandler<DraftState> }} */
+/**
+ * @type {{
+ *   Array: ProxyHandler<[ DraftState ]>,
+ *   Map: ProxyHandler<DraftState>,
+ *   Object: ProxyHandler<DraftState>,
+ *   Set: ProxyHandler<DraftState>
+ * }}
+ */
 const handlers = {
 	Array: {
 		defineProperty: (target, key, descriptor) => draft_traps.defineProperty(target[0], key, descriptor),

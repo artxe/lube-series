@@ -78,7 +78,9 @@ function count_same_line(comments, line) {
 }
 /**
  * @param {import("eslint").Rule.RuleContext} context
- * @returns {{ verify: (entries: import("../../private.js").OrderEntry[], message_id: string, layout: import("../../private.js").OrderLayout, get_level?: ((node: import("../../private.js").OrderNode) => number) | undefined) => void; }}
+ * @returns {{
+ *   verify: (entries: import("../../private.js").OrderEntry[], message_id: string, layout: import("../../private.js").OrderLayout, get_level?: ((node: import("../../private.js").OrderNode) => number) | undefined) => void
+ * }}
  */
 function create_reorder(context) {
 	const source_code = context.sourceCode

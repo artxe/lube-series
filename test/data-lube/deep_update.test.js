@@ -17,7 +17,11 @@ describe(
 			"__proto__ key",
 			() => {
 				const next = deepUpdate(
-					/** @type {{ nested: { __proto__?: { polluted: number }, polluted?: number } }} */({ nested: {} })/**/,
+					/**
+					 * @type {{
+					 *   nested: { __proto__?: { polluted: number }, polluted?: number }
+					 * }}
+					 */({ nested: {} })/**/,
 					draft => {
 						draft.nested.__proto__ = { polluted: 1 }
 					}
@@ -742,7 +746,11 @@ describe(
 			() => {
 				const cyclic = deepUpdate(
 					deepFreeze(
-						/** @type {{ user: { address: { city: string }, self?: { owner: { address: { city: string } } } } }} */({
+						/**
+						 * @type {{
+						 *   user: { address: { city: string }, self?: { owner: { address: { city: string } } } }
+						 * }}
+						 */({
 							user: { address: { city: "Seoul" } }
 						})/**/
 					),
@@ -765,7 +773,12 @@ describe(
 				assert.isFalse(has_proxy(cyclic))
 				const keyed = deepUpdate(
 					deepFreeze(
-						/** @type {{ map: Map<{ owner: { id: number } }, number>, user: { id: number } }} */({ map: new Map(), user: { id: 1 } })/**/
+						/**
+						 * @type {{
+						 *   map: Map<{ owner: { id: number } }, number>,
+						 *   user: { id: number }
+						 * }}
+						 */({ map: new Map(), user: { id: 1 } })/**/
 					),
 					draft => {
 						draft.map.set({ owner: draft.user }, 1)
@@ -858,7 +871,14 @@ describe(
 			() => {
 				const base = { a: { x: 1 } }
 				const next = deepUpdate(
-					/** @type {{ a: { x: number }, b?: Record<string, unknown>, m?: Map<number, unknown> & { extra?: number }, o?: { p?: unknown } }} */(base)/**/,
+					/**
+					 * @type {{
+					 *   a: { x: number },
+					 *   b?: Record<string, unknown>,
+					 *   m?: Map<number, unknown> & { extra?: number },
+					 *   o?: { p?: unknown }
+					 * }}
+					 */(base)/**/,
 					draft => {
 						/** @type {Record<string, unknown>} */
 						const frozen = { ref: draft.a }
@@ -1125,7 +1145,14 @@ describe(
 		it(
 			"graph recipe keeps frozen added values that hold originals or getters",
 			() => {
-				/** @type {{ a: { n: number }, b: { n: number }, holder?: { a: { n: number } }, view?: { readonly b: { n: number } } }} */
+				/**
+				 * @type {{
+				 *   a: { n: number },
+				 *   b: { n: number },
+				 *   holder?: { a: { n: number } },
+				 *   view?: { readonly b: { n: number } }
+				 * }}
+				 */
 				const base = { a: { n: 1 }, b: { n: 1 } }
 				const holder = Object.freeze({ a: base.a })
 				const view = Object.freeze(
@@ -1324,7 +1351,12 @@ describe(
 				assert.equal(cleared.map.size, 0)
 				assert.equal(cleared.set.size, 0)
 				const keyed = deepUpdate(
-					/** @type {{ map: Map<{ id: number }, number>, user: { id: number } }} */({ map: new Map(), user: { id: 1 } })/**/,
+					/**
+					 * @type {{
+					 *   map: Map<{ id: number }, number>,
+					 *   user: { id: number }
+					 * }}
+					 */({ map: new Map(), user: { id: 1 } })/**/,
 					draft => {
 						draft.map.set(draft.user, 1)
 						draft.user.id = 2
@@ -1614,7 +1646,11 @@ describe(
 					/** @type {{ b: unknown }} */(next.a.b)/**/.b,
 					next.a
 				)
-				/** @returns {{ cfg: { alerts: { channels: string[], quiet: { from: string } }, sensors: Record<string, { max: number }> } }} */
+				/**
+				 * @returns {{
+				 *   cfg: { alerts: { channels: string[], quiet: { from: string } }, sensors: Record<string, { max: number }> }
+				 * }}
+				 */
 				function create_state() {
 					return {
 						cfg: {
@@ -1777,7 +1813,14 @@ describe(
 				const next = deepUpdate(
 					base,
 					draft => {
-						/** @type {{ list: ReturnType<typeof create>["user"][], map: Map<{ city: string }, { done: boolean, id: number }[]>, self?: typeof wrapper, set: Set<ReturnType<typeof create>["user"]> }} */
+						/**
+						 * @type {{
+						 *   list: ReturnType<typeof create>["user"][],
+						 *   map: Map<{ city: string }, { done: boolean, id: number }[]>,
+						 *   self?: typeof wrapper,
+						 *   set: Set<ReturnType<typeof create>["user"]>
+						 * }}
+						 */
 						const wrapper = {
 							list: [ draft.user ],
 							map: new Map(
@@ -1934,7 +1977,13 @@ describe(
 					}
 				)
 				assert.deepEqual(
-					/** @type {{ address?: { city: string }, name: string | undefined, tags?: string[] }} */(next.user)/**/,
+					/**
+					 * @type {{
+					 *   address?: { city: string },
+					 *   name: string | undefined,
+					 *   tags?: string[]
+					 * }}
+					 */(next.user)/**/,
 					{ name: "Lee", tags: [ "a" ] }
 				)
 				assert.equal(next.list, base.list)
@@ -3024,7 +3073,16 @@ describe(
 			() => {
 				const shared = { n: 1 }
 				const other = { m: 1 }
-				/** @type {{ a: { n: number }, b: { n: number }, c: { m: number }, d: { m: number }, x?: { keep: unknown, ref: unknown }, y?: { keep: unknown, ref: unknown } }} */
+				/**
+				 * @type {{
+				 *   a: { n: number },
+				 *   b: { n: number },
+				 *   c: { m: number },
+				 *   d: { m: number },
+				 *   x?: { keep: unknown, ref: unknown },
+				 *   y?: { keep: unknown, ref: unknown }
+				 * }}
+				 */
 				const state = {
 					a: shared,
 					b: shared,
@@ -3253,7 +3311,16 @@ describe(
 					5
 				)
 				assert.deepEqual(defined.list, [ { n: 6 } ])
-				/** @returns {{ a: { n: number }, b?: unknown, list: unknown[], map: Map<string, unknown>, set: Set<unknown>, w?: unknown }} */
+				/**
+				 * @returns {{
+				 *   a: { n: number },
+				 *   b?: unknown,
+				 *   list: unknown[],
+				 *   map: Map<string, unknown>,
+				 *   set: Set<unknown>,
+				 *   w?: unknown
+				 * }}
+				 */
 				function base() {
 					return {
 						a: { n: 1 },

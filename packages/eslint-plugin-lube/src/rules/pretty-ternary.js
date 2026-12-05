@@ -100,7 +100,11 @@ export default {
 		}
 		/**
 		 * @param {import("../../private.js").TernaryNode} node
-		 * @returns {{ alternate: import("../../private.js").TernaryNode, consequent: import("../../private.js").TernaryNode, test: import("../../private.js").TernaryNode }}
+		 * @returns {{
+		 *   alternate: import("../../private.js").TernaryNode,
+		 *   consequent: import("../../private.js").TernaryNode,
+		 *   test: import("../../private.js").TernaryNode
+		 * }}
 		 */
 		function get_parts(node) {
 			return node.type == "TSConditionalType"

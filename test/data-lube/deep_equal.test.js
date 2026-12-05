@@ -642,7 +642,22 @@ describe(
 				}
 				/**
 				 * @param {number} index
-				 * @returns {{ bigint: bigint, date: Date, flag: boolean, float: number, list: (number | string)[], map: Map<number, { index: number }>, nan: number, none: null, regexp: RegExp, set: Set<number>, symbol: symbol, wide: Record<string, number>, wide_map: Map<number, number>, wide_set: Set<number> }}
+				 * @returns {{
+				 *   bigint: bigint,
+				 *   date: Date,
+				 *   flag: boolean,
+				 *   float: number,
+				 *   list: (number | string)[],
+				 *   map: Map<number, { index: number }>,
+				 *   nan: number,
+				 *   none: null,
+				 *   regexp: RegExp,
+				 *   set: Set<number>,
+				 *   symbol: symbol,
+				 *   wide: Record<string, number>,
+				 *   wide_map: Map<number, number>,
+				 *   wide_set: Set<number>
+				 * }}
 				 */
 				function variety(index) {
 					return {

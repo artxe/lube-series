@@ -6,7 +6,8 @@
   "disableClaudeAiConnectors": true,
   "enableArtifact": false,
   "env": {
-    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000"
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "200000",
+    "CLAUDE_CODE_FORK_SUBAGENT": "0"
   },
   "hooks": {
     "PreToolUse": [
@@ -63,7 +64,10 @@
       "Bash(curl *://127.0.0.1*)",
       "Bash(curl *://localhost*)",
       "Bash(cut *)",
+      "Bash(date \"+*)",
       "Bash(date +*)",
+      "Bash(date -u +*)",
+      "Bash(date -u)",
       "Bash(date)",
       "Bash(diff *)",
       "Bash(du *)",
@@ -88,6 +92,8 @@
       "Bash(ls *)",
       "Bash(mkdir *)",
       "Bash(mv *)",
+      "Bash(netstat -an -p tcp)",
+      "Bash(netstat -ano -p tcp)",
       "Bash(node *)",
       "Bash(node .tmp/*)",
       "Bash(npm *)",
@@ -119,6 +125,7 @@
       "Bash(unzip -l *)",
       "Bash(unzip -p *)",
       "Bash(wc *)",
+      "Bash(where *)",
       "Bash(which *)",
       "Bash(xargs *)",
       "Edit(/**)",
@@ -179,6 +186,8 @@
       "PowerShell(gh search *)",
       "PowerShell(git *)",
       "PowerShell(ls *)",
+      "PowerShell(netstat -an -p tcp)",
+      "PowerShell(netstat -ano -p tcp)",
       "PowerShell(node *)",
       "PowerShell(node .tmp/*)",
       "PowerShell(npm *)",

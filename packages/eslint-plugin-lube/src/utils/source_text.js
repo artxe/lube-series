@@ -9,7 +9,24 @@ const quote_regex = /^["']/
 const space_regex = /\s/
 /**
  * @param {import("eslint").SourceCode} source_code
- * @returns {{ comment_by_end: Map<number, import("../../private.js").Comment>; comment_by_start: Map<number, import("../../private.js").Comment>; count_comments(start: number, end: number): number; crosses_edit(position: number): boolean; edit(start: number, end: number, value: string): void; eol: string; get_indent(index: number): string; get_line_start: (index: number) => number; get_token_indent(position: number, indent: string): string; has_multiline_literal(start: number, end: number): boolean; is_space: (code: number) => boolean; render(start: number, end: number): string; skip_left(position: number, limit: number): number; skip_right(position: number, limit: number): number; text: string; to_lf(value: string): string; }}
+ * @returns {{
+ *   comment_by_end: Map<number, import("../../private.js").Comment>,
+ *   comment_by_start: Map<number, import("../../private.js").Comment>,
+ *   count_comments(start: number, end: number): number,
+ *   crosses_edit(position: number): boolean,
+ *   edit(start: number, end: number, value: string): void,
+ *   eol: string,
+ *   get_indent(index: number): string,
+ *   get_line_start: (index: number) => number,
+ *   get_token_indent(position: number, indent: string): string,
+ *   has_multiline_literal(start: number, end: number): boolean,
+ *   is_space: (code: number) => boolean,
+ *   render(start: number, end: number): string,
+ *   skip_left(position: number, limit: number): number,
+ *   skip_right(position: number, limit: number): number,
+ *   text: string,
+ *   to_lf(value: string): string
+ * }}
  */
 function create_source_text(source_code) {
 	const text = source_code.text

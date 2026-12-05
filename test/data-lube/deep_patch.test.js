@@ -377,7 +377,15 @@ describe(
 					}
 				}
 				const before = deepFreeze(
-					/** @type {{ at?: Date, bytes?: Uint8Array, list: { member: Member }[], owner: Member | null, registry?: Registry }} */({ list: [], owner: null })/**/
+					/**
+					 * @type {{
+					 *   at?: Date,
+					 *   bytes?: Uint8Array,
+					 *   list: { member: Member }[],
+					 *   owner: Member | null,
+					 *   registry?: Registry
+					 * }}
+					 */({ list: [], owner: null })/**/
 				)
 				const inner = new Member()
 				const after = {

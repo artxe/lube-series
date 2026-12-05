@@ -3,7 +3,10 @@ import { CancelError } from "./errors.js"
 import { check_options } from "./options.js"
 import { clamp_delay, noop, on_abort } from "./signal.js"
 /**
- * @param {{ concurrency?: number | undefined, rate?: { count: number, per: number, window?: "fixed" | "sliding" | undefined } | undefined }} options
+ * @param {{
+ *   concurrency?: number | undefined,
+ *   rate?: { count: number, per: number, window?: "fixed" | "sliding" | undefined } | undefined
+ * }} options
  * @param {() => void=} on_idle
  * @returns {LimiterState}
  */

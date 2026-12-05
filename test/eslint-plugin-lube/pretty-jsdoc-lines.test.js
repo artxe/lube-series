@@ -29,6 +29,30 @@ new RuleTester().run(
 				output: "/**\n * Counts.\n * @returns {number}\n * @throws {Error}\n */\nfunction f() {}"
 			},
 			{
+				code: "/** @returns {{ user: Awaited<ReturnType<typeof fetch_user>>, orders: Awaited<ReturnType<typeof fetch_orders>>, cart: Awaited<ReturnType<typeof fetch_cart>> }} */\nfunction f() {}",
+				errors: [
+					{
+						message: "Write the members of this long JSDoc object type one a line"
+					}
+				],
+				output: "/**\n * @returns {{\n *   user: Awaited<ReturnType<typeof fetch_user>>,\n *   orders: Awaited<ReturnType<typeof fetch_orders>>,\n *   cart: Awaited<ReturnType<typeof fetch_cart>>\n * }}\n */\nfunction f() {}"
+			},
+			{
+				code: "/**\n * @param {number} a\n * @param {{ alpha: Array<string, number>, beta: Map<string, Set<number>>, gamma: { x: { y: number }, z: string }, delta: boolean; }} total\n */\nfunction f(a, total) {}",
+				errors: [ { messageId: "wrap" } ],
+				output: "/**\n * @param {number} a\n * @param {{\n *   alpha: Array<string, number>,\n *   beta: Map<string, Set<number>>,\n *   gamma: { x: { y: number }, z: string },\n *   delta: boolean\n * }} total\n */\nfunction f(a, total) {}"
+			},
+			{
+				code: "function outer() {\n\t/** @type {{ first_member: Array<string, number>, second_member: Map<string, Set<number>>, third_member: (a: number, b: string) => void, fourth: boolean }} */\n\tconst a = 1\n}",
+				errors: [ { messageId: "wrap" } ],
+				output: "function outer() {\n\t/**\n\t * @type {{\n\t *   first_member: Array<string, number>,\n\t *   second_member: Map<string, Set<number>>,\n\t *   third_member: (a: number, b: string) => void,\n\t *   fourth: boolean\n\t * }}\n\t */\n\tconst a = 1\n}"
+			},
+			{
+				code: "/**\n * @returns {{ user: Awaited<ReturnType<typeof fetch_user>>, orders: Awaited<ReturnType<typeof fetch_orders>>, cart: Awaited<ReturnType<typeof fetch_cart>> }}\n */\nfunction f() {}",
+				errors: [ { messageId: "wrap" } ],
+				output: "/**\n * @returns {{\n *   user: Awaited<ReturnType<typeof fetch_user>>,\n *   orders: Awaited<ReturnType<typeof fetch_orders>>,\n *   cart: Awaited<ReturnType<typeof fetch_cart>>\n * }}\n */\nfunction f() {}"
+			},
+			{
 				code: "a(); /** @param {A} a @returns {B} */ function f(a) {}",
 				errors: [ { messageId: "many" } ],
 				output: null
@@ -42,6 +66,8 @@ new RuleTester().run(
 			"/** @type {{ a: number, b: string }} */\nlet a",
 			"/** {@link A} and @see B */\nlet a",
 			"/**\n * @param {{\n * a: number\n * b: string\n * }} total\n */\nfunction f(total) {}",
+			"/**\n * @returns {{\n *   user: Awaited<ReturnType<typeof fetch_user>>,\n *   orders: Awaited<ReturnType<typeof fetch_orders>>,\n *   cart: Awaited<ReturnType<typeof fetch_cart>>\n * }}\n */\nfunction f() {}",
+			"/** @type {{ alpha: Array<string, number>, beta: Map<string, Set<number>> }} */\nlet a",
 			"/**\n * @type {{\n *   plugins: A\n *   rules: B\n * }}\n */\nconst plugin = {}",
 			"/**\n * @example\n * f()\n */\nfunction f() {}",
 			"const a = /** @type {A} */(b)/**/",

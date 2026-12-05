@@ -41,7 +41,7 @@ const a = b
 	|| c
 f(
 	a
-	|| b
+		|| b
 )
 switch (a) {
 case 1:
@@ -74,7 +74,7 @@ const a = b
 || c
 f(
 	a
-		|| b
+	|| b
 )
 if (a) {
 	/**

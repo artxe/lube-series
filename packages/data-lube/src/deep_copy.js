@@ -456,7 +456,10 @@ function copy_set(clone, value, copies, proto) {
 }
 /**
  * @param {ArrayBufferView} value
- * @param {{ BYTES_PER_ELEMENT?: number, new (buffer: ArrayBufferLike, offset?: number, length?: number): ArrayBufferView }} constructor
+ * @param {{
+ *   BYTES_PER_ELEMENT?: number,
+ *   new (buffer: ArrayBufferLike, offset?: number, length?: number): ArrayBufferView
+ * }} constructor
  * @param {Map<WeakKey, WeakKey>} copies
  * @returns {ArrayBufferView}
  */
