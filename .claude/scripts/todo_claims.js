@@ -7,12 +7,19 @@ import {
 	statSync,
 	writeFileSync
 } from "node:fs"
-import { pathToFileURL } from "node:url"
-const CLAIMS_DIR = ".tmp/claims"
+import { basename, dirname, resolve } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
+const WORKTREE_ROOT = /\/(?:\.tmp\/wt|\.claude\/worktrees)\/[^/]+$/
+const WORKTREE_PATH = /(?:^|\/)(?:\.tmp\/wt|\.claude\/worktrees)\//
+const BACKSLASH = /\\/g
+const ROOT = repo_root()
+const CLAIMS_DIR = `${ROOT}/.tmp/claims`
+const UNTRACKED_IDS = [ "claude-notes", "full-check" ]
 const JSON_FILE = /\.json$/
 export const APART = /apart\s+([^:;]*)/
 export const WORD = /[^\s,;]+/g
 export const ITEM = /^- (\[[^\]]+\])\s*((?:(?:after|apart)\s[^:]*:\s*)*)(.*)$/
+const DIR_FLAG = "--dir"
 const TODO_FLAG = "--todo"
 const KINDS = [
 	"part",
@@ -64,7 +71,13 @@ export function caps_of(text) {
 /**
  * @param {string} id an item's id without brackets
  * @param {string} worktree the worktree path the part works in, or - for a main-session claim
- * @param {{ kind?: string, apart?: string[], caps?: { total?: number, browser?: number, comfy?: number }, dir?: string, now?: number }} options kind part, browser, comfy, alone or note; the ids the item is apart from; the caps (none when not named); the claims folder; the clock
+ * @param {{
+ *   kind?: string,
+ *   apart?: string[],
+ *   caps?: { total?: number, browser?: number, comfy?: number },
+ *   dir?: string,
+ *   now?: number
+ * }} options kind part, browser, comfy, alone or note; the ids the item is apart from; the caps (none when not named); the claims folder; the clock
  * @returns {{ ok: true, took_over?: string } | { ok: false, reason: string }} whether the claim was made, and why not
  */
 export function claim(id, worktree, options = {}) {
@@ -178,19 +191,55 @@ function claim_line(id, result) {
 export function claim_pairs(pairs, todo_text, options = {}) {
 	const caps = caps_of(todo_text)
 	return pairs.map(
-		({ id, kind, worktree }) => ({
-			id,
-			result: claim(
+		({ id, kind, worktree }) => {
+			const why = claim_refusal(todo_text, id, worktree, kind)
+			return {
 				id,
-				worktree,
-				{
-					...options,
-					apart: apart_of(todo_text, id),
-					caps,
-					kind
-				}
-			)
-		})
+				result: why
+					? { ok: false, reason: why }
+					: claim(
+						id,
+						worktree,
+						{
+							...options,
+							apart: apart_of(todo_text, id),
+							caps,
+							kind
+						}
+					)
+			}
+		}
+	)
+}
+/**
+ * @param {string} todo_text the TODO file's text, empty when none was read
+ * @param {string} id an item's id without brackets
+ * @param {string} worktree the worktree the claim names
+ * @param {string} kind the claim's kind
+ * @returns {string | null} why the claim is refused before the claims folder is read, or null
+ */
+export function claim_refusal(todo_text, id, worktree, kind) {
+	if (worktree != "-" && !is_worktree_path(worktree)) {
+		return `worktree ${worktree} is neither - nor a path under .tmp/wt/ or .claude/worktrees/`
+	}
+	const own = basename(
+		worktree.replace(BACKSLASH, "/")
+	) == id
+	const answers_item = kind == "note" || worktree == "-" || own || UNTRACKED_IDS.includes(id)
+	if (todo_text && !answers_item && !todo_text.split(/\r?\n/).some(
+		each => each.startsWith(`- [${id}]`)
+	)) {
+		return "done or gone"
+	}
+	return null
+}
+/**
+ * @param {string} worktree a claim's worktree
+ * @returns {boolean} whether it is a path under .tmp/wt/ or .claude/worktrees/, the only kind whose absence marks a claim cut off
+ */
+function is_worktree_path(worktree) {
+	return WORKTREE_PATH.test(
+		worktree.replace(BACKSLASH, "/")
 	)
 }
 /**
@@ -312,7 +361,7 @@ export function read_claims(
 				{
 					apart: Array.isArray(data.apart) ? data.apart.map(String) : [],
 					at,
-					cut_off: !existsSync(worktree) && now - Date.parse(at) > GRACE_MS,
+					cut_off: is_worktree_path(worktree) && !existsSync(resolve(ROOT, worktree)) && now - Date.parse(at) > GRACE_MS,
 					kind: String(data.kind ?? "part"),
 					worktree
 				}
@@ -342,6 +391,15 @@ export function release(id, dir = CLAIMS_DIR, options = {}) {
 	)
 	return { ok: true }
 }
+/** @returns {string} the repository root with forward slashes, from the script's own place (a worktree copy resolves to the main tree) */
+function repo_root() {
+	const here = resolve(
+		dirname(fileURLToPath(import.meta.url)),
+		"../.."
+	).replace(BACKSLASH, "/")
+	const cut = here.search(WORKTREE_ROOT)
+	return cut < 0 ? here : here.slice(0, cut)
+}
 /**
  * @param {Map<string, { worktree: string, at: string, cut_off: boolean, kind: string, apart: string[] }>} claims the claims read
  * @param {{ total?: number, browser?: number, comfy?: number }} caps the caps named
@@ -360,14 +418,27 @@ export function summary(claims, caps = {}) {
 		return `${counted.filter(info => info.kind == kind).length}${caps[kind] === undefined ? "" : `/${caps[kind]}`}`
 	}
 }
+/**
+ * @param {string[]} args the arguments; the flag and its value are removed
+ * @param {string} flag the flag's name
+ * @returns {string | undefined} the flag's value, if given
+ */
+function take_flag(args, flag) {
+	const at = args.indexOf(flag)
+	return at < 0 ? undefined : args.splice(at, 2)[1]
+}
 if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
 	const args = process.argv.slice(2)
-	const flag = args.indexOf(TODO_FLAG)
-	const todo = flag >= 0 ? args.splice(flag, 2)[1] ?? "TODO.md" : "TODO.md"
+	const todo = take_flag(args, TODO_FLAG) ?? `${ROOT}/TODO.md`
+	const dir = take_flag(args, DIR_FLAG) ?? CLAIMS_DIR
 	const [ command, id, worktree, kind = "part" ] = args
 	const text = existsSync(todo) ? readFileSync(todo, "utf8") : ""
 	if (command == "claim" && id?.includes(":")) {
-		const done = claim_pairs(parse_pairs(args.slice(1)), text)
+		const done = claim_pairs(
+			parse_pairs(args.slice(1)),
+			text,
+			{ dir }
+		)
 		for (const each of done) {
 			process.stdout.write(
 				claim_line(each.id, each.result)
@@ -375,19 +446,19 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
 		}
 		process.exitCode = done.some(each => each.result.ok) ? 0 : 1
 	} else if (command == "claim" && id && worktree && KINDS.includes(kind)) {
-		const result = claim(
-			id,
-			worktree,
-			{
-				apart: apart_of(text, id),
-				caps: caps_of(text),
-				kind
-			}
+		const [ done ] = claim_pairs(
+			[ { id, kind, worktree } ],
+			text,
+			{ dir }
 		)
+		const result = done?.result ?? {
+			ok: false,
+			reason: "nothing claimed"
+		}
 		process.stdout.write(claim_line(id, result))
 		process.exitCode = result.ok ? 0 : 1
 	} else if (command == "release" && id) {
-		const result = release(id, CLAIMS_DIR, { worktree })
+		const result = release(id, dir, { worktree })
 		if (!result.ok) {
 			process.stdout.write(
 				`refused release: ${result.reason}\n`
@@ -395,18 +466,18 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
 			process.exitCode = 1
 		}
 	} else if (command == "list") {
-		const claims = read_claims()
+		const claims = read_claims(dir)
 		for (const [ each, info ] of claims) {
 			process.stdout.write(
 				`${each} ${info.worktree} ${info.kind} ${info.at} ${minutes_since(info.at)}min${info.cut_off ? " cut off" : ""}\n`
 			)
 		}
 		process.stdout.write(
-			`${summary(claims, caps_of(existsSync(todo) ? readFileSync(todo, "utf8") : ""))}\n`
+			`${summary(claims, caps_of(text))}\n`
 		)
 	} else {
 		process.stdout.write(
-			`usage: claim <id> <worktree> [${KINDS.join("|")}] [--todo <file>] | claim <id>:<worktree>[:kind]... [--todo <file>] | release <id> [worktree] | list\n`
+			`usage: claim <id> <worktree> [${KINDS.join("|")}] | claim <id>:<worktree>[:kind]... | release <id> [worktree] | list; each with [--todo <file>] [--dir <claims folder>]\n`
 		)
 		process.exitCode = 1
 	}

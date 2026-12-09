@@ -7,7 +7,5 @@ minimumReleaseAgeExclude:
   - dom-eater
   - eslint-plugin-lube
   - hangul-lube
-ignoredBuiltDependencies:
-  - esbuild
 packages:
   - packages/*

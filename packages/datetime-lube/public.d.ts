@@ -1,9 +1,4 @@
 /**
- * A unit of time, as `diff` counts it and `add` reads it after a number: years, months, weeks, days,
- * hours, minutes, seconds and milliseconds. `startOf` and `endOf` take every unit but `"sss"`.
- */
-export type Unit = "Y" | "M" | "W" | "D" | "H" | "m" | "s" | "sss"
-/**
  * An IANA time zone name, see {@link https://en.wikipedia.org/wiki/List_of_tz_database_time_zones}.
  * The names are suggested, and any other string is accepted, such as a name from a database
  * or `Intl.DateTimeFormat().resolvedOptions().timeZone`; a zone that `Intl` rejects throws a `RangeError`.
@@ -608,4 +603,9 @@ export type TimeZone =
 	| "Universal"
 	| "W-SU"
 	| "WET"
+/**
+ * A unit of time, as `diff` counts it and `add` reads it after a number: years, months, weeks, days,
+ * hours, minutes, seconds and milliseconds. `startOf` and `endOf` take every unit but `"sss"`.
+ */
+export type Unit = "Y" | "M" | "W" | "D" | "H" | "m" | "s" | "sss"
 	| "Zulu"

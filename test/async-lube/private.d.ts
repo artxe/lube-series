@@ -25,6 +25,11 @@ export type DurableSimSent = {
 	start: number
 }
 export type DurableSimWorker = { alive: boolean, durable: Durable<DurableSimInput, string[]>, id: string, serve: AbortController | undefined }
+export interface DynamicFlow {
+	add(node: Ref, ...args: (Ref | DynamicOptions)[]): DynamicFlow
+	edge(from: Ref, targets: readonly Ref[], select: () => Ref | null): DynamicFlow
+	run(state?: unknown, options?: RunOptions): FlowRun<unknown, unknown>
+}
 export type DynamicOptions = {
 	catch?: (...args: unknown[]) => unknown
 	concurrency?: number
@@ -35,12 +40,6 @@ export type DynamicOptions = {
 	retry?: { count: number, delay: number }
 	timeout?: number
 }
-export interface DynamicFlow {
-	add(node: Ref, ...args: (Ref | DynamicOptions)[]): DynamicFlow
-	edge(from: Ref, targets: readonly Ref[], select: () => Ref | null): DynamicFlow
-	run(state?: unknown, options?: RunOptions): FlowRun<unknown, unknown>
-}
-export type MergeContext = NodeContext<{ a: number[], b: number[], c: number[], i: number, j: number }>
 export type Echo = {
 	body: string
 	headers: import("node:http").IncomingHttpHeaders
@@ -51,34 +50,6 @@ export type Flaky = {
 	count: number
 	idempotency_key: string | null
 }
-export type SimCall = { args: string, attempt: number, epoch: number, index: number | undefined, key: string, node: string }
-export type SimFlow = {
-	add(node: Ref, ...args: (DependencyPolicy | Ref | SimOptions)[]): SimFlow
-	edge(from: Ref, targets: Ref[], select: () => Ref | null): SimFlow
-	run(state?: unknown, options?: RunOptions): FlowRun<unknown, unknown>
-}
-export type SimMode = "edges" | "finish" | "goto" | "plain"
-export type SimOptions = { [option: string]: unknown, name: string }
-export type SimOutcome = { describe: string[], log: string[], problems: string[] }
-export type SimRng = {
-	chance(p: number): boolean
-	int(n: number): number
-	next(): number
-	pick<T>(list: readonly T[]): T
-}
-export type SimSpec = {
-	coop: boolean
-	delay: number[]
-	deps: number[]
-	fail: number
-	kind: "each" | "fn" | "input" | "sub"
-	name: string
-	options: SimOptions
-	ref: Ref | undefined
-	release: boolean
-}
-export type SimTimer = { at: number, every: number | undefined, fn: () => void, id: number, seq: number }
-export type SimToken = { node: string, released: string[], token: number, value: string }
 export type FuzzEnd = { error?: unknown, kind: "break" | "end" | "error" | "hang" | "never", t: number }
 export type FuzzEvent = { t: number, v: unknown }
 export type FuzzInner =
@@ -127,6 +98,35 @@ export type HttpFuzzExpect = {
 }
 export type HttpFuzzHooks = { delay: number, error: unknown[], refresh: number, request: number, response: number, unauthorized: unknown[], when: number }
 export type HttpFuzzTimer = { fn: () => void, owner: string, real: ReturnType<typeof setTimeout> | undefined }
+export type MergeContext = NodeContext<{ a: number[], b: number[], c: number[], i: number, j: number }>
+export type SimCall = { args: string, attempt: number, epoch: number, index: number | undefined, key: string, node: string }
+export type SimFlow = {
+	add(node: Ref, ...args: (DependencyPolicy | Ref | SimOptions)[]): SimFlow
+	edge(from: Ref, targets: Ref[], select: () => Ref | null): SimFlow
+	run(state?: unknown, options?: RunOptions): FlowRun<unknown, unknown>
+}
+export type SimMode = "edges" | "finish" | "goto" | "plain"
+export type SimOptions = { [option: string]: unknown, name: string }
+export type SimOutcome = { describe: string[], log: string[], problems: string[] }
+export type SimRng = {
+	chance(p: number): boolean
+	int(n: number): number
+	next(): number
+	pick<T>(list: readonly T[]): T
+}
+export type SimSpec = {
+	coop: boolean
+	delay: number[]
+	deps: number[]
+	fail: number
+	kind: "each" | "fn" | "input" | "sub"
+	name: string
+	options: SimOptions
+	ref: Ref | undefined
+	release: boolean
+}
+export type SimTimer = { at: number, every: number | undefined, fn: () => void, id: number, seq: number }
+export type SimToken = { node: string, released: string[], token: number, value: string }
 export type SseFuzzCase = { connections: number, last_ids: number[], next_id: number, open: Set<import("node:http").ServerResponse>, script: SseFuzzConnection[] }
 export type SseFuzzConnection =
 	| { gap: number, k: "events", n: number, retry: number | undefined, then: "drop" | "end" | "stay" }

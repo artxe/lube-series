@@ -95,7 +95,7 @@ Both configs are flat config objects with `plugins` and `rules`, and differ in h
 - `closures-last`, which moves the function declarations inside a function body below its other statements ([closures-last](https://github.com/artxe/lube-series/blob/master/packages/eslint-plugin-lube/docs/closures-last.md)).
 - `require-returns`, which asks for a `@returns` tag on every function declaration and every function held by a `const`, and adds `@returns {void}` to one that returns no value ([require-returns](https://github.com/artxe/lube-series/blob/master/packages/eslint-plugin-lube/docs/require-returns.md)).
 - `no-loose-types`, `no-typedef` and `no-ambiguous-start`, which report `any`, `*`, `object` and `Object` in types, the tags `@typedef` and `@callback`, and a statement starting with `(`, `[` or a template literal ([no-loose-types](https://github.com/artxe/lube-series/blob/master/packages/eslint-plugin-lube/docs/no-loose-types.md), [no-typedef](https://github.com/artxe/lube-series/blob/master/packages/eslint-plugin-lube/docs/no-typedef.md), [no-ambiguous-start](https://github.com/artxe/lube-series/blob/master/packages/eslint-plugin-lube/docs/no-ambiguous-start.md)).
-- `ascii-order` for import statements, object keys, function declarations and test cases too (see below).
+- `ascii-order` for import statements, object keys, function declarations, type declarations and test cases too (see below).
 - `pretty-sequence` and `pretty-imports` at 30 characters.
 - No blank lines, no line break at the end of a file and one statement per line.
 - A line that starts with `||`, `&&`, `+` or another binary operator indented under its expression, one level deeper than the line the expression starts on (the `binaryOperator` option of `lube/indent`, which `recommended` sets too).
@@ -115,7 +115,7 @@ Override a rule after the spread: `rules: { ...lube.configs.recommended.rules, "
 ## Rules
 | Rule | Enforces | `recommended` |
 | --- | --- | --- |
-| [ascii-order](https://github.com/artxe/lube-series/blob/master/packages/eslint-plugin-lube/docs/ascii-order.md) | ASCII order of import statements, import and export names, object keys, function declarations and test cases | names only |
+| [ascii-order](https://github.com/artxe/lube-series/blob/master/packages/eslint-plugin-lube/docs/ascii-order.md) | ASCII order of import statements, import and export names, object keys, function declarations, type declarations and test cases | names only |
 | [closures-last](https://github.com/artxe/lube-series/blob/master/packages/eslint-plugin-lube/docs/closures-last.md) | Function declarations inside a function body below its other statements, since they are hoisted | no |
 | [curly](https://eslint.org/docs/latest/rules/curly) | Braces around the bodies of `if`, `else`, `for`, `while` and `do`, as ESLint's own rule does, with a fix that keeps a comment in front of the body, such as a JSDoc cast, inside the braces | no |
 | [indent](https://github.com/artxe/lube-series/blob/master/packages/eslint-plugin-lube/docs/indent.md) | Indentation of every line computed from the syntax tree, including lines that start with an operator, the `*` lines of block comments and the template expressions of `.svelte` files | yes |

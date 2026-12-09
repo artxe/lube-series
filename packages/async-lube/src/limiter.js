@@ -141,7 +141,10 @@ function create_state(options, on_idle) {
  * const user = await db(() => pool.query("select ..."))
  * const packets = limiter({ rate: { count: 20, per: 1000, window: "fixed" } })
  * const retry_after = packets.take(socket.id)
- * @param {{ concurrency?: number | undefined, rate?: { count: number, per: number, window?: "fixed" | "sliding" | undefined } | undefined }} options
+ * @param {{
+ *   concurrency?: number | undefined,
+ *   rate?: { count: number, per: number, window?: "fixed" | "sliding" | undefined } | undefined
+ * }} options
  * @returns {import("../public.js").Limiter}
  */
 export function limiter(options) {

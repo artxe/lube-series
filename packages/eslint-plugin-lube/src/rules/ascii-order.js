@@ -60,6 +60,8 @@ const safe_constructors = new Set(
 const closers = new Set([ ")", "]", "}" ])
 const member_separators = new Set([ ",", ";" ])
 const shebang_types = new Set([ "Hashbang", "Shebang" ])
+const directive = /^\s*(?:@(?:ts-(?:no)?check|jsx)|eslint-(?:disable|enable)(?!-(?:next-)?line)|(?:eslint|eslint-env|globals?|exported)(?![\w-]))/
+const file_tags = /@(?:callback|copyright|file|fileoverview|import|jsx|jsxFrag|jsxImportSource|jsxRuntime|license|module|overview|packageDocumentation|preserve|template|ts-check|ts-nocheck|typedef)(?![\w-])/
 /**
  * @param {import("../../private.js").Comment[]} comments
  * @param {number} line
@@ -102,7 +104,24 @@ function create_reorder(context) {
 			comment => !shebang_types.has(comment.type)
 		)
 		const head = before ? count_same_line(leading, before.loc.end.line) : 0
-		const start = leading[head]?.range[0] ?? first_token.range[0]
+		let doc_from = head
+		let header = false
+		if (!before && leading.length > 0) {
+			doc_from = leading.length
+			let line = first_token.loc.start.line
+			for (let i = leading.length - 1; i >= 0; i--) {
+				const comment = /** @type {import("../../private.js").Comment} */(leading[i])/**/
+				if (comment.loc.end.line != line - 1 || !is_own_comment(comment)) {
+					break
+				}
+				line = comment.loc.start.line
+				doc_from = i
+			}
+			const above = leading[doc_from - 1]
+			const below = leading[doc_from]
+			header = above?.loc.end.line == (below?.loc.start.line ?? first_token.loc.start.line)
+		}
+		const start = leading[doc_from]?.range[0] ?? first_token.range[0]
 		let last_token = /** @type {import("eslint").AST.Token} */(source_code.getLastToken(
 			/** @type {import("estree").Node} */(entry.last)/**/
 		))/**/
@@ -162,7 +181,7 @@ function create_reorder(context) {
 			code_end,
 			entry,
 			head: head > 0,
-			header: !before && leading.length > 0,
+			header,
 			leading: start < first_token.range[0],
 			level: get_level ? get_level(entry.first) : 0,
 			semicolon: last_token.value == ";",
@@ -170,7 +189,7 @@ function create_reorder(context) {
 			start,
 			tail_line: last_comment?.type == "Line",
 			tail_start: tail[0] && last_comment ? tail[0].range[0] : after,
-			terminated: last_token.value == ";" || declaration?.type == "FunctionDeclaration"
+			terminated: last_token.value == ";" || declaration?.type == "FunctionDeclaration" || declaration?.type == "TSInterfaceDeclaration"
 		}
 	}
 	/**
@@ -226,7 +245,7 @@ function create_reorder(context) {
 		}
 		const first = /** @type {import("../../private.js").OrderItem} */(items[0])/**/
 		const last = /** @type {import("../../private.js").OrderItem} */(items[last_index])/**/
-		if (last.semicolon && !(/** @type {import("../../private.js").OrderItem} */(sorted[last_index])/**/).semicolon) {
+		if (last.semicolon && !(/** @type {import("../../private.js").OrderItem} */(sorted[last_index])/**/).terminated) {
 			return null
 		}
 		source.edit(first.start, last.after, result)
@@ -341,6 +360,22 @@ function is_large(value) {
 	return Number(value) > 65536
 }
 /**
+ * @param {import("../../private.js").Comment} comment
+ * @returns {boolean}
+ */
+function is_own_comment(comment) {
+	if (comment.type == "Block" && comment.value.startsWith("*") && file_tags.test(comment.value)) {
+		return false
+	}
+	if (comment.type == "Block" && comment.value.startsWith("!")) {
+		return false
+	}
+	if (comment.type == "Line" && comment.value.startsWith("/")) {
+		return false
+	}
+	return !directive.test(comment.value)
+}
+/**
  * @param {unknown[]} args
  * @returns {boolean}
  */
@@ -391,6 +426,7 @@ export default {
 		const check_keys = option?.checkKeys ?? true
 		const check_names = option?.checkNames ?? true
 		const check_tests = option?.checkTests ?? true
+		const check_types = option?.checkTypes ?? true
 		const visitor_keys = context.sourceCode.visitorKeys
 		const { verify } = create_reorder(context)
 		/** @type {Set<string | undefined>} */
@@ -715,6 +751,16 @@ export default {
 				: undefined
 		}
 		/**
+		 * @param {import("../../private.js").OrderNode} statement
+		 * @returns {import("estree").Identifier | undefined}
+		 */
+		function get_type_id(statement) {
+			const node = statement.type == "ExportNamedDeclaration" ? statement.declaration : statement
+			return node?.type == "TSTypeAliasDeclaration" || node?.type == "TSInterfaceDeclaration"
+				? node.id
+				: undefined
+		}
+		/**
 		 * @param {import("estree").Identifier} node
 		 * @returns {boolean}
 		 */
@@ -934,31 +980,36 @@ export default {
 		 * @returns {void}
 		 */
 		function verify_statements(node) {
-			if (!check_declarations && !check_imports && !check_tests) {
+			if (!check_declarations && !check_imports && !check_tests && !check_types) {
 				return
 			}
 			/** @type {import("../../private.js").OrderEntry[]} */
 			let entries = []
-			/** @type {"declarations" | "imports" | "tests" | undefined} */
+			/** @type {"declarations" | "imports" | "tests" | "types" | undefined} */
 			let kind
 			for (const statement of [ ...node.body, null ]) {
 				let id = statement && check_declarations ? get_function_id(statement) : undefined
 				if (node.type == "Program" && default_exports.has(id?.name)) {
 					id = undefined
 				}
+				const type_id = statement && check_types && !id ? get_type_id(statement) : undefined
 				const source = statement && check_imports ? get_import_source(statement) : undefined
-				const title = statement && check_tests && !id ? get_test_title(statement) : undefined
-				const report = id ?? source ?? title
+				const title = statement && check_tests && !id && !type_id
+					? get_test_title(statement)
+					: undefined
+				const report = id ?? type_id ?? source ?? title
 				const name = report && get_name(report)
 				const next_kind = name == null
 					? undefined
 					: id
 						? "declarations"
-						: source
-							? "imports"
-							: "tests"
+						: type_id
+							? "types"
+							: source
+								? "imports"
+								: "tests"
 				const last = entries[entries.length - 1]
-				if (id && last && kind == next_kind && last.name == name) {
+				if ((id || type_id) && last && kind == next_kind && last.name == name) {
 					last.last = /** @type {import("../../private.js").OrderNode} */(statement)/**/
 					continue
 				}
@@ -984,7 +1035,7 @@ export default {
 	},
 	meta: {
 		docs: {
-			description: "Enforces ASCII order of import statements, import and export names, object keys, function declarations and test cases.",
+			description: "Enforces ASCII order of import statements, import and export names, object keys, function declarations, type declarations and test cases.",
 			recommended: true,
 			url: "https://github.com/artxe/lube-series/blob/master/packages/eslint-plugin-lube/docs/ascii-order.md"
 		},
@@ -995,7 +1046,8 @@ export default {
 			imports: "Move the import of \"{{name}}\" before \"{{previous}}\" to keep imports in ASCII order{{reason}}",
 			keys: "Move key \"{{name}}\" before \"{{previous}}\" to keep keys in ASCII order{{reason}}",
 			names: "Move \"{{name}}\" before \"{{previous}}\" to keep names in ASCII order{{reason}}",
-			tests: "Move test \"{{name}}\" before \"{{previous}}\" to keep tests in ASCII order{{reason}}"
+			tests: "Move test \"{{name}}\" before \"{{previous}}\" to keep tests in ASCII order{{reason}}",
+			types: "Move type \"{{name}}\" before \"{{previous}}\" to keep type declarations in ASCII order{{reason}}"
 		},
 		schema: [
 			{
@@ -1005,7 +1057,8 @@ export default {
 					checkImports: { default: true, type: "boolean" },
 					checkKeys: { default: true, type: "boolean" },
 					checkNames: { default: true, type: "boolean" },
-					checkTests: { default: true, type: "boolean" }
+					checkTests: { default: true, type: "boolean" },
+					checkTypes: { default: true, type: "boolean" }
 				},
 				type: "object"
 			}
