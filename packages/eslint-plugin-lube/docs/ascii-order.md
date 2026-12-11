@@ -1,10 +1,11 @@
 # ascii-order
-Sorts import statements, import and export names, object keys, function declarations and test cases in ASCII order, so uppercase before lowercase. The strict config turns all five on; the recommended config only sorts names inside import and export braces, which never changes what the code does.
+Sorts import statements, import and export names, object keys, function declarations, type declarations and test cases in ASCII order, so uppercase before lowercase. The strict config turns all six on; the recommended config only sorts names inside import and export braces, which never changes what the code does.
 
 - **Import statements** next to each other, by module path: `"../a.js"`, `"./b.js"`, `"c"`, `"node:d"`. Side-effect imports such as `import "polyfill"` keep their place and split the imports into groups.
 - **Names** in import and export braces, by the name written first: `import def, { B, a as c }`, `export { a as z, b }`.
-- **Keys** of object literals, destructuring patterns, TypeScript type literals and interfaces. Spread, rest, computed keys and index signatures split the keys into groups sorted on their own. Under `exports` and `imports` of a `package.json`, where conditions match in order, `types` goes first and `default` last, and the conditions between them are in ASCII order.
+- **Keys** of object literals, destructuring patterns, TypeScript type literals and interfaces. Spread, rest, computed keys and index signatures split the keys into groups sorted on their own. Under `exports` and `imports` of a `package.json`, a condition object (`{ "types": ..., "default": ... }`) keeps its written order, since conditions match in order: only a condition after `default` is reported, never fixed, because it can never match. A subpath map (keys starting with `.` or `#`) is sorted like any other keys.
 - **Function declarations** next to each other in the same block, TypeScript overloads included. A function exported with `export default name` keeps its place.
+- **Type declarations**: `type` aliases and `interface`s next to each other in the same block (program, `declare module` or `namespace` body), each optionally `export`ed or `declare`d, by the declared name. Any other statement, functions included, splits the run, and interfaces of one name (declaration merging) keep their order.
 - **Test cases**: `describe`, `it` and `test` calls next to each other with a string title, `it.skip` and `test.only` included.
 
 Comments on their own lines above an item and comments after it on the same line move with it.
@@ -22,7 +23,7 @@ Beyond that, only the error is reported, without a fix, when moving would change
 - A destructuring default that is not a constant would change places with another key.
 - A destructuring target is assigned by two keys, or a member such as `this.a` would change places with another key.
 - A comment shares a line with two items, or a line comment would end up before a closing bracket.
-- The first statement of a file has comments before it and would move.
+- The first statement of a file would move and a comment of the file's header shares a line with the comments directly above the statement or with the statement itself. Those comments (`//`, `/* */`, `/** */`, no blank line between) move with the statement, up to the first file-level comment (`/*! */`, a `/** */` with a file tag, `// @ts-check`, `///`, `eslint-disable`, `/* global */` and the like), which stays at the top with everything above it.
 - A statement without a semicolon would end up on a line with the next one, as in `import b from "b"; import a from "a"`.
 
 ## options
@@ -35,7 +36,8 @@ schema: [
             checkImports: { default: true, type: "boolean" },
             checkKeys: { default: true, type: "boolean" },
             checkNames: { default: true, type: "boolean" },
-            checkTests: { default: true, type: "boolean" }
+            checkTests: { default: true, type: "boolean" },
+            checkTypes: { default: true, type: "boolean" }
         },
         type: "object"
     }
@@ -51,6 +53,8 @@ If it is `true`, it sorts object keys.
 If it is `true`, it sorts the names in import and export braces.
 ### checkTests
 If it is `true`, it sorts test cases.
+### checkTypes
+If it is `true`, it sorts `type` and `interface` declarations.
 
 ## Valid
 ```js
@@ -61,6 +65,9 @@ function main() {}
 function b() {}
 function c() {}
 export default main
+type A = 1
+interface B {}
+export type C = 2
 it("a", () => {})
 it("b", () => {})
 ```
@@ -72,6 +79,8 @@ import { y, x } from "a-module"
 const value = { b: 1, a: 2 }
 function b() {}
 function a() {}
+type B = 1
+interface A {}
 it("b", () => {})
 it("a", () => {})
 // reported without a fix: g() would run before f()

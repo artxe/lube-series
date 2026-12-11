@@ -32,7 +32,7 @@ function capped(lines, cut) {
 export function head(text) {
 	const lines = text.split(/\r?\n/)
 	const level = lines.findIndex(
-		line => line.trim() == "## Level 0"
+		line => /^## Level \d+$/.test(line.trim())
 	)
 	const out = lines.slice(
 		0,

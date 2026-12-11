@@ -164,7 +164,8 @@ describe(
 							checkImports: false,
 							checkKeys: false,
 							checkNames: true,
-							checkTests: false
+							checkTests: false,
+							checkTypes: false
 						}
 					]
 				)

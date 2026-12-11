@@ -22,6 +22,18 @@
           }
         ],
         "matcher": "Read"
+      },
+      {
+        "hooks": [
+          {
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/scripts/delegate_guard.js"
+            ],
+            "command": "node",
+            "type": "command"
+          }
+        ],
+        "matcher": "Edit|Write|NotebookEdit|Agent|Task"
       }
     ],
     "Stop": [
@@ -85,6 +97,7 @@
       "Bash(gh run list *)",
       "Bash(gh run view *)",
       "Bash(gh search *)",
+      "Bash(gh secret list *)",
       "Bash(git *)",
       "Bash(grep *)",
       "Bash(head *)",
@@ -184,6 +197,7 @@
       "PowerShell(gh run list *)",
       "PowerShell(gh run view *)",
       "PowerShell(gh search *)",
+      "PowerShell(gh secret list *)",
       "PowerShell(git *)",
       "PowerShell(ls *)",
       "PowerShell(netstat -an -p tcp)",
@@ -210,7 +224,9 @@
       "Bash(rm *.git*)",
       "Bash(rmdir *.git*)",
       "Edit(**/.git/**)",
-      "PowerShell(Remove-Item *.git*)"
+      "PowerShell(Remove-Item *.git*)",
+      "ScheduleWakeup",
+      "Workflow"
     ],
     "ask": [
       "Bash(cp *..*)",

@@ -1153,8 +1153,8 @@ async function http_syntax() {
 			}
 		}
 	)
-	type Message = { text: string, type: "message" }
 	type Command = { room: number, type: "join" } | { type: "ping" }
+	type Message = { text: string, type: "message" }
 	const socket: Socket<Message, Command> = api.ws(
 		"/rooms/:id",
 		{ id: 1 },

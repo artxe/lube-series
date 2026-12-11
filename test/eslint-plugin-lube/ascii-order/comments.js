@@ -83,6 +83,101 @@ export function cases(valid, invalid) {
 		{
 			code: "// @ts-check\nfunction b() {}\nfunction a() {}",
 			errors: [ { messageId: "declarations" } ],
+			output: "// @ts-check\nfunction a() {}\nfunction b() {}"
+		},
+		{
+			code: "/** b */\nfunction b() {}\n/** a */\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "/** a */\nfunction a() {}\n/** b */\nfunction b() {}"
+		},
+		{
+			code: "/*! license */\n\n/** b */\nfunction b() {}\n/** a */\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "/*! license */\n\n/** a */\nfunction a() {}\n/** b */\nfunction b() {}"
+		},
+		{
+			code: "// @ts-check\n/** b */\nfunction b() {}\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "// @ts-check\nfunction a() {}\n/** b */\nfunction b() {}"
+		},
+		{
+			code: "/** @module x */\n/** b */\nfunction b() {}\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "/** @module x */\nfunction a() {}\n/** b */\nfunction b() {}"
+		},
+		{
+			code: "/** @module x */\nfunction b() {}\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "/** @module x */\nfunction a() {}\nfunction b() {}"
+		},
+		{
+			code: "/** @import { T } from \"t\" */\n/** b */\nfunction b() {}\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "/** @import { T } from \"t\" */\nfunction a() {}\n/** b */\nfunction b() {}"
+		},
+		{
+			code: "/* head */\n\n/** b */\nfunction b() {}\n/** a */\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "/* head */\n\n/** a */\nfunction a() {}\n/** b */\nfunction b() {}"
+		},
+		{
+			code: "// @ts-check\r\n/** b */\r\nfunction b() {}\r\n/** a */\r\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "// @ts-check\r\n/** a */\r\nfunction a() {}\r\n/** b */\r\nfunction b() {}"
+		},
+		{
+			code: "// b\nfunction b() {}\n// a\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "// a\nfunction a() {}\n// b\nfunction b() {}"
+		},
+		{
+			code: "// @ts-check\n// b\nfunction b() {}\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "// @ts-check\nfunction a() {}\n// b\nfunction b() {}"
+		},
+		{
+			code: "/// <reference types=\"x\" />\nfunction b() {}\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "/// <reference types=\"x\" />\nfunction a() {}\nfunction b() {}"
+		},
+		{
+			code: "/* global x */\nfunction b() {}\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "/* global x */\nfunction a() {}\nfunction b() {}"
+		},
+		{
+			code: "// eslint-disable-next-line no-undef\nfunction b() {}\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "function a() {}\n// eslint-disable-next-line no-undef\nfunction b() {}"
+		},
+		{
+			code: "// a\n\nfunction b() {}\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "// a\n\nfunction a() {}\nfunction b() {}"
+		},
+		{
+			code: "/*! license */\nfunction b() {}\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "/*! license */\nfunction a() {}\nfunction b() {}"
+		},
+		{
+			code: "// @ts-check\r\n// b\r\nfunction b() {}\r\n// a\r\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "// @ts-check\r\n// a\r\nfunction a() {}\r\n// b\r\nfunction b() {}"
+		},
+		{
+			code: "function b() {} // b\n// a\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: "// a\nfunction a() {}\nfunction b() {} // b"
+		},
+		{
+			code: "/** x */ /** b */\nfunction b() {}\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
+			output: null
+		},
+		{
+			code: "/** b */ function b() {}\nfunction a() {}",
+			errors: [ { messageId: "declarations" } ],
 			output: null
 		},
 		{

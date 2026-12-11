@@ -1,4 +1,5 @@
 import { tag_name, tag_starts } from "../utils/jsdoc_tags.js"
+const array_close_regex = /^\s*((?:\[\])*)\s*\}/
 const blank_line_regex = /\n\s*\n/
 const line_join_regex = /\s*\n\s*/g
 const line_mark_regex = /^\s*\*?\s?/
@@ -7,8 +8,9 @@ const max_columns = 120
 const quote_chars = "\"'`"
 const space_regex = /^\s*$/
 const tag_line_regex = /^(\s*)\* ?(@[A-Za-z]+)\s+(\{\{.*)$/
+const tag_start_regex = /^\s*(?:\/\*\*|\*)\s*@([A-Za-z]+)/
 const tag_type_regex = /^(@[A-Za-z]+)\s+(\{\{.*)$/
-const example_regex = /(?:^|\s)@example\b/
+const cast_regex = /^\s*\(/
 /**
  * @param {string} line
  * @returns {boolean}
@@ -36,18 +38,18 @@ function wrap_rows(prefix, tag, content, eol) {
 	if (wrapped == null) {
 		return null
 	}
-	const { members, rest } = wrapped
+	const { close, members, rest } = wrapped
 	return [
 		`${prefix}* ${tag} {{`,
 		...members.map(
 			(member, i) => `${prefix}*   ${member}${i < members.length - 1 ? "," : ""}`
 		),
-		`${prefix}* }}${rest}`
+		`${prefix}* }${close}}${rest}`
 	].join(eol)
 }
 /**
  * @param {string} content
- * @returns {{ members: string[], rest: string } | null}
+ * @returns {{ close: string, members: string[], rest: string } | null}
  */
 function wrap_type(content) {
 	const members = []
@@ -81,12 +83,14 @@ function wrap_type(content) {
 	members.push(content.slice(start, i))
 	const after = content.slice(i + 1)
 	const trimmed = members.map(member => member.trim()).filter(Boolean)
-	if (trimmed.length == 0 || !after.trimStart().startsWith("}")) {
+	const closing = array_close_regex.exec(after)
+	if (trimmed.length == 0 || !closing) {
 		return null
 	}
 	return {
+		close: closing[1] ?? "",
 		members: trimmed,
-		rest: after.trimStart().slice(1)
+		rest: after.slice(closing[0].length)
 	}
 }
 /** @type {import("eslint").Rule.RuleModule} */
@@ -104,12 +108,17 @@ export default {
 					const raw = comment.value.slice(1)
 					const eol = text.includes("\r\n") ? "\r\n" : "\n"
 					if (line_terminator_regex.test(raw)) {
-						if (!example_regex.test(raw)) {
+						{
 							const pieces = text.slice(range[0], range[1]).split(/(\r\n|\n|\r)/)
 							let offset = range[0]
 							let wrapped = false
+							let in_example = false
 							for (const [ i, piece ] of pieces.entries()) {
-								const found = i % 2 == 0 && is_long(piece) ? tag_line_regex.exec(piece) : null
+								const named = i % 2 == 0 ? tag_start_regex.exec(piece) : null
+								if (named) {
+									in_example = named[1] == "example"
+								}
+								const found = i % 2 == 0 && !in_example && is_long(piece) ? tag_line_regex.exec(piece) : null
 								const replacement = found
 									? wrap_rows(
 										found[1] ?? "",
@@ -169,7 +178,11 @@ export default {
 						const line_start = text.lastIndexOf("\n", range[0] - 1) + 1
 						const indent = text.slice(line_start, range[0])
 						if (starts.length < 2) {
-							const found = starts.length == 1 && starts[0] == 0 ? tag_type_regex.exec(body) : null
+							const found = starts.length == 1 && starts[0] == 0 && !cast_regex.test(
+								text.slice(range[1], range[1] + 2)
+							)
+								? tag_type_regex.exec(body)
+								: null
 							const line_end = text.slice(range[1]).search(/[\r\n]|$/) + range[1]
 							const replacement = found && space_regex.test(indent) && is_long(
 								text.slice(line_start, line_end)

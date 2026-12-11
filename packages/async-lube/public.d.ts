@@ -30,7 +30,6 @@ declare class TimeoutErrorLike extends Error {
 	timeout: number
 	constructor(timeout: number, request?: RequestSummary)
 }
-export type RequestError = CancelErrorLike | HttpErrorLike | NetworkErrorLike | TimeoutErrorLike | Error
 export type AttemptOptions = {
 	/** How many times to run again after a failure, or `{ count, delay, when }` as for a flow node. */
 	retry?: number | RetryOptions | undefined
@@ -39,147 +38,20 @@ export type AttemptOptions = {
 	/** Milliseconds for each attempt, which aborts its `signal` and fails with TimeoutError. */
 	timeout?: number | undefined
 }
-export interface RedialOptions {
-	/** Milliseconds to wait before connecting again after a connection that opened, and after the first one that failed. Default: 1000. */
-	base?: number | undefined
-	/** Most milliseconds to wait: the wait doubles after each connection that closed without opening, up to this. Not less than `base`. Default: 30000. */
-	most?: number | undefined
-	/** Cancels the waiting and the connection in hand, and stops reconnecting. Required. */
-	signal: AbortSignal
-}
-/** What `redial` gives `connect` for one connection. */
-export interface RedialContext {
-	/** Counts every call of `connect` from 1, e.g. to rotate addresses. */
-	attempt: number
-	/** Ends this connection, so `redial` connects again after the wait. Only the first call counts. */
-	close(): void
-	/** Marks this connection as up and resets the wait. Calling it again, or after the connection closed, does nothing. */
-	open(): void
-	/** Aborts, with the reason of the signal of `redial`, when that signal aborts while this connection is in hand. */
-	signal: AbortSignal
-}
-/** A slot of a limiter, held until `release()`, e.g. by a transaction across several flow nodes. */
-export type Lease = {
-	/** Gives the slot back. Calling it again does nothing. */
-	release(): void
-}
-/** A function that runs the calls given to it within its limits, in order. */
-export interface Limiter {
-	/** Runs the function when its turn comes. The signal takes it out of the line while it waits. */
-	<T>(fn: () => T, signal?: AbortSignal): Promise<Awaited<T>>
-	/** Waits for a slot and holds it until `release()`, for work that is not one function. */
-	acquire(signal?: AbortSignal): Promise<Lease>
-	/**
-	 * A limiter with the same limits for each key, e.g. one call at a time per user or a quota per tenant.
-	 * The state of a key is dropped when it has nothing to do.
-	 */
-	key(key: unknown): Limiter
-	/** The calls that wait for their turn. */
-	readonly pending: number
-	/** The calls that run. */
-	readonly running: number
-	/**
-	 * Answers at once, without waiting, whether a start is free in the rate window: `0` and the start is counted,
-	 * or the milliseconds until the next start is accepted, and nothing is counted.
-	 * It ignores `concurrency` and the queue, and counts against the same window as the calls and `acquire()`, so a queued call waits for it.
-	 * With a key it uses the state of that key, as `key(key)` would, without making a limiter. Throws a TypeError without a `rate`.
-	 * @example
-	 * const packets = limiter({ rate: { count: 20, per: 1000, window: "fixed" } })
-	 * socket.on("message", () => {
-	 *   const retry_after = packets.take(socket.id)
-	 *   if (retry_after > 0) return socket.send(`slow down, retry in ${retry_after} ms`)
-	 * })
-	 */
-	take(key?: unknown): number
-}
-/** A call of an `offload()` function: its result, with `cancel()` to stop it. */
-export type OffloadCall<T> = Promise<T> & { cancel(reason?: unknown): void }
-/** A function that runs in a worker. An `AbortSignal` as the last argument cancels the call. */
-export interface Offloaded<A extends unknown[], R> {
-	(...args: A): OffloadCall<Awaited<R>>
-	(...args: [...A, AbortSignal]): OffloadCall<Awaited<R>>
-	/** Terminates the workers and cancels the calls. A later call starts a worker again. */
-	close(): void
-}
-/** What a worker module returns from its setup function, see `offload(url)`. */
-export interface OffloadHandlers<Q, R, B = unknown> {
-	/**
-	 * Wraps one batch of requests, e.g. in a transaction. `run()` calls `call` for every request of the batch, in order, before it returns,
-	 * and its promise settles when every result has settled. If `batch` throws or rejects, every call of the batch rejects with that error.
-	 * A value other than `undefined` that it returns travels with the replies to the `onBatch` option of the caller.
-	 */
-	batch?(run: () => Promise<void>): B | undefined | Promise<B | undefined>
-	/** Runs one request and returns its result or a promise of it. A throw or a rejection rejects that call only. */
-	call(request: Q): R | Promise<R>
-	/** Runs when the module is closed, after the last batch. */
-	close?(): void | Promise<void>
-}
+type BodyArgs<P extends string, O, Q, B> = unknown extends NeededParams<P, B>
+	? [body?: unknown, options?: O & { params?: QueryParams<Q> | undefined }]
+	: [body: unknown, options: O & { params: NeededParams<P, B> & QueryParams<Q> }]
 /**
- * The default export of a worker module for `offload(url)`: it gets the `data` option and returns the handlers, possibly after an async setup.
- * @example
- * const setup: OffloadSetup<string, number, Row> = path => {
- *   const db = open(path)
- *   return { call: id => db.get(id), batch: async run => { db.exec("BEGIN"); await run(); db.exec("COMMIT") } }
- * }
- * export default setup
+ * A stream that values are pushed into. Every `for await` loop receives the values that arrive while it runs,
+ * so several readers share one channel, and a loop that is left does not close it.
  */
-export type OffloadSetup<D, Q, R, B = unknown> = (data: D) => OffloadHandlers<Q, R, B> | Promise<OffloadHandlers<Q, R, B>>
-export interface OffloadModuleOptions<D = unknown, B = unknown> {
-	/** Copied as `postMessage` copies it, and passed to the setup function of the module. */
-	data?: D | undefined
-	/** Milliseconds the worker gathers requests before it runs a batch, 0 by default: until the next macrotask. */
-	delay?: number | undefined
-	/** Gets the value that `batch` returned, in the thread that called `offload`. The calls of the batch settle after it resolves, and reject with its error if it rejects. */
-	onBatch?: ((value: B) => unknown) | undefined
-}
-/** A worker that loaded a module, see `offload(url)`. */
-export interface OffloadModule<Q, R> {
-	/** Sends the request to the worker. Requests made in the same tick travel in one message. Rejects with the error of the module or of a crashed worker. */
-	call(request: Q): Promise<R>
-	/**
-	 * Lets the calls already sent finish, runs the `close` of the module, then ends the thread. Calls made afterwards reject with a `CancelError`.
-	 * Rejects with the error of the `close` of the module, but the thread ends anyway. Returns the same promise every time.
-	 */
-	close(): Promise<void>
-	/** Resolves when the setup of the module has finished, and rejects with its error, which every call rejects with too. */
-	readonly ready: Promise<void>
-}
-export interface OffloadFunction {
-	/**
-	 * Runs a function in a Worker, or a worker thread in Node.js 20.16 or later, so that heavy work does not block the page or the server.
-	 * The function travels as its source, so it may use only its arguments and globals: an arrow function or a function expression,
-	 * not a method or a closure. Arguments and results are copied as `postMessage` copies them. `concurrency` workers run at once, 1 by default.
-	 * @example
-	 * const resize = offload(async (bytes: ArrayBuffer, width: number) => shrink(bytes, width))
-	 * const thumbnail = await resize(bytes, 200, signal) // the signal terminates the worker
-	 */
-	<A extends unknown[], R>(fn: (...args: A) => R, options?: { concurrency?: number | undefined }): Offloaded<A, R>
-	/**
-	 * Loads a module file in one stateful worker, for work that keeps a state, e.g. a database. The module default-exports a setup function
-	 * that gets `data` and returns `{ call, batch?, close? }`, see `OffloadSetup`. Replies are matched by id, calls made in the same tick
-	 * travel in one message, and the worker runs the requests that arrived together as one batch, never two at once: `batch(run)` can
-	 * wrap them in a transaction, and a value it returns reaches `onBatch` before the calls of the batch settle. A crashed worker rejects
-	 * its calls and every later one, and is not started again. Idle, it does not keep a Node.js process running.
-	 * @example
-	 * // main thread
-	 * const store = offload<Request, Result>(new URL("./store.js", import.meta.url), {
-	 *   data: { path: "game.db" },
-	 *   onBatch: changes => socket.send(changes) // the calls settle after this resolves
-	 * })
-	 * await store.ready
-	 * const [ a, b ] = await Promise.all([ store.call({ get: 1 }), store.call({ put: 2 }) ]) // one batch
-	 * await store.close()
-	 * // store.js
-	 * export default function({ path }) {
-	 *   const db = open(path)
-	 *   return {
-	 *     call: request => run(db, request),
-	 *     batch: async run => { db.exec("BEGIN"); await run(); db.exec("COMMIT"); return db.changes() },
-	 *     close: () => db.close()
-	 *   }
-	 * }
-	 */
-	<Q, R, D = unknown, B = unknown>(url: string | URL, options?: OffloadModuleOptions<D, B>): OffloadModule<Q, R>
+export interface Channel<T> extends AsyncIterable<T> {
+	/** Ends every loop. */
+	close(): void
+	readonly closed: boolean
+	/** Rejects every loop with the error. */
+	fail(error: unknown): void
+	send(value: T): void
 }
 export interface ChannelFunction {
 	/**
@@ -193,255 +65,7 @@ export interface ChannelFunction {
 	<T>(options: { initial: T, limit?: number | undefined, signal?: AbortSignal | undefined }): Channel<T>
 	<T>(options?: { limit?: number | undefined, signal?: AbortSignal | undefined }): Channel<T>
 }
-export interface LatestFunction {
-	/**
-	 * For every value, runs what the function returns, a stream, a promise of a stream or of a value, or a value, and leaves
-	 * the one before it, whose signal aborts, like the `latest` of a request. The values of a stream are yielded one by one.
-	 * A socket, an event stream or a request that it leaves, also when the loop is left, is cancelled with its `cancel()`.
-	 * @example
-	 * for await (const items of latest(debounce(typed, 300), (q, signal) => api.get("/search", { q }, { signal }))) render(items)
-	 * for await (const token of latest(questions, (q, signal) => api.post("/answers", { q }, { as: "ndjson", parse, signal }))) show(token)
-	 */
-	<T, R>(source: AsyncIterable<T>, start: (value: T, signal: AbortSignal) => R): AsyncIterableIterator<LatestValue<Awaited<R>>>
-}
-type LatestValue<R> = R extends AsyncIterable<infer T> ? T : R
-type StreamValue<S> = S extends AsyncIterable<infer T> ? T : never
-export interface MergeFunction {
-	/** The values of every stream as they arrive. One that fails stops the others. */
-	<const S extends readonly AsyncIterable<unknown>[]>(...sources: S): AsyncIterableIterator<StreamValue<S[number]>>
-}
-/**
- * A stream that values are pushed into. Every `for await` loop receives the values that arrive while it runs,
- * so several readers share one channel, and a loop that is left does not close it.
- */
-export interface Channel<T> extends AsyncIterable<T> {
-	/** Ends every loop. */
-	close(): void
-	readonly closed: boolean
-	/** Rejects every loop with the error. */
-	fail(error: unknown): void
-	send(value: T): void
-}
-type Primitive = string | number | boolean | bigint | symbol | null | undefined
-export type QueryValue = string | number | boolean | bigint | Date | null | undefined | readonly QueryValue[] | {
-	readonly [key: string]: QueryValue
-}
-/**
- * Query parameters: arrays repeat the key, objects use `key[name]`, dates use ISO strings, and null or undefined are left out.
- * `QueryParams<Q>` checks the properties of `Q`, so that an interface or a class instance is accepted too.
- */
-export type QueryParams<Q = { readonly [key: string]: QueryValue }> = Q extends Primitive | readonly unknown[] | ((...args: never[]) => unknown)
-	? never
-	: { readonly [K in keyof Q]: QueryValue }
-type Lower = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m"
-	| "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z"
-type WordChar = Lower | Uppercase<Lower> | "_" | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
-type ParamName<S extends string, N extends string = ""> = S extends `${infer C}${infer R}`
-	? C extends WordChar
-		? ParamName<R, `${N}${C}`>
-		: N
-	: N
-type PathPart<P extends string> = P extends `${infer H}?${string}`
-	? H
-	: P extends `${infer H}#${string}`
-		? H
-		: P
-type PathParamsOf<P extends string> = P extends `${string}/:${infer Rest}`
-	? (
-		ParamName<Rest> extends "" | `${number}${string}`
-			? unknown
-			: { [K in ParamName<Rest>]: string | number | Date }
-	) & PathParamsOf<Rest>
-	: unknown
-/** The path parameters of a path such as `/users/:id`. */
-export type PathParams<P extends string> = string extends P ? unknown : PathParamsOf<PathPart<P>>
-type NeededParams<P extends string, B> = P extends `${string}://${string}` | `//${string}`
-	? PathParams<P>
-	: PathParams<P> & B
-type ParamsArgs<P extends string, O, Q, B> = unknown extends NeededParams<P, B>
-	? [params?: QueryParams<Q>, options?: O]
-	: [params: NeededParams<P, B> & QueryParams<Q>, options?: O]
-type BodyArgs<P extends string, O, Q, B> = unknown extends NeededParams<P, B>
-	? [body?: unknown, options?: O & { params?: QueryParams<Q> | undefined }]
-	: [body: unknown, options: O & { params: NeededParams<P, B> & QueryParams<Q> }]
-type OptionsArgs<P extends string, O, Q, B> = unknown extends NeededParams<P, B>
-	? [options?: O & { params?: QueryParams<Q> | undefined }]
-	: [options: O & { params: NeededParams<P, B> & QueryParams<Q> }]
-export type Progress = {
-	loaded: number
-	/** Between 0 and 1, or undefined if the total size is unknown. */
-	ratio: number | undefined
-	total: number | undefined
-}
-export type ServerEvent<T = string> = {
-	/** The text of the event, its JSON with `as: "json"`, or what `parse` returned for it. */
-	data: T
-	event: string
-	id: string
-	retry: number | undefined
-}
-export type DownloadedFile = {
-	blob: Blob
-	/** From the Content-Disposition header, or the last segment of the URL. */
-	name: string
-}
-type ResponseTypes = {
-	arrayBuffer: ArrayBuffer
-	blob: Blob
-	file: DownloadedFile
-	formData: FormData
-	json: unknown
-	ndjson: AsyncIterable<unknown>
-	stream: ReadableStream<Uint8Array<ArrayBuffer>> | null
-	text: string
-}
-export type ResponseType = keyof ResponseTypes
-export type HeadersSource = HeadersInit | (() => HeadersInit | Promise<HeadersInit>)
-/** The `retry` of a request, of `attempt()` and of a flow node, where a number is the `count`. */
-export type RetryOptions = {
-	/** How many times it runs again after failing. */
-	count: number
-	/**
-	 * Milliseconds before the next attempt, or a function that returns them or undefined to reject with the error instead.
-	 * `fallback` is what the default waits: 0 for `attempt()` and a flow node, and for a request the Retry-After or an exponential
-	 * backoff with jitter, or undefined for a Retry-After of more than 60 seconds, which rejects at once.
-	 * @example
-	 * { count: 5, delay: (attempt, error, fallback) => fallback ?? 60000 } // waits for a long Retry-After too
-	 */
-	delay?: number | ((attempt: number, error: unknown, fallback: number | undefined) => number | undefined) | undefined
-	/**
-	 * Whether to run again. Default: always for `attempt()` and a flow node, and for a request network errors, timeouts and
-	 * the statuses 408, 425, 429, 500, 502, 503 and 504. POST, PATCH and other methods that are not idempotent are sent again
-	 * only with `idempotent` or a `retry` of the request itself.
-	 */
-	when?: ((error: unknown, attempt: number) => boolean | Promise<boolean>) | undefined
-}
-/** The `reconnect` of `sse()` and `ws()`. */
-export type ReconnectOptions = {
-	/**
-	 * The failures in a row after which the loops reject with the last error. Default: unlimited, except that a socket
-	 * that has never opened gives up after 5.
-	 */
-	count?: number | undefined
-	/**
-	 * Milliseconds before connecting again after a failure, or a function that returns them or undefined to reject the loops
-	 * with the error, where failures counts the failures in a row from 1 and `fallback` is what the default waits.
-	 */
-	delay?: number | ((failures: number, error: unknown, fallback: number) => number | undefined) | undefined
-}
-export type RequestContext = {
-	attempt: number
-	/** The body before it is serialized. May be replaced by the `request` hook. */
-	body: unknown
-	/** May be changed by the `request` hook. */
-	headers: Headers
-	method: string
-	options: RequestOptions
-	/** May be replaced by the `request` hook. */
-	url: string
-}
-export type RawResponse<T> = {
-	data: T
-	headers: Headers
-	response: Response
-	status: number
-}
-export type Hooks = {
-	/** Called once for every failed request, except cancellations. It does not delay the request, and its errors are ignored. */
-	error?: ((error: unknown) => unknown) | undefined
-	/** Called before every attempt, e.g. to add a trace header. It counts toward the timeout. */
-	request?: ((context: RequestContext) => unknown) | undefined
-	/** Called after every successful response, e.g. to log the duration. It counts toward the timeout. */
-	response?: ((context: RequestContext & RawResponse<unknown> & { duration: number }) => unknown) | undefined
-	/**
-	 * Called with the 401 error when refreshing the credentials failed or timed out, with its reason, or when the request failed with 401
-	 * again after the refresh, with undefined, e.g. to log out. Requests that fail together call it once.
-	 */
-	unauthorized?: ((error: HttpErrorLike, reason: unknown) => unknown) | undefined
-}
-/** What `ws()` needs from a WebSocket, so that the global one or one from a package such as ws fits. */
-export interface WebSocketLike {
-	binaryType: string
-	close(code?: number, reason?: string): void
-	onclose: ((event: never) => void) | null
-	onerror: ((event: never) => void) | null
-	onmessage: ((event: never) => void) | null
-	onopen: ((event: never) => void) | null
-	readonly readyState: number
-	send(data: never): void
-}
-export type HttpConfig = Omit<RequestInit, "body" | "headers" | "method" | "signal"> & {
-	/** Replaces the global WebSocket of `ws()`, e.g. with the ws package before Node.js 22. */
-	WebSocket?: (new (url: string, protocols?: string | string[]) => WebSocketLike) | undefined
-	/** Prepended to relative paths. It may contain path parameters, e.g. `https://api.example.com/orgs/:org`. */
-	base?: string | undefined
-	fetch?: ((input: string, init: RequestInit) => Promise<Response>) | undefined
-	/** Static headers, or a function called before every attempt. */
-	headers?: HeadersSource | undefined
-	/** Whether the response is a success. Default: 2xx. */
-	ok?: ((response: Response) => boolean) | undefined
-	on?: Hooks | undefined
-	/** Serializes the query parameters. */
-	query?: ((params: QueryParams) => string) | undefined
-	/**
-	 * Refreshes the credentials when a request fails with 401. Requests that fail at the same time
-	 * share one refresh per function, and each of them is sent once more.
-	 * Send the refresh request with a client without it, e.g. `api.extend({ refresh: null })`,
-	 * or a 401 of the refresh itself waits for itself. A request waits for it at most its own `timeout` more
-	 * and then rejects with TimeoutError alone. A refresh that rejects rejects the requests waiting for it with their 401.
-	 * It also fails when it takes longer than the `timeout` of the client that started it, or when every request waiting
-	 * for it left, timed out or cancelled, and one of them timed out: then its signal is aborted, the requests still waiting
-	 * reject with TimeoutError and `on.unauthorized` gets the TimeoutError. After a failure, the next 401 starts a new refresh. Pass the signal on, e.g. `auth.post("/auth/refresh", undefined, { signal })`.
-	 */
-	refresh?: ((signal: AbortSignal) => unknown) | undefined
-	retry?: number | RetryOptions | undefined
-	/** Milliseconds for each attempt, including the headers function and the request and response hooks. */
-	timeout?: number | undefined
-}
-/** The config of `extend()`: undefined keeps the value of the parent, and null removes it. */
-export type ExtendConfig = { [K in keyof HttpConfig]?: HttpConfig[K] | null }
-export type RequestOptions<Q = { readonly [key: string]: QueryValue }> = Omit<RequestInit, "body" | "headers" | "method"> & {
-	/** How to read the response body, where `ndjson` is an async iterable of the JSON of each line. Default: by its Content-Type. */
-	as?: ResponseType | undefined
-	/** The body of `request()` and `delete()`, and of the body methods when their body argument is undefined. GET and HEAD reject a body. */
-	body?: unknown
-	/** Waits before sending. A newer request to the same method and path, or with the same `latest` key, cancels this one, waiting or sent. */
-	debounce?: number | undefined
-	/**
-	 * Whether identical GET and HEAD requests of the same client in flight share one request. Every caller gets its own copy of the data.
-	 * Default: true, and off with `parse`, `ok`, `progress`, `retry`, `timeout`, `latest`, `debounce`, `as: "formData"`, `"ndjson"` or `"stream"`, or `fetch` options
-	 * other than `signal`, which cancels only its own caller.
-	 */
-	dedupe?: boolean | undefined
-	headers?: HeadersInit | undefined
-	/** Sends an Idempotency-Key header, generated once and kept on retries, and allows retrying. */
-	idempotent?: boolean | string | undefined
-	/** Cancels the previous request of the same client with the same key, so that only the latest response is used. */
-	latest?: string | undefined
-	/**
-	 * Returns the request of the same client in flight with the same key instead of sending another, e.g. for a submit button.
-	 * A response read as `ndjson` or `stream` is read once, so it cannot be locked.
-	 */
-	lock?: string | undefined
-	/** Whether the response is a success. Default: 2xx. */
-	ok?: ((response: Response) => boolean) | undefined
-	/** Path and query parameters of the body methods. */
-	params?: QueryParams<Q> | undefined
-	/** Validates or transforms the data, or each line of `ndjson`, e.g. a zod schema's parse. It counts toward the timeout, except for the lines of `ndjson`. */
-	parse?: ((data: unknown) => unknown) | undefined
-	/** Reports the download progress, ending with a ratio of 1. Its errors are ignored. */
-	progress?: ((progress: Progress) => void) | undefined
-	retry?: number | RetryOptions | undefined
-	/**
-	 * Sends at most one request per the milliseconds to the same method and path of the same client:
-	 * the first at once, and the last one asked in the meantime when the time is up, while the ones between reject with CancelError.
-	 */
-	throttle?: number | undefined
-	/** Milliseconds for each attempt, and with `as: "ndjson"` or `"stream"` only until the response headers arrive. */
-	timeout?: number | undefined
-	/** Reports the upload progress. Uses XMLHttpRequest, so it works in browsers, and not with a `fetch` of the config. Its errors are ignored. */
-	upload?: ((progress: Progress) => void) | undefined
-}
+export type ConnectionStatus = "closed" | "connecting" | "idle" | "open"
 type DataOf<T, O> = O extends { as: "ndjson" }
 	? AsyncIterable<O extends { parse: (data: never) => infer R } ? Awaited<R> : unknown>
 	: O extends { parse: (data: never) => infer R }
@@ -451,42 +75,10 @@ type DataOf<T, O> = O extends { as: "ndjson" }
 				? T
 				: ResponseTypes[A]
 			: T
-type RequestOnlyOptions = "as" | "debounce" | "dedupe" | "idempotent" | "latest" | "lock" | "throttle"
-	| "parse" | "progress" | "retry" | "upload"
-export type SseOptions = Omit<RequestOptions, RequestOnlyOptions> & {
-	/** How to read the data of every event: "json" parses it and keeps text that is not valid JSON as a string. Default: "text". */
-	as?: "json" | "text" | undefined
-	/** Sent as Last-Event-ID on the first connection. */
-	lastEventId?: string | undefined
-	/** Default: GET. */
-	method?: string | undefined
-	/**
-	 * Called when the status changes, e.g. to show that the connection is lost: "connecting" while it connects or waits to reconnect,
-	 * "open" once the response arrives, "idle" when the loop ends and "closed" after `cancel()` or an aborted `signal`, also while no loop runs,
-	 * so the stream listens to `signal` until then. Its errors are ignored.
-	 */
-	onStatus?: ((status: ConnectionStatus) => void) | undefined
-	/**
-	 * Validates or transforms the data of every event after `as` read it, e.g. a zod schema's parse, and types it.
-	 * A promise is awaited, and the events keep their order. An event that fails rejects the loop without reconnecting,
-	 * and since its ID is already the last event ID, iterating again continues after it.
-	 */
-	parse?: ((data: unknown) => unknown) | undefined
-	/**
-	 * Whether to connect again when the stream ends or fails. Default: true for GET.
-	 * After a stream that ended, it waits for the server's `retry` value or 3 seconds. After a failure, it waits for `delay`,
-	 * or else for an exponential backoff, or for the whole `Retry-After` of the response when it is longer, and connects at once
-	 * when the browser comes back online unless the response had a `Retry-After`.
-	 * It stops on 204 No Content, and rejects the loop on client errors other than 408, 425 and 429, when the response is not
-	 * text/event-stream, and on errors other than network errors and timeouts, e.g. the TypeError of a missing path parameter.
-	 * Every failed connection calls the `error` hook. `count` limits the failures in a row, a connection that drops
-	 * after its events counts as one, and a stream that ends or a connection that stays open for 5 seconds resets them.
-	 */
-	reconnect?: boolean | ReconnectOptions | undefined
-	/** Closes the stream for good when aborted, like `cancel()`. */
-	signal?: AbortSignal | null | undefined
-	/** Milliseconds to wait for the response headers of each connection. The events may take any time. */
-	timeout?: number | undefined
+export type DownloadedFile = {
+	blob: Blob
+	/** From the Content-Disposition header, or the last segment of the URL. */
+	name: string
 }
 /**
  * Server-sent events. Iterate it with `for await`: breaking the loop closes the connection,
@@ -499,80 +91,22 @@ export interface EventStream<T = string> extends AsyncIterable<ServerEvent<T>> {
 	/** The status of the loop that changed it last. */
 	readonly status: ConnectionStatus
 }
-export type ConnectionStatus = "closed" | "connecting" | "idle" | "open"
-/** A value that JSON keeps. */
-export type JsonValue = string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue | undefined }
-/** What a socket sends unless its type says otherwise: strings, binary data and JSON values. */
-export type SocketData = JsonValue | ArrayBufferLike | ArrayBufferView | Blob
-export type SocketOptions<S = SocketData> = {
-	/** How to read text messages: "json" parses them and keeps text that is not valid JSON as a string. Binary messages are ArrayBuffers. Default: "json". */
-	as?: "json" | "text" | undefined
+/** The config of `extend()`: undefined keeps the value of the parent, and null removes it. */
+export type ExtendConfig = { [K in keyof HttpConfig]?: HttpConfig[K] | null }
+export type FlowStatus = "cancelled" | "done" | "failed" | "running" | "waiting"
+export type HeadersSource = HeadersInit | (() => HeadersInit | Promise<HeadersInit>)
+export type Hooks = {
+	/** Called once for every failed request, except cancellations. It does not delay the request, and its errors are ignored. */
+	error?: ((error: unknown) => unknown) | undefined
+	/** Called before every attempt, e.g. to add a trace header. It counts toward the timeout. */
+	request?: ((context: RequestContext) => unknown) | undefined
+	/** Called after every successful response, e.g. to log the duration. It counts toward the timeout. */
+	response?: ((context: RequestContext & RawResponse<unknown> & { duration: number }) => unknown) | undefined
 	/**
-	 * Sends the message every `interval` milliseconds while the socket is open, so that proxies keep it.
-	 * With `timeout`, a socket that receives nothing within the milliseconds after a heartbeat connects again.
+	 * Called with the 401 error when refreshing the credentials failed or timed out, with its reason, or when the request failed with 401
+	 * again after the refresh, with undefined, e.g. to log out. Requests that fail together call it once.
 	 */
-	heartbeat?: { interval: number, message: S, timeout?: number | undefined } | undefined
-	/**
-	 * How many received messages each loop keeps while it is busy, keeping the newest, e.g. for a widget that renders
-	 * slower than the messages arrive: a positive integer or Infinity, the default.
-	 */
-	limit?: number | undefined
-	/** Called when the status changes, e.g. to show that the connection is lost. Its errors are ignored. */
-	onStatus?: ((status: ConnectionStatus) => void) | undefined
-	/**
-	 * How many messages sent while the socket is not open wait for the next connection, keeping the newest,
-	 * e.g. 1 for positions where only the latest matters, or 0 to drop them: a non-negative integer or Infinity, the default.
-	 */
-	outbox?: number | undefined
-	/**
-	 * Query parameters, or a function called before every connection, e.g. for a fresh token, since browsers cannot send headers.
-	 * The values of the function are shown as `***` in the `request.url` of errors.
-	 */
-	params?: QueryParams | (() => QueryParams | Promise<QueryParams>) | undefined
-	/** Validates or transforms every message, e.g. a zod schema's parse. A promise is awaited, and the messages keep their order. A message that fails closes the socket. */
-	parse?: ((data: unknown) => unknown) | undefined
-	protocols?: string | string[] | undefined
-	/**
-	 * Whether to connect again when the connection fails or drops, or the server closes it with 1001, 1011, 1012, 1013 or 1014. Default: true.
-	 * It waits for `delay`, or else an exponential backoff, and not at all when the browser comes back online.
-	 * A connection that stays open for 5 seconds resets the failures, and one that drops after its messages is a failure too.
-	 * Every failed connection calls the `error` hook. Browsers do not show why an upgrade failed, so one that the server
-	 * refuses, e.g. with 401, is a NetworkError whose cause is a SocketError with code 1006: a socket that has never opened
-	 * gives up after 5 failures in a row unless `count` says otherwise, and once it has opened, `count` is unlimited by default.
-	 */
-	reconnect?: boolean | ReconnectOptions | undefined
-	/** Closes the socket for good when aborted. */
-	signal?: AbortSignal | undefined
-	/** Milliseconds for opening each connection. */
-	timeout?: number | undefined
-}
-/**
- * A WebSocket that connects when it is first iterated or sent to, and reconnects until `cancel()`.
- * Every `for await` loop receives the messages that arrive while it runs, and leaving a loop keeps the socket open.
- * A close with 1000 ends the loops, a failure rejects them, and both make the status "idle", so that using the socket again connects again.
- */
-export interface Socket<T = unknown, S = SocketData> extends AsyncIterable<T> {
-	/** Closes the socket for good, ending its loops. */
-	cancel(reason?: unknown): void
-	/**
-	 * Sends strings, ArrayBuffers, typed arrays and Blobs as they are, and other values as JSON.
-	 * Messages sent while connecting or closing are sent once the socket opens again, and dropped when it ends or fails.
-	 * Returns true when the message was handed to the open socket, and false when it waits for the connection or `outbox: 0` dropped it.
-	 * Throws CancelError after `cancel()`.
-	 */
-	send(data: S): boolean
-	readonly status: ConnectionStatus
-}
-/** A request in flight. Await it for the data. */
-export interface LubeRequest<T> extends Promise<T> {
-	cancel(reason?: unknown): void
-	/** Resolves with the data, the status, the headers and the response. Type the data with a type argument, `raw<User>()`. */
-	raw<U = T>(): Promise<RawResponse<U>>
-	/**
-	 * Resolves with `[error, undefined]` or `[undefined, data]` instead of rejecting.
-	 * Type the data with a type argument, `safe<User>()`, which keeps the check of the path parameters, unlike `get<User>()`.
-	 */
-	safe<U = T>(): Promise<[error: RequestError, data: undefined] | [error: undefined, data: U]>
+	unauthorized?: ((error: HttpErrorLike, reason: unknown) => unknown) | undefined
 }
 /** A client of `http()`, where `B` is the path parameters of its `base`, which every relative path needs. */
 export interface Http<B = unknown> {
@@ -639,6 +173,34 @@ export interface Http<B = unknown> {
 		...args: ParamsArgs<P, O, Q, B>
 	): Socket<O extends { parse: (data: never) => infer R } ? Awaited<R> : T, S>
 }
+export type HttpConfig = Omit<RequestInit, "body" | "headers" | "method" | "signal"> & {
+	/** Replaces the global WebSocket of `ws()`, e.g. with the ws package before Node.js 22. */
+	WebSocket?: (new (url: string, protocols?: string | string[]) => WebSocketLike) | undefined
+	/** Prepended to relative paths. It may contain path parameters, e.g. `https://api.example.com/orgs/:org`. */
+	base?: string | undefined
+	fetch?: ((input: string, init: RequestInit) => Promise<Response>) | undefined
+	/** Static headers, or a function called before every attempt. */
+	headers?: HeadersSource | undefined
+	/** Whether the response is a success. Default: 2xx. */
+	ok?: ((response: Response) => boolean) | undefined
+	on?: Hooks | undefined
+	/** Serializes the query parameters. */
+	query?: ((params: QueryParams) => string) | undefined
+	/**
+	 * Refreshes the credentials when a request fails with 401. Requests that fail at the same time
+	 * share one refresh per function, and each of them is sent once more.
+	 * Send the refresh request with a client without it, e.g. `api.extend({ refresh: null })`,
+	 * or a 401 of the refresh itself waits for itself. A request waits for it at most its own `timeout` more
+	 * and then rejects with TimeoutError alone. A refresh that rejects rejects the requests waiting for it with their 401.
+	 * It also fails when it takes longer than the `timeout` of the client that started it, or when every request waiting
+	 * for it left, timed out or cancelled, and one of them timed out: then its signal is aborted, the requests still waiting
+	 * reject with TimeoutError and `on.unauthorized` gets the TimeoutError. After a failure, the next 401 starts a new refresh. Pass the signal on, e.g. `auth.post("/auth/refresh", undefined, { signal })`.
+	 */
+	refresh?: ((signal: AbortSignal) => unknown) | undefined
+	retry?: number | RetryOptions | undefined
+	/** Milliseconds for each attempt, including the headers function and the request and response hooks. */
+	timeout?: number | undefined
+}
 export interface HttpFunction {
 	/**
 	 * Creates a client with shared config, whose requests resolve with the parsed data.
@@ -648,39 +210,484 @@ export interface HttpFunction {
 	 */
 	<const B extends string = string>(config?: HttpConfig & { base?: B | undefined }): Http<PathParams<B>>
 }
+/** A value that JSON keeps. */
+export type JsonValue = string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue | undefined }
+export interface LatestFunction {
+	/**
+	 * For every value, runs what the function returns, a stream, a promise of a stream or of a value, or a value, and leaves
+	 * the one before it, whose signal aborts, like the `latest` of a request. The values of a stream are yielded one by one.
+	 * A socket, an event stream or a request that it leaves, also when the loop is left, is cancelled with its `cancel()`.
+	 * @example
+	 * for await (const items of latest(debounce(typed, 300), (q, signal) => api.get("/search", { q }, { signal }))) render(items)
+	 * for await (const token of latest(questions, (q, signal) => api.post("/answers", { q }, { as: "ndjson", parse, signal }))) show(token)
+	 */
+	<T, R>(source: AsyncIterable<T>, start: (value: T, signal: AbortSignal) => R): AsyncIterableIterator<LatestValue<Awaited<R>>>
+}
+type LatestValue<R> = R extends AsyncIterable<infer T> ? T : R
+/** A slot of a limiter, held until `release()`, e.g. by a transaction across several flow nodes. */
+export type Lease = {
+	/** Gives the slot back. Calling it again does nothing. */
+	release(): void
+}
+/** A function that runs the calls given to it within its limits, in order. */
+export interface Limiter {
+	/** Runs the function when its turn comes. The signal takes it out of the line while it waits. */
+	<T>(fn: () => T, signal?: AbortSignal): Promise<Awaited<T>>
+	/** Waits for a slot and holds it until `release()`, for work that is not one function. */
+	acquire(signal?: AbortSignal): Promise<Lease>
+	/**
+	 * A limiter with the same limits for each key, e.g. one call at a time per user or a quota per tenant.
+	 * The state of a key is dropped when it has nothing to do.
+	 */
+	key(key: unknown): Limiter
+	/** The calls that wait for their turn. */
+	readonly pending: number
+	/** The calls that run. */
+	readonly running: number
+	/**
+	 * Answers at once, without waiting, whether a start is free in the rate window: `0` and the start is counted,
+	 * or the milliseconds until the next start is accepted, and nothing is counted.
+	 * It ignores `concurrency` and the queue, and counts against the same window as the calls and `acquire()`, so a queued call waits for it.
+	 * With a key it uses the state of that key, as `key(key)` would, without making a limiter. Throws a TypeError without a `rate`.
+	 * @example
+	 * const packets = limiter({ rate: { count: 20, per: 1000, window: "fixed" } })
+	 * socket.on("message", () => {
+	 *   const retry_after = packets.take(socket.id)
+	 *   if (retry_after > 0) return socket.send(`slow down, retry in ${retry_after} ms`)
+	 * })
+	 */
+	take(key?: unknown): number
+}
+type Lower = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l" | "m"
+	| "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z"
+/** A request in flight. Await it for the data. */
+export interface LubeRequest<T> extends Promise<T> {
+	cancel(reason?: unknown): void
+	/** Resolves with the data, the status, the headers and the response. Type the data with a type argument, `raw<User>()`. */
+	raw<U = T>(): Promise<RawResponse<U>>
+	/**
+	 * Resolves with `[error, undefined]` or `[undefined, data]` instead of rejecting.
+	 * Type the data with a type argument, `safe<User>()`, which keeps the check of the path parameters, unlike `get<User>()`.
+	 */
+	safe<U = T>(): Promise<[error: RequestError, data: undefined] | [error: undefined, data: U]>
+}
+export interface MergeFunction {
+	/** The values of every stream as they arrive. One that fails stops the others. */
+	<const S extends readonly AsyncIterable<unknown>[]>(...sources: S): AsyncIterableIterator<StreamValue<S[number]>>
+}
+type NeededParams<P extends string, B> = P extends `${string}://${string}` | `//${string}`
+	? PathParams<P>
+	: PathParams<P> & B
 export type NodeStatus = "cancelled" | "done" | "failed" | "idle" | "pending" | "running" | "skipped" | "waiting"
-export type FlowStatus = "cancelled" | "done" | "failed" | "running" | "waiting"
+/** A call of an `offload()` function: its result, with `cancel()` to stop it. */
+export type OffloadCall<T> = Promise<T> & { cancel(reason?: unknown): void }
+export interface OffloadFunction {
+	/**
+	 * Runs a function in a Worker, or a worker thread in Node.js 20.16 or later, so that heavy work does not block the page or the server.
+	 * The function travels as its source, so it may use only its arguments and globals: an arrow function or a function expression,
+	 * not a method or a closure. Arguments and results are copied as `postMessage` copies them. `concurrency` workers run at once, 1 by default.
+	 * @example
+	 * const resize = offload(async (bytes: ArrayBuffer, width: number) => shrink(bytes, width))
+	 * const thumbnail = await resize(bytes, 200, signal) // the signal terminates the worker
+	 */
+	<A extends unknown[], R>(fn: (...args: A) => R, options?: { concurrency?: number | undefined }): Offloaded<A, R>
+	/**
+	 * Loads a module file in one stateful worker, for work that keeps a state, e.g. a database. The module default-exports a setup function
+	 * that gets `data` and returns `{ call, batch?, close? }`, see `OffloadSetup`. Replies are matched by id, calls made in the same tick
+	 * travel in one message, and the worker runs the requests that arrived together as one batch, never two at once: `batch(run)` can
+	 * wrap them in a transaction, and a value it returns reaches `onBatch` before the calls of the batch settle. A crashed worker rejects
+	 * its calls and every later one, and is not started again. Idle, it does not keep a Node.js process running.
+	 * @example
+	 * // main thread
+	 * const store = offload<Request, Result>(new URL("./store.js", import.meta.url), {
+	 *   data: { path: "game.db" },
+	 *   onBatch: changes => socket.send(changes) // the calls settle after this resolves
+	 * })
+	 * await store.ready
+	 * const [ a, b ] = await Promise.all([ store.call({ get: 1 }), store.call({ put: 2 }) ]) // one batch
+	 * await store.close()
+	 * // store.js
+	 * export default function({ path }) {
+	 *   const db = open(path)
+	 *   return {
+	 *     call: request => run(db, request),
+	 *     batch: async run => { db.exec("BEGIN"); await run(); db.exec("COMMIT"); return db.changes() },
+	 *     close: () => db.close()
+	 *   }
+	 * }
+	 */
+	<Q, R, D = unknown, B = unknown>(url: string | URL, options?: OffloadModuleOptions<D, B>): OffloadModule<Q, R>
+}
+/** What a worker module returns from its setup function, see `offload(url)`. */
+export interface OffloadHandlers<Q, R, B = unknown> {
+	/**
+	 * Wraps one batch of requests, e.g. in a transaction. `run()` calls `call` for every request of the batch, in order, before it returns,
+	 * and its promise settles when every result has settled. If `batch` throws or rejects, every call of the batch rejects with that error.
+	 * A value other than `undefined` that it returns travels with the replies to the `onBatch` option of the caller.
+	 */
+	batch?(run: () => Promise<void>): B | undefined | Promise<B | undefined>
+	/** Runs one request and returns its result or a promise of it. A throw or a rejection rejects that call only. */
+	call(request: Q): R | Promise<R>
+	/** Runs when the module is closed, after the last batch. */
+	close?(): void | Promise<void>
+}
+/** A worker that loaded a module, see `offload(url)`. */
+export interface OffloadModule<Q, R> {
+	/** Sends the request to the worker. Requests made in the same tick travel in one message. Rejects with the error of the module or of a crashed worker. */
+	call(request: Q): Promise<R>
+	/**
+	 * Lets the calls already sent finish, runs the `close` of the module, then ends the thread. Calls made afterwards reject with a `CancelError`.
+	 * Rejects with the error of the `close` of the module, but the thread ends anyway. Returns the same promise every time.
+	 */
+	close(): Promise<void>
+	/** Resolves when the setup of the module has finished, and rejects with its error, which every call rejects with too. */
+	readonly ready: Promise<void>
+}
+export interface OffloadModuleOptions<D = unknown, B = unknown> {
+	/** Copied as `postMessage` copies it, and passed to the setup function of the module. */
+	data?: D | undefined
+	/** Milliseconds the worker gathers requests before it runs a batch, 0 by default: until the next macrotask. */
+	delay?: number | undefined
+	/** Gets the value that `batch` returned, in the thread that called `offload`. The calls of the batch settle after it resolves, and reject with its error if it rejects. */
+	onBatch?: ((value: B) => unknown) | undefined
+}
+/**
+ * The default export of a worker module for `offload(url)`: it gets the `data` option and returns the handlers, possibly after an async setup.
+ * @example
+ * const setup: OffloadSetup<string, number, Row> = path => {
+ *   const db = open(path)
+ *   return { call: id => db.get(id), batch: async run => { db.exec("BEGIN"); await run(); db.exec("COMMIT") } }
+ * }
+ * export default setup
+ */
+export type OffloadSetup<D, Q, R, B = unknown> = (data: D) => OffloadHandlers<Q, R, B> | Promise<OffloadHandlers<Q, R, B>>
+/** A function that runs in a worker. An `AbortSignal` as the last argument cancels the call. */
+export interface Offloaded<A extends unknown[], R> {
+	(...args: A): OffloadCall<Awaited<R>>
+	(...args: [...A, AbortSignal]): OffloadCall<Awaited<R>>
+	/** Terminates the workers and cancels the calls. A later call starts a worker again. */
+	close(): void
+}
+type OptionsArgs<P extends string, O, Q, B> = unknown extends NeededParams<P, B>
+	? [options?: O & { params?: QueryParams<Q> | undefined }]
+	: [options: O & { params: NeededParams<P, B> & QueryParams<Q> }]
+type ParamName<S extends string, N extends string = ""> = S extends `${infer C}${infer R}`
+	? C extends WordChar
+		? ParamName<R, `${N}${C}`>
+		: N
+	: N
+type ParamsArgs<P extends string, O, Q, B> = unknown extends NeededParams<P, B>
+	? [params?: QueryParams<Q>, options?: O]
+	: [params: NeededParams<P, B> & QueryParams<Q>, options?: O]
+/** The path parameters of a path such as `/users/:id`. */
+export type PathParams<P extends string> = string extends P ? unknown : PathParamsOf<PathPart<P>>
+type PathParamsOf<P extends string> = P extends `${string}/:${infer Rest}`
+	? (
+		ParamName<Rest> extends "" | `${number}${string}`
+			? unknown
+			: { [K in ParamName<Rest>]: string | number | Date }
+	) & PathParamsOf<Rest>
+	: unknown
+type PathPart<P extends string> = P extends `${infer H}?${string}`
+	? H
+	: P extends `${infer H}#${string}`
+		? H
+		: P
+type Primitive = string | number | boolean | bigint | symbol | null | undefined
+export type Progress = {
+	loaded: number
+	/** Between 0 and 1, or undefined if the total size is unknown. */
+	ratio: number | undefined
+	total: number | undefined
+}
+/**
+ * Query parameters: arrays repeat the key, objects use `key[name]`, dates use ISO strings, and null or undefined are left out.
+ * `QueryParams<Q>` checks the properties of `Q`, so that an interface or a class instance is accepted too.
+ */
+export type QueryParams<Q = { readonly [key: string]: QueryValue }> = Q extends Primitive | readonly unknown[] | ((...args: never[]) => unknown)
+	? never
+	: { readonly [K in keyof Q]: QueryValue }
+export type QueryValue = string | number | boolean | bigint | Date | null | undefined | readonly QueryValue[] | {
+	readonly [key: string]: QueryValue
+}
+export type RawResponse<T> = {
+	data: T
+	headers: Headers
+	response: Response
+	status: number
+}
+/** The `reconnect` of `sse()` and `ws()`. */
+export type ReconnectOptions = {
+	/**
+	 * The failures in a row after which the loops reject with the last error. Default: unlimited, except that a socket
+	 * that has never opened gives up after 5.
+	 */
+	count?: number | undefined
+	/**
+	 * Milliseconds before connecting again after a failure, or a function that returns them or undefined to reject the loops
+	 * with the error, where failures counts the failures in a row from 1 and `fallback` is what the default waits.
+	 */
+	delay?: number | ((failures: number, error: unknown, fallback: number) => number | undefined) | undefined
+}
+/** What `redial` gives `connect` for one connection. */
+export interface RedialContext {
+	/** Counts every call of `connect` from 1, e.g. to rotate addresses. */
+	attempt: number
+	/** Ends this connection, so `redial` connects again after the wait. Only the first call counts. */
+	close(): void
+	/** Marks this connection as up and resets the wait. Calling it again, or after the connection closed, does nothing. */
+	open(): void
+	/** Aborts, with the reason of the signal of `redial`, when that signal aborts while this connection is in hand. */
+	signal: AbortSignal
+}
+export interface RedialOptions {
+	/** Milliseconds to wait before connecting again after a connection that opened, and after the first one that failed. Default: 1000. */
+	base?: number | undefined
+	/** Most milliseconds to wait: the wait doubles after each connection that closed without opening, up to this. Not less than `base`. Default: 30000. */
+	most?: number | undefined
+	/** Cancels the waiting and the connection in hand, and stops reconnecting. Required. */
+	signal: AbortSignal
+}
+export type RequestContext = {
+	attempt: number
+	/** The body before it is serialized. May be replaced by the `request` hook. */
+	body: unknown
+	/** May be changed by the `request` hook. */
+	headers: Headers
+	method: string
+	options: RequestOptions
+	/** May be replaced by the `request` hook. */
+	url: string
+}
+export type RequestError = CancelErrorLike | HttpErrorLike | NetworkErrorLike | TimeoutErrorLike | Error
+type RequestOnlyOptions = "as" | "debounce" | "dedupe" | "idempotent" | "latest" | "lock" | "throttle"
+	| "parse" | "progress" | "retry" | "upload"
+export type RequestOptions<Q = { readonly [key: string]: QueryValue }> = Omit<RequestInit, "body" | "headers" | "method"> & {
+	/** How to read the response body, where `ndjson` is an async iterable of the JSON of each line. Default: by its Content-Type. */
+	as?: ResponseType | undefined
+	/** The body of `request()` and `delete()`, and of the body methods when their body argument is undefined. GET and HEAD reject a body. */
+	body?: unknown
+	/** Waits before sending. A newer request to the same method and path, or with the same `latest` key, cancels this one, waiting or sent. */
+	debounce?: number | undefined
+	/**
+	 * Whether identical GET and HEAD requests of the same client in flight share one request. Every caller gets its own copy of the data.
+	 * Default: true, and off with `parse`, `ok`, `progress`, `retry`, `timeout`, `latest`, `debounce`, `as: "formData"`, `"ndjson"` or `"stream"`, or `fetch` options
+	 * other than `signal`, which cancels only its own caller.
+	 */
+	dedupe?: boolean | undefined
+	headers?: HeadersInit | undefined
+	/** Sends an Idempotency-Key header, generated once and kept on retries, and allows retrying. */
+	idempotent?: boolean | string | undefined
+	/** Cancels the previous request of the same client with the same key, so that only the latest response is used. */
+	latest?: string | undefined
+	/**
+	 * Returns the request of the same client in flight with the same key instead of sending another, e.g. for a submit button.
+	 * A response read as `ndjson` or `stream` is read once, so it cannot be locked.
+	 */
+	lock?: string | undefined
+	/** Whether the response is a success. Default: 2xx. */
+	ok?: ((response: Response) => boolean) | undefined
+	/** Path and query parameters of the body methods. */
+	params?: QueryParams<Q> | undefined
+	/** Validates or transforms the data, or each line of `ndjson`, e.g. a zod schema's parse. It counts toward the timeout, except for the lines of `ndjson`. */
+	parse?: ((data: unknown) => unknown) | undefined
+	/** Reports the download progress, ending with a ratio of 1. Its errors are ignored. */
+	progress?: ((progress: Progress) => void) | undefined
+	retry?: number | RetryOptions | undefined
+	/**
+	 * Sends at most one request per the milliseconds to the same method and path of the same client:
+	 * the first at once, and the last one asked in the meantime when the time is up, while the ones between reject with CancelError.
+	 */
+	throttle?: number | undefined
+	/** Milliseconds for each attempt, and with `as: "ndjson"` or `"stream"` only until the response headers arrive. */
+	timeout?: number | undefined
+	/** Reports the upload progress. Uses XMLHttpRequest, so it works in browsers, and not with a `fetch` of the config. Its errors are ignored. */
+	upload?: ((progress: Progress) => void) | undefined
+}
+export type ResponseType = keyof ResponseTypes
+type ResponseTypes = {
+	arrayBuffer: ArrayBuffer
+	blob: Blob
+	file: DownloadedFile
+	formData: FormData
+	json: unknown
+	ndjson: AsyncIterable<unknown>
+	stream: ReadableStream<Uint8Array<ArrayBuffer>> | null
+	text: string
+}
+/** The `retry` of a request, of `attempt()` and of a flow node, where a number is the `count`. */
+export type RetryOptions = {
+	/** How many times it runs again after failing. */
+	count: number
+	/**
+	 * Milliseconds before the next attempt, or a function that returns them or undefined to reject with the error instead.
+	 * `fallback` is what the default waits: 0 for `attempt()` and a flow node, and for a request the Retry-After or an exponential
+	 * backoff with jitter, or undefined for a Retry-After of more than 60 seconds, which rejects at once.
+	 * @example
+	 * { count: 5, delay: (attempt, error, fallback) => fallback ?? 60000 } // waits for a long Retry-After too
+	 */
+	delay?: number | ((attempt: number, error: unknown, fallback: number | undefined) => number | undefined) | undefined
+	/**
+	 * Whether to run again. Default: always for `attempt()` and a flow node, and for a request network errors, timeouts and
+	 * the statuses 408, 425, 429, 500, 502, 503 and 504. POST, PATCH and other methods that are not idempotent are sent again
+	 * only with `idempotent` or a `retry` of the request itself.
+	 */
+	when?: ((error: unknown, attempt: number) => boolean | Promise<boolean>) | undefined
+}
+export type ServerEvent<T = string> = {
+	/** The text of the event, its JSON with `as: "json"`, or what `parse` returned for it. */
+	data: T
+	event: string
+	id: string
+	retry: number | undefined
+}
+/**
+ * A WebSocket that connects when it is first iterated or sent to, and reconnects until `cancel()`.
+ * Every `for await` loop receives the messages that arrive while it runs, and leaving a loop keeps the socket open.
+ * A close with 1000 ends the loops, a failure rejects them, and both make the status "idle", so that using the socket again connects again.
+ */
+export interface Socket<T = unknown, S = SocketData> extends AsyncIterable<T> {
+	/** Closes the socket for good, ending its loops. */
+	cancel(reason?: unknown): void
+	/**
+	 * Sends strings, ArrayBuffers, typed arrays and Blobs as they are, and other values as JSON.
+	 * Messages sent while connecting or closing are sent once the socket opens again, and dropped when it ends or fails.
+	 * Returns true when the message was handed to the open socket, and false when it waits for the connection or `outbox: 0` dropped it.
+	 * Throws CancelError after `cancel()`.
+	 */
+	send(data: S): boolean
+	readonly status: ConnectionStatus
+}
+/** What a socket sends unless its type says otherwise: strings, binary data and JSON values. */
+export type SocketData = JsonValue | ArrayBufferLike | ArrayBufferView | Blob
+export type SocketOptions<S = SocketData> = {
+	/** How to read text messages: "json" parses them and keeps text that is not valid JSON as a string. Binary messages are ArrayBuffers. Default: "json". */
+	as?: "json" | "text" | undefined
+	/**
+	 * Sends the message every `interval` milliseconds while the socket is open, so that proxies keep it.
+	 * With `timeout`, a socket that receives nothing within the milliseconds after a heartbeat connects again.
+	 */
+	heartbeat?: { interval: number, message: S, timeout?: number | undefined } | undefined
+	/**
+	 * How many received messages each loop keeps while it is busy, keeping the newest, e.g. for a widget that renders
+	 * slower than the messages arrive: a positive integer or Infinity, the default.
+	 */
+	limit?: number | undefined
+	/** Called when the status changes, e.g. to show that the connection is lost. Its errors are ignored. */
+	onStatus?: ((status: ConnectionStatus) => void) | undefined
+	/**
+	 * How many messages sent while the socket is not open wait for the next connection, keeping the newest,
+	 * e.g. 1 for positions where only the latest matters, or 0 to drop them: a non-negative integer or Infinity, the default.
+	 */
+	outbox?: number | undefined
+	/**
+	 * Query parameters, or a function called before every connection, e.g. for a fresh token, since browsers cannot send headers.
+	 * The values of the function are shown as `***` in the `request.url` of errors.
+	 */
+	params?: QueryParams | (() => QueryParams | Promise<QueryParams>) | undefined
+	/** Validates or transforms every message, e.g. a zod schema's parse. A promise is awaited, and the messages keep their order. A message that fails closes the socket. */
+	parse?: ((data: unknown) => unknown) | undefined
+	protocols?: string | string[] | undefined
+	/**
+	 * Whether to connect again when the connection fails or drops, or the server closes it with 1001, 1011, 1012, 1013 or 1014. Default: true.
+	 * It waits for `delay`, or else an exponential backoff, and not at all when the browser comes back online.
+	 * A connection that stays open for 5 seconds resets the failures, and one that drops after its messages is a failure too.
+	 * Every failed connection calls the `error` hook. Browsers do not show why an upgrade failed, so one that the server
+	 * refuses, e.g. with 401, is a NetworkError whose cause is a SocketError with code 1006: a socket that has never opened
+	 * gives up after 5 failures in a row unless `count` says otherwise, and once it has opened, `count` is unlimited by default.
+	 */
+	reconnect?: boolean | ReconnectOptions | undefined
+	/** Closes the socket for good when aborted. */
+	signal?: AbortSignal | undefined
+	/** Milliseconds for opening each connection. */
+	timeout?: number | undefined
+}
+export type SseOptions = Omit<RequestOptions, RequestOnlyOptions> & {
+	/** How to read the data of every event: "json" parses it and keeps text that is not valid JSON as a string. Default: "text". */
+	as?: "json" | "text" | undefined
+	/** Sent as Last-Event-ID on the first connection. */
+	lastEventId?: string | undefined
+	/** Default: GET. */
+	method?: string | undefined
+	/**
+	 * Called when the status changes, e.g. to show that the connection is lost: "connecting" while it connects or waits to reconnect,
+	 * "open" once the response arrives, "idle" when the loop ends and "closed" after `cancel()` or an aborted `signal`, also while no loop runs,
+	 * so the stream listens to `signal` until then. Its errors are ignored.
+	 */
+	onStatus?: ((status: ConnectionStatus) => void) | undefined
+	/**
+	 * Validates or transforms the data of every event after `as` read it, e.g. a zod schema's parse, and types it.
+	 * A promise is awaited, and the events keep their order. An event that fails rejects the loop without reconnecting,
+	 * and since its ID is already the last event ID, iterating again continues after it.
+	 */
+	parse?: ((data: unknown) => unknown) | undefined
+	/**
+	 * Whether to connect again when the stream ends or fails. Default: true for GET.
+	 * After a stream that ended, it waits for the server's `retry` value or 3 seconds. After a failure, it waits for `delay`,
+	 * or else for an exponential backoff, or for the whole `Retry-After` of the response when it is longer, and connects at once
+	 * when the browser comes back online unless the response had a `Retry-After`.
+	 * It stops on 204 No Content, and rejects the loop on client errors other than 408, 425 and 429, when the response is not
+	 * text/event-stream, and on errors other than network errors and timeouts, e.g. the TypeError of a missing path parameter.
+	 * Every failed connection calls the `error` hook. `count` limits the failures in a row, a connection that drops
+	 * after its events counts as one, and a stream that ends or a connection that stays open for 5 seconds resets them.
+	 */
+	reconnect?: boolean | ReconnectOptions | undefined
+	/** Closes the stream for good when aborted, like `cancel()`. */
+	signal?: AbortSignal | null | undefined
+	/** Milliseconds to wait for the response headers of each connection. The events may take any time. */
+	timeout?: number | undefined
+}
+type StreamValue<S> = S extends AsyncIterable<infer T> ? T : never
+/** What `ws()` needs from a WebSocket, so that the global one or one from a package such as ws fits. */
+export interface WebSocketLike {
+	binaryType: string
+	close(code?: number, reason?: string): void
+	onclose: ((event: never) => void) | null
+	onerror: ((event: never) => void) | null
+	onmessage: ((event: never) => void) | null
+	onopen: ((event: never) => void) | null
+	readonly readyState: number
+	send(data: never): void
+}
+type WordChar = Lower | Uppercase<Lower> | "_" | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
 declare const flow_brand: unique symbol
 declare const goto_brand: unique symbol
 declare const input_brand: unique symbol
 declare const skip_brand: unique symbol
 declare const context_brand: unique symbol
+interface FlowNode<V> {
+	readonly [flow_brand]: V
+}
 /** Returned by `context.goto()`. */
 export type Goto = { readonly [goto_brand]: true }
-/** Returned by `context.skip()`. */
-export type Skip = { readonly [skip_brand]: true }
 /** A node that waits for `run.send(input, value)`. */
 export interface Input<V> {
 	readonly [input_brand]: V
 	readonly name: string
-}
-interface FlowNode<V> {
-	readonly [flow_brand]: V
 }
 /**
  * A node of a flow: a function, an input, a flow or a stream. A stream, such as a `channel()` or a socket,
  * is an input that every run reads from its start until `run.cancel()`.
  */
 export type Ref<V = unknown> = ((...args: never[]) => V) | Input<V> | FlowNode<V> | AsyncIterable<V>
+/** Returned by `context.skip()`. */
+export type Skip = { readonly [skip_brand]: true }
 declare const arrive_brand: unique symbol
+type Clean<V> = Exclude<Awaited<V>, Goto | Skip>
+/** A dependency of a node: another node, or one wrapped with `flow.queue()`, `flow.restart()` or `flow.keep()`. */
+export type Dep<V = unknown> = DependencyPolicy<Ref<V>> | Ref<V>
 /**
  * A dependency with its own rule for when it arrives again, from `flow.queue()`,
  * `flow.restart()` or `flow.keep()`, instead of following the node's `overlap`.
  */
 export type DependencyPolicy<R extends Ref = Ref, P extends "keep" | "queue" | "restart" = "keep" | "queue" | "restart"> = { readonly [arrive_brand]: [R, P] }
-/** A dependency of a node: another node, or one wrapped with `flow.queue()`, `flow.restart()` or `flow.keep()`. */
-export type Dep<V = unknown> = DependencyPolicy<Ref<V>> | Ref<V>
-type Clean<V> = Exclude<Awaited<V>, Goto | Skip>
+type EdgeKey<T> = T extends string | number | boolean | bigint | null | undefined ? `${T}` : never
+type EdgeMap<T> = unknown extends T
+	? { readonly [key: string]: Ref }
+	: [Exclude<T, string | number | boolean | bigint | null | undefined>] extends [never]
+		? { readonly [K in EdgeKey<T>]: Ref }
+		: { "A result that is not a string, number or boolean has no key to map: select the key with a function": never }
+type MaybeValues<D extends readonly unknown[]> = { -readonly [K in keyof D]: ValueOf<D[K]> | undefined }
 type Result<V> = 0 extends 1 & V
 	? V
 	: [Clean<V>] extends [never]
@@ -688,12 +695,6 @@ type Result<V> = 0 extends 1 & V
 		: [Clean<V>] extends [void]
 			? undefined
 			: Clean<V>
-type EdgeKey<T> = T extends string | number | boolean | bigint | null | undefined ? `${T}` : never
-type EdgeMap<T> = unknown extends T
-	? { readonly [key: string]: Ref }
-	: [Exclude<T, string | number | boolean | bigint | null | undefined>] extends [never]
-		? { readonly [K in EdgeKey<T>]: Ref }
-		: { "A result that is not a string, number or boolean has no key to map: select the key with a function": never }
 /** The value that a node passes to its dependents. */
 export type ValueOf<R> = R extends DependencyPolicy<infer W, "keep" | "queue" | "restart">
 	? ValueOf<W>
@@ -707,8 +708,21 @@ export type ValueOf<R> = R extends DependencyPolicy<infer W, "keep" | "queue" | 
 					? V
 					: never
 type Values<D extends readonly unknown[]> = { -readonly [K in keyof D]: ValueOf<D[K]> }
-type MaybeValues<D extends readonly unknown[]> = { -readonly [K in keyof D]: ValueOf<D[K]> | undefined }
 declare const each_brand: unique symbol
+type Caught<T> = T | Goto | Skip | PromiseLike<T | Goto | Skip>
+type CommonOptions<S, A extends unknown[]> = {
+	/**
+	 * "all" runs when every dependency is done, "any" when at least one is done and the rest are settled,
+	 * "race" as soon as one is done, and cancels the rest with the nodes that only they need, e.g. the loop that an answer waits for.
+	 */
+	join?: "all" | "any" | "race"
+	/** The name in `run.nodes`, `run.results` and snapshots. Default: the function name. */
+	name?: string
+	/** Positive milliseconds for each attempt, or for waiting for an input. */
+	timeout?: number
+	/** The node is skipped unless it returns true. When it throws, the node fails with the error, which `retry`, `catch`, `fallback` and `optional` handle. */
+	when?: (...args: [...A, { state: S }]) => boolean
+}
 /**
  * A node made with `flow.each()`, which runs for every item of its first dependency.
  * An async iterable, e.g. `as: "ndjson"`, is read to its end before the items run, so it must be finite.
@@ -716,6 +730,42 @@ declare const each_brand: unique symbol
 export type Each<T, A extends unknown[], V> = ((items: Iterable<T> | AsyncIterable<T> | null | undefined, ...args: A) => Promise<V[]>) & {
 	readonly [each_brand]: T
 }
+/** The options of a node made with `flow.each()`. Retries, timeouts, `catch` and `optional` apply to each item. */
+export type EachOptions<S, D extends unknown[], T, A extends unknown[], C = unknown> = CommonOptions<S, D>
+	& FailureOptions<C, (error: unknown, item: T, ...args: [...WithoutContext<A>, NodeContext<S>]) => C>
+	& {
+		/** How many items run at the same time. Default: Infinity. */
+		concurrency?: number
+		/** When a race no longer needs the node, the items that have started finish instead of being aborted, as for a node. */
+		finish?: boolean
+		/** How many updates `overlap: "queue"` or a `flow.queue()` dependency keeps waiting. The oldest is dropped above it, never the value in use. Default: Infinity. */
+		limit?: number
+		/** What a full queue does: "drop" the oldest update, or "wait" until there is room to read the stream dependencies, which it needs. Default: "drop". */
+		overflow?: "drop" | "wait"
+		overlap?: Overlap
+		retry?: number | RetryOptions
+	}
+type FailureOptions<C, Handler> = {
+	catch?: never
+	fallback?: never
+	/** The flow continues without the result when the node fails, and its dependents receive undefined. */
+	optional?: boolean
+} | {
+	/** Returns a fallback result when the node fails, or `goto()` to an error branch, or `skip()`. */
+	catch?: Handler
+	fallback?: never
+	optional?: false
+} | {
+	catch?: never
+	/**
+	 * The nodes to go to when the node fails after its retries. They do not start with the flow
+	 * unless they are dependencies of the node, and they are skipped when the node succeeds.
+	 */
+	fallback?: Ref | readonly Ref[]
+	optional?: false
+}
+export type InputOptions<S, A extends unknown[], C = unknown> = CommonOptions<S, A>
+	& FailureOptions<C, (error: unknown, ...args: [...A, NodeContext<S>]) => C>
 export type NodeContext<S = unknown> = {
 	readonly [context_brand]?: true
 	/** 1 for the first attempt. */
@@ -745,46 +795,6 @@ export type NodeContext<S = unknown> = {
 	sleep(ms: number): Promise<void>
 	state: S
 }
-/**
- * What a node does when it is started again while it is still running, e.g. because a dependency was updated:
- * "restart" cancels the run when the new arguments arrive and starts again with them, "ignore" ignores the update,
- * "rerun" finishes and then runs once more with the latest arguments, and "queue" runs once for every update, in order.
- * On a flow node it applies to the whole sub-flow. `run.reload(node)` always restarts.
- */
-export type Overlap = "ignore" | "queue" | "rerun" | "restart"
-type WithoutContext<A extends unknown[]> = A extends [...infer R, NodeContext] ? R : A
-type CommonOptions<S, A extends unknown[]> = {
-	/**
-	 * "all" runs when every dependency is done, "any" when at least one is done and the rest are settled,
-	 * "race" as soon as one is done, and cancels the rest with the nodes that only they need, e.g. the loop that an answer waits for.
-	 */
-	join?: "all" | "any" | "race"
-	/** The name in `run.nodes`, `run.results` and snapshots. Default: the function name. */
-	name?: string
-	/** Positive milliseconds for each attempt, or for waiting for an input. */
-	timeout?: number
-	/** The node is skipped unless it returns true. When it throws, the node fails with the error, which `retry`, `catch`, `fallback` and `optional` handle. */
-	when?: (...args: [...A, { state: S }]) => boolean
-}
-type FailureOptions<C, Handler> = {
-	catch?: never
-	fallback?: never
-	/** The flow continues without the result when the node fails, and its dependents receive undefined. */
-	optional?: boolean
-} | {
-	/** Returns a fallback result when the node fails, or `goto()` to an error branch, or `skip()`. */
-	catch?: Handler
-	fallback?: never
-	optional?: false
-} | {
-	catch?: never
-	/**
-	 * The nodes to go to when the node fails after its retries. They do not start with the flow
-	 * unless they are dependencies of the node, and they are skipped when the node succeeds.
-	 */
-	fallback?: Ref | readonly Ref[]
-	optional?: false
-}
 export type NodeOptions<S, A extends unknown[], C = unknown> = CommonOptions<S, A>
 	& FailureOptions<C, (error: unknown, ...args: [...A, NodeContext<S>]) => C>
 	& {
@@ -808,25 +818,14 @@ export type NodeOptions<S, A extends unknown[], C = unknown> = CommonOptions<S, 
 		/** How many times the node runs again after failing. A flow as the node continues from where it failed, keeping its finished nodes. */
 		retry?: number | RetryOptions
 	}
-/** The options of a node made with `flow.each()`. Retries, timeouts, `catch` and `optional` apply to each item. */
-export type EachOptions<S, D extends unknown[], T, A extends unknown[], C = unknown> = CommonOptions<S, D>
-	& FailureOptions<C, (error: unknown, item: T, ...args: [...WithoutContext<A>, NodeContext<S>]) => C>
-	& {
-		/** How many items run at the same time. Default: Infinity. */
-		concurrency?: number
-		/** When a race no longer needs the node, the items that have started finish instead of being aborted, as for a node. */
-		finish?: boolean
-		/** How many updates `overlap: "queue"` or a `flow.queue()` dependency keeps waiting. The oldest is dropped above it, never the value in use. Default: Infinity. */
-		limit?: number
-		/** What a full queue does: "drop" the oldest update, or "wait" until there is room to read the stream dependencies, which it needs. Default: "drop". */
-		overflow?: "drop" | "wait"
-		overlap?: Overlap
-		retry?: number | RetryOptions
-	}
-export type InputOptions<S, A extends unknown[], C = unknown> = CommonOptions<S, A>
-	& FailureOptions<C, (error: unknown, ...args: [...A, NodeContext<S>]) => C>
 type Optional = { catch?: undefined, optional: true }
-type Caught<T> = T | Goto | Skip | PromiseLike<T | Goto | Skip>
+/**
+ * What a node does when it is started again while it is still running, e.g. because a dependency was updated:
+ * "restart" cancels the run when the new arguments arrive and starts again with them, "ignore" ignores the update,
+ * "rerun" finishes and then runs once more with the latest arguments, and "queue" runs once for every update, in order.
+ * On a flow node it applies to the whole sub-flow. `run.reload(node)` always restarts.
+ */
+export type Overlap = "ignore" | "queue" | "rerun" | "restart"
 /**
  * `limit` bounds a queue, so it needs `overlap: "queue"` or a `flow.queue()` dependency.
  */
@@ -842,160 +841,8 @@ type ReleaseOption<V> = {
 	 */
 	release?: (value: V, error: unknown) => unknown
 }
+type WithoutContext<A extends unknown[]> = A extends [...infer R, NodeContext] ? R : A
 declare const node_snapshot_brand: unique symbol
-/** The progress of one node in a `FlowSnapshot`. Its content is internal and may change: store it and pass it back as it is. */
-export type NodeSnapshot = { readonly [node_snapshot_brand]?: never }
-/** The progress of a run. Store it, e.g. as JSON, and pass it to `flow.run(state, { snapshot })` to resume. */
-export type FlowSnapshot = {
-	errors: Record<string, unknown>
-	/** The ID of the run, which the keys of its nodes start with. */
-	id?: string
-	nodes: Record<string, NodeSnapshot>
-	/** The format of the snapshot. `run(state, { snapshot })` throws for another one. */
-	version: 1
-}
-/**
- * A run of a flow. Await it for the result of the last added node. A failure that nobody handles is an unhandled rejection.
- * Once the run has `subscribe` or `idle`, no failure is, and once it has `catch` or `then` with a rejection handler, a failure after a stream started it again is not: read `status` and `errors`.
- */
-export interface FlowRun<S, V> extends PromiseLike<V> {
-	/** Cancels the running nodes and rejects with CancelError. */
-	cancel(reason?: unknown): void
-	catch<R = never>(on_rejected?: ((reason: unknown) => R | PromiseLike<R>) | null): Promise<V | R>
-	/**
-	 * The errors of failed nodes and items, including optional and caught ones, as `node` or `node.index`,
-	 * and the errors inside sub-flows as `node.sub_node` or `node.index.sub_node`.
-	 * An error goes with its node's result: a node that runs again, e.g. in the next round of a loop, drops it, so log failures with `trace`.
-	 * The same object until the next change. Do not change it.
-	 */
-	readonly errors: Record<string, unknown>
-	finally(on_finally?: (() => void) | null): Promise<V>
-	/** The result of the node so far. */
-	get<const R extends Ref>(node: R): ValueOf<R> | undefined
-	/** Resolves when no node is running: the run is done, failed or cancelled, or waits for an input. It never rejects. */
-	idle(): Promise<void>
-	/**
-	 * The status of every node, including the nodes of running sub-flows as `node.sub_node` or `node.index.sub_node`.
-	 * A node that failed and went to its `fallback` or `goto()` is `"skipped"`, and `errors` keeps its error.
-	 * The same object until the next change, so it fits `useSyncExternalStore`. Do not change it.
-	 */
-	readonly nodes: Record<string, NodeStatus>
-	/**
-	 * How many updates a node has not finished: the one that runs and the ones that `overlap: "queue"` or a `flow.queue()` dependency keeps waiting,
-	 * or a node of a sub-flow as `node.sub_node`, which is 0 while the sub-flow does not run. Read it to slow a producer that sends faster than the node runs.
-	 */
-	pending(node: Ref | string): number
-	/**
-	 * Runs the node again with its dependents, or the whole flow without a node,
-	 * or a node of a running sub-flow as `node.sub_node` or `node.index.sub_node`, which is ignored while the sub-flow does not run.
-	 */
-	reload(node?: Ref | string): void
-	/** The results so far by node name. The same object until the next change. Do not change it. */
-	readonly results: Record<string, unknown>
-	/**
-	 * Runs the failed nodes and the failed optional items again, also inside sub-flows, keeping every result that succeeded.
-	 * They get all their retries again.
-	 */
-	retry(): void
-	/**
-	 * Sends a value to an input node, or to an input of a sub-flow as `node.input` or `node.index.input`,
-	 * which an item that has not started yet gets when it starts and a failed sub-flow gets when `retry()` continues it.
-	 * A value sent to a sub-flow or an item that is done is ignored, since its result is final.
-	 * Sending to an input that is already done runs its dependents again. A value sent while the `catch` of its timeout runs is ignored,
-	 * and so is one sent to an input that a race skipped, e.g. a close button after confirm won, also when the input waits again later.
-	 */
-	send<T>(input: Input<T>, value: T): void
-	send(path: string, value: unknown): void
-	/**
-	 * The progress to resume with `flow.run(state, { snapshot })`.
-	 * Throws when a node, also of a sub-flow, is named by its place: an anonymous function, a flow,
-	 * a stream, an input without a name or a name with a suffix such as `_2`. Give those a `name` option.
-	 */
-	snapshot(): FlowSnapshot
-	readonly state: S
-	readonly status: FlowStatus
-	/**
-	 * The results of a node as a stream, one per run that is done, so that a node which runs again and
-	 * again is read with `for await`. Only `cancel()` ends it, also after the run settled, since `send`, `reload` and `retry`
-	 * run a settled run again: `run.then(() => run.cancel(), () => run.cancel())` ends it with the run.
-	 */
-	stream<const R extends Ref>(node: R): AsyncIterable<ValueOf<R>>
-	/**
-	 * Calls the listener after every change of a node, a result or an error, including inside sub-flows,
-	 * at once after `send`, `reload` and `retry` and at most once per microtask otherwise, and returns the function that stops it. Its errors are ignored.
-	 * With `nodes`, `results` and `errors` it is a store: `useSyncExternalStore(run.subscribe, () => run.nodes)`.
-	 */
-	subscribe(listener: () => void): () => void
-	then<A = V, B = never>(
-		on_fulfilled?: ((value: V) => A | PromiseLike<A>) | null,
-		on_rejected?: ((reason: unknown) => B | PromiseLike<B>) | null
-	): Promise<A | B>
-}
-type RunArgs<S> = undefined extends S
-	? [state?: S, options?: RunOptions]
-	: [state: S, options?: RunOptions]
-export type RunOptions = {
-	/**
-	 * The ID of the run, which the keys of its nodes start with, e.g. the key of the request that it serves.
-	 * Save it before the run starts, and a run resumed after a crash repeats the keys of its nodes. Default: a random ID.
-	 */
-	id?: string | undefined
-	signal?: AbortSignal
-	/**
-	 * Resumes from `run.snapshot()`: the settled nodes keep their results, and the rest run again.
-	 * A node that failed the run runs again with all its retries, as `run.retry()` runs it.
-	 * The run takes the ID of the snapshot, so an `id` must be the same.
-	 */
-	snapshot?: FlowSnapshot
-	/**
-	 * Called for every attempt of a node and every skipped node, including the nodes of sub-flows as `sub.node`,
-	 * e.g. to log them or to make OpenTelemetry spans. Its errors are ignored.
-	 */
-	trace?: ((event: TraceEvent) => void) | undefined
-}
-/** What a node did, for `trace`. `time` and `duration` are milliseconds, and `index` is the one that `context.index` has. */
-export type TraceEvent = { attempt: number, index: number | undefined, node: string, time: number } & (
-	| { type: "skip" | "start" }
-	| { duration: number, type: "cancel" | "done" }
-	| { duration: number, error: unknown, retry: boolean, type: "fail" }
-)
-type SubState<S, D extends readonly unknown[]> = D extends readonly []
-	? S
-	: D extends readonly [infer X]
-		? ValueOf<X>
-		: Values<D>
-type NodeOptionKey = "catch" | "fallback" | "finish" | "join" | "limit" | "name" | "optional" | "overflow" | "overlap" | "release" | "retry" | "timeout" | "when"
-type RunValues<A extends readonly unknown[]> = A extends readonly Dep[]
-	? Values<A>
-	: A extends readonly [...infer D extends readonly Dep[], infer O]
-		? O extends { join: "any" | "race" }
-			? MaybeValues<D>
-			: Values<D>
-		: unknown[]
-type CheckOptions<S, D extends readonly Dep[], O, R> = [Exclude<keyof O, NodeOptionKey>] extends [never]
-	? O extends { join: "any" | "race" }
-		? NodeOptions<S, MaybeValues<D>> & QueueOptions<D> & ReleaseOption<Result<R>>
-		: NodeOptions<S, Values<D>> & { join?: "all" } & QueueOptions<D> & ReleaseOption<Result<R>>
-	: { [K in keyof O]: K extends NodeOptionKey ? O[K] : "Unknown option of a flow node" }
-type NodeArgs<S, A extends readonly unknown[], R, F> = A extends readonly Dep[]
-	? A
-	: A extends readonly [...infer D extends readonly Dep[], infer O]
-		? [F] extends [Input<infer T>]
-			? [...D, O extends { optional: true }
-				? InputOptions<S, Values<D>> & Optional
-				: InputOptions<S, Values<D>, Caught<T>>]
-			: [...D, CheckOptions<S, D, O, R>]
-		: { [K in keyof A]: A[K] extends Dep ? A[K] : Dep }
-type DepsOf<A extends readonly unknown[]> = A extends readonly Dep[]
-	? A
-	: A extends readonly [...infer D extends readonly Dep[], unknown]
-		? D
-		: []
-type CheckNode<S, A extends readonly unknown[], R, F> = [F] extends [Flow<infer SS, unknown>]
-	? CheckState<SubState<S, DepsOf<A>>, SS>
-	: [F] extends [Input<unknown> | AsyncIterable<unknown>]
-		? unknown
-		: ((...args: [...RunValues<A>, NodeContext<S>]) => R) & CheckContext<RunValues<A>["length"], F>
 type CheckContext<N extends number, F> = F extends (...args: infer P) => unknown
 	? `${N}` extends keyof P
 		? typeof context_brand extends keyof NonNullable<P[N]>
@@ -1003,9 +850,150 @@ type CheckContext<N extends number, F> = F extends (...args: infer P) => unknown
 			: { "Add the missing dependency, or type the last parameter as NodeContext": never }
 		: unknown
 	: unknown
+type CheckNode<S, A extends readonly unknown[], R, F> = [F] extends [Flow<infer SS, unknown>]
+	? CheckState<SubState<S, DepsOf<A>>, SS>
+	: [F] extends [Input<unknown> | AsyncIterable<unknown>]
+		? unknown
+		: ((...args: [...RunValues<A>, NodeContext<S>]) => R) & CheckContext<RunValues<A>["length"], F>
+type CheckOptions<S, D extends readonly Dep[], O, R> = [Exclude<keyof O, NodeOptionKey>] extends [never]
+	? O extends { join: "any" | "race" }
+		? NodeOptions<S, MaybeValues<D>> & QueueOptions<D> & ReleaseOption<Result<R>>
+		: NodeOptions<S, Values<D>> & { join?: "all" } & QueueOptions<D> & ReleaseOption<Result<R>>
+	: { [K in keyof O]: K extends NodeOptionKey ? O[K] : "Unknown option of a flow node" }
 type CheckState<Given, Expected> = [Given] extends [Expected]
 	? unknown
 	: { "The state of the sub-flow does not match": Given }
+type DepsOf<A extends readonly unknown[]> = A extends readonly Dep[]
+	? A
+	: A extends readonly [...infer D extends readonly Dep[], unknown]
+		? D
+		: []
+export interface Durable<I, R> {
+	/**
+	 * Cancels the run: its signal aborts, and it rejects with CancelError. A failed run is cancelled too, so that `run` rejects
+	 * with CancelError instead of running it again. It does nothing for a run that is done or cancelled.
+	 */
+	cancel(key: string, reason?: unknown): Promise<void>
+	/** The run as the store keeps it. */
+	get(key: string): Promise<SavedRun | undefined>
+	/**
+	 * The result of the run of the key, which is joined, resumed or waited for, but never started or run again:
+	 * it rejects with an Error when the key has no run, and with the error of a failed run.
+	 */
+	join(key: string): Promise<R>
+	/**
+	 * The result of the run of the key: a new run with the input, a finished one, or one that is resumed, joined or waited for.
+	 * A failed run runs again from the step or `wait` whose error failed it, unless the function reached another step, sleep
+	 * or wait after that error, e.g. to compensate: then it fails with the same error again. `input` is read only by a new run.
+	 * It rejects with a TypeError when the input or the result is not a JSON value.
+	 */
+	run(...args: undefined extends I ? [key: string, input?: I] : [key: string, input: I]): Promise<R>
+	/** The runs that this worker has in memory. */
+	readonly running: number
+	/**
+	 * Sends a value to a `wait` of the run, now or when it gets there, also of a failed run that will run again,
+	 * or of a key without a run, whose value waits for the run that `run` or `start` begins, while `join` of the key waits for it.
+	 * It rejects with an Error when the run is done or cancelled, and with a TypeError when the value is not a JSON value, `undefined` included.
+	 */
+	send<T>(key: string, name: undefined extends T
+		? unknown extends T
+			? string
+			: "The value sent must not be undefined"
+		: JsonName<T, "The value sent must be a JSON value">, value: T): Promise<void>
+	/**
+	 * Picks up the runs that are due, e.g. after a restart or when a sleep ends, until `stop()` or the signal.
+	 * It rejects with a TypeError for an option it does not know or a number out of range.
+	 */
+	serve(options?: ServeOptions): Promise<void>
+	/**
+	 * Starts a run with the input when the key has none, or the run whose values `send` kept before it, and resolves once
+	 * it is saved, without waiting for its result: with true when it started the run, and false when the key has a run.
+	 * It rejects with a TypeError when the input is not a JSON value.
+	 */
+	start(...args: undefined extends I ? [key: string, input?: I] : [key: string, input: I]): Promise<boolean>
+	/** Stops this worker as a crash would: its runs stop without being saved, and other workers take them when their leases end. */
+	stop(): void
+}
+export type DurableContext = {
+	/** The key of the run. */
+	key: string
+	/**
+	 * Aborted when the run is cancelled, its worker stops, another worker took it or the store failed until its lease ended,
+	 * with a CancelError. Once it is aborted, `step`, `sleep` and `wait` reject with that error instead of starting.
+	 */
+	signal: AbortSignal
+	/**
+	 * Waits, also across restarts. A sleep longer than `idle` saves the run and leaves memory,
+	 * and a worker of `serve()` wakes it. `ms` is a finite number from 0, or it rejects with a TypeError.
+	 */
+	sleep(name: string, ms: number): Promise<void>
+	/**
+	 * Runs the function once for the run: a result that was saved is returned without running it again.
+	 * `key` is the same every time the step runs, e.g. after a crash, so pass it as an idempotency key.
+	 * A step that throws is saved too: when the run runs again, it throws the error again without running, as an instance
+	 * of the same class with the same message and JSON fields (see `SavedError`), so a function that catches it takes the same path. Only the step whose error failed the run,
+	 * thrown by the function or as the `cause` of its error, runs again with what followed it, and only when no
+	 * `step`, `sleep` or `wait` was reached after the error, e.g. to compensate: such a run fails the same way again.
+	 * The result must be a JSON value, e.g. an ISO string instead of a Date, or the step fails with a TypeError.
+	 */
+	step<T>(name: string, fn: ((context: { key: string, signal: AbortSignal }) => T) & StepResult<Awaited<T>>): Promise<Awaited<T>>
+	/**
+	 * Waits for a value that `send(key, name, value)` sends, or rejects with TimeoutError after `timeout` milliseconds
+	 * or at `until`, a time in milliseconds since the epoch, whichever comes first. A value that arrives after that stays
+	 * for the next `wait` of its name. A run that failed by the `timeout` waits a whole `timeout` again when it runs again,
+	 * and one that failed by `until` fails again at once, since that time has passed. The message of the TimeoutError names
+	 * the `timeout`, or the `until` as an ISO time when that came first. `timeout` is a finite number from 0, where 0
+	 * takes only a value that was sent before, or it rejects with a TypeError.
+	 * The value is a copy: changing it changes nothing that the run keeps.
+	 */
+	wait<T = unknown>(name: JsonName<T, "The value of a wait must be a JSON value">, options?: { timeout?: number | undefined, until?: number | undefined }): Promise<T>
+}
+/**
+ * `T` itself when it is a JSON value, as a durable run keeps it: plain objects, arrays, strings, finite numbers, booleans and null.
+ * For a type that JSON would change, e.g. a Date, a Map or a BigInt, it is a type that `T` does not match,
+ * so `durable()` rejects such an input or result, and `step`, `wait` and `send` such a value.
+ */
+export type DurableJson<T> = unknown extends T
+	? T
+	: T extends string | number | boolean | null | undefined | void
+		? T
+		: T extends bigint | symbol | ((...args: never[]) => unknown) | Error
+			? never
+			: T extends readonly unknown[]
+				? { readonly [K in keyof T]: DurableJson<Exclude<T[K], undefined>> }
+				: { readonly [K in keyof T]: DurableJson<T[K]> }
+export type DurableOptions = {
+	/**
+	 * Milliseconds that a wait stays in memory before the run is saved and leaves it. A sleep longer than this leaves at once.
+	 * Default: 1000.
+	 */
+	idle?: number | undefined
+	/** Milliseconds of a lease, renewed while the run runs. Another worker takes a run whose lease ended. Default: 30000. */
+	lease?: number | undefined
+	/** Turns a run saved by another revision into one of this revision. Without it, such a run fails. */
+	migrate?: ((run: SavedRun, revision: number | undefined) => SavedRun | PromiseLike<SavedRun>) | undefined
+	/** The name of this worker in the leases. Default: a random ID. */
+	owner?: string | undefined
+	/**
+	 * Milliseconds before a caller of `run` or `join` checks the store again for a run that has left this worker,
+	 * doubled after every check up to a minute, or up to `poll` when it is longer, and never past the time the run is due. Default: 500.
+	 */
+	poll?: number | undefined
+	/** The revision of the function, saved with its runs. Change it when the steps change. */
+	revision?: number | undefined
+}
+/**
+ * Where runs are kept by key. `put` writes only when the version in the store is `expected`,
+ * or when there is no run for `undefined`, and returns whether it wrote. `due` returns the keys of runs that a worker
+ * should pick up: running without a live lease, or sleeping or waiting until a time that has come.
+ * A `put` or `get` that throws, e.g. on a busy database, is tried again while the lease of the run lasts; a worker that cannot
+ * renew it in time aborts the `signal` of the run and leaves it to the next worker, and `send` and `cancel` reject with the error.
+ */
+export type DurableStore = {
+	due(now: number, limit: number): string[] | PromiseLike<string[]>
+	get(key: string): SavedRun | undefined | PromiseLike<SavedRun | undefined>
+	put(key: string, run: SavedRun, expected: number | undefined): boolean | PromiseLike<boolean>
+}
 export interface Flow<S = unknown, V = undefined> extends FlowNode<V> {
 	/**
 	 * Adds a flow as a node. Its state is the result of its only dependency, the results of its dependencies,
@@ -1156,16 +1144,90 @@ export interface FlowFunction {
 	restart<R extends Ref>(dependency: R): DependencyPolicy<R, "restart">
 }
 /**
- * An error as a run keeps it: its name, its message, its `cause` when that is an Error, and its own properties that are
- * JSON values, e.g. `status`, `data` and `request` of an HttpError, `code` or `timeout`, and the headers of an HttpError.
- * It is thrown again as an instance of the class of its name: CancelError, FlowError, HttpError, NetworkError, SocketError,
- * TimeoutError or a built-in Error class such as TypeError, and otherwise an Error with that name.
+ * A run of a flow. Await it for the result of the last added node. A failure that nobody handles is an unhandled rejection.
+ * Once the run has `subscribe` or `idle`, no failure is, and once it has `catch` or `then` with a rejection handler, a failure after a stream started it again is not: read `status` and `errors`.
  */
-export type SavedError = {
-	cause?: SavedError | undefined
-	message: string
-	name: string
-	[field: string]: unknown
+export interface FlowRun<S, V> extends PromiseLike<V> {
+	/** Cancels the running nodes and rejects with CancelError. */
+	cancel(reason?: unknown): void
+	catch<R = never>(on_rejected?: ((reason: unknown) => R | PromiseLike<R>) | null): Promise<V | R>
+	/**
+	 * The errors of failed nodes and items, including optional and caught ones, as `node` or `node.index`,
+	 * and the errors inside sub-flows as `node.sub_node` or `node.index.sub_node`.
+	 * An error goes with its node's result: a node that runs again, e.g. in the next round of a loop, drops it, so log failures with `trace`.
+	 * The same object until the next change. Do not change it.
+	 */
+	readonly errors: Record<string, unknown>
+	finally(on_finally?: (() => void) | null): Promise<V>
+	/** The result of the node so far. */
+	get<const R extends Ref>(node: R): ValueOf<R> | undefined
+	/** Resolves when no node is running: the run is done, failed or cancelled, or waits for an input. It never rejects. */
+	idle(): Promise<void>
+	/**
+	 * The status of every node, including the nodes of running sub-flows as `node.sub_node` or `node.index.sub_node`.
+	 * A node that failed and went to its `fallback` or `goto()` is `"skipped"`, and `errors` keeps its error.
+	 * The same object until the next change, so it fits `useSyncExternalStore`. Do not change it.
+	 */
+	readonly nodes: Record<string, NodeStatus>
+	/**
+	 * How many updates a node has not finished: the one that runs and the ones that `overlap: "queue"` or a `flow.queue()` dependency keeps waiting,
+	 * or a node of a sub-flow as `node.sub_node`, which is 0 while the sub-flow does not run. Read it to slow a producer that sends faster than the node runs.
+	 */
+	pending(node: Ref | string): number
+	/**
+	 * Runs the node again with its dependents, or the whole flow without a node,
+	 * or a node of a running sub-flow as `node.sub_node` or `node.index.sub_node`, which is ignored while the sub-flow does not run.
+	 */
+	reload(node?: Ref | string): void
+	/** The results so far by node name. The same object until the next change. Do not change it. */
+	readonly results: Record<string, unknown>
+	/**
+	 * Runs the failed nodes and the failed optional items again, also inside sub-flows, keeping every result that succeeded.
+	 * They get all their retries again.
+	 */
+	retry(): void
+	/**
+	 * Sends a value to an input node, or to an input of a sub-flow as `node.input` or `node.index.input`,
+	 * which an item that has not started yet gets when it starts and a failed sub-flow gets when `retry()` continues it.
+	 * A value sent to a sub-flow or an item that is done is ignored, since its result is final.
+	 * Sending to an input that is already done runs its dependents again. A value sent while the `catch` of its timeout runs is ignored,
+	 * and so is one sent to an input that a race skipped, e.g. a close button after confirm won, also when the input waits again later.
+	 */
+	send<T>(input: Input<T>, value: T): void
+	send(path: string, value: unknown): void
+	/**
+	 * The progress to resume with `flow.run(state, { snapshot })`.
+	 * Throws when a node, also of a sub-flow, is named by its place: an anonymous function, a flow,
+	 * a stream, an input without a name or a name with a suffix such as `_2`. Give those a `name` option.
+	 */
+	snapshot(): FlowSnapshot
+	readonly state: S
+	readonly status: FlowStatus
+	/**
+	 * The results of a node as a stream, one per run that is done, so that a node which runs again and
+	 * again is read with `for await`. Only `cancel()` ends it, also after the run settled, since `send`, `reload` and `retry`
+	 * run a settled run again: `run.then(() => run.cancel(), () => run.cancel())` ends it with the run.
+	 */
+	stream<const R extends Ref>(node: R): AsyncIterable<ValueOf<R>>
+	/**
+	 * Calls the listener after every change of a node, a result or an error, including inside sub-flows,
+	 * at once after `send`, `reload` and `retry` and at most once per microtask otherwise, and returns the function that stops it. Its errors are ignored.
+	 * With `nodes`, `results` and `errors` it is a store: `useSyncExternalStore(run.subscribe, () => run.nodes)`.
+	 */
+	subscribe(listener: () => void): () => void
+	then<A = V, B = never>(
+		on_fulfilled?: ((value: V) => A | PromiseLike<A>) | null,
+		on_rejected?: ((reason: unknown) => B | PromiseLike<B>) | null
+	): Promise<A | B>
+}
+/** The progress of a run. Store it, e.g. as JSON, and pass it to `flow.run(state, { snapshot })` to resume. */
+export type FlowSnapshot = {
+	errors: Record<string, unknown>
+	/** The ID of the run, which the keys of its nodes start with. */
+	id?: string
+	nodes: Record<string, NodeSnapshot>
+	/** The format of the snapshot. `run(state, { snapshot })` throws for another one. */
+	version: 1
 }
 /** One `step`, `sleep` or `wait` of a run, in the order the function reached it. */
 export type JournalEntry = {
@@ -1179,6 +1241,60 @@ export type JournalEntry = {
 	until?: number | undefined
 	/** The result of a `step`, or the value that a `wait` got. */
 	value?: unknown
+}
+type JsonName<T, M> = [T] extends [DurableJson<T>] ? string : M
+type NodeArgs<S, A extends readonly unknown[], R, F> = A extends readonly Dep[]
+	? A
+	: A extends readonly [...infer D extends readonly Dep[], infer O]
+		? [F] extends [Input<infer T>]
+			? [...D, O extends { optional: true }
+				? InputOptions<S, Values<D>> & Optional
+				: InputOptions<S, Values<D>, Caught<T>>]
+			: [...D, CheckOptions<S, D, O, R>]
+		: { [K in keyof A]: A[K] extends Dep ? A[K] : Dep }
+type NodeOptionKey = "catch" | "fallback" | "finish" | "join" | "limit" | "name" | "optional" | "overflow" | "overlap" | "release" | "retry" | "timeout" | "when"
+/** The progress of one node in a `FlowSnapshot`. Its content is internal and may change: store it and pass it back as it is. */
+export type NodeSnapshot = { readonly [node_snapshot_brand]?: never }
+type RunArgs<S> = undefined extends S
+	? [state?: S, options?: RunOptions]
+	: [state: S, options?: RunOptions]
+export type RunOptions = {
+	/**
+	 * The ID of the run, which the keys of its nodes start with, e.g. the key of the request that it serves.
+	 * Save it before the run starts, and a run resumed after a crash repeats the keys of its nodes. Default: a random ID.
+	 */
+	id?: string | undefined
+	signal?: AbortSignal
+	/**
+	 * Resumes from `run.snapshot()`: the settled nodes keep their results, and the rest run again.
+	 * A node that failed the run runs again with all its retries, as `run.retry()` runs it.
+	 * The run takes the ID of the snapshot, so an `id` must be the same.
+	 */
+	snapshot?: FlowSnapshot
+	/**
+	 * Called for every attempt of a node and every skipped node, including the nodes of sub-flows as `sub.node`,
+	 * e.g. to log them or to make OpenTelemetry spans. Its errors are ignored.
+	 */
+	trace?: ((event: TraceEvent) => void) | undefined
+}
+type RunValues<A extends readonly unknown[]> = A extends readonly Dep[]
+	? Values<A>
+	: A extends readonly [...infer D extends readonly Dep[], infer O]
+		? O extends { join: "any" | "race" }
+			? MaybeValues<D>
+			: Values<D>
+		: unknown[]
+/**
+ * An error as a run keeps it: its name, its message, its `cause` when that is an Error, and its own properties that are
+ * JSON values, e.g. `status`, `data` and `request` of an HttpError, `code` or `timeout`, and the headers of an HttpError.
+ * It is thrown again as an instance of the class of its name: CancelError, FlowError, HttpError, NetworkError, SocketError,
+ * TimeoutError or a built-in Error class such as TypeError, and otherwise an Error with that name.
+ */
+export type SavedError = {
+	cause?: SavedError | undefined
+	message: string
+	name: string
+	[field: string]: unknown
 }
 /** A run as a store keeps it: JSON, since the input, the results of the steps, the values sent and the result must be JSON values. */
 export type SavedRun = {
@@ -1201,90 +1317,6 @@ export type SavedRun = {
 	/** When a sleeping or waiting run wakes, in milliseconds since the epoch. */
 	wake?: number | undefined
 }
-/**
- * Where runs are kept by key. `put` writes only when the version in the store is `expected`,
- * or when there is no run for `undefined`, and returns whether it wrote. `due` returns the keys of runs that a worker
- * should pick up: running without a live lease, or sleeping or waiting until a time that has come.
- * A `put` or `get` that throws, e.g. on a busy database, is tried again while the lease of the run lasts; a worker that cannot
- * renew it in time aborts the `signal` of the run and leaves it to the next worker, and `send` and `cancel` reject with the error.
- */
-export type DurableStore = {
-	due(now: number, limit: number): string[] | PromiseLike<string[]>
-	get(key: string): SavedRun | undefined | PromiseLike<SavedRun | undefined>
-	put(key: string, run: SavedRun, expected: number | undefined): boolean | PromiseLike<boolean>
-}
-/**
- * `T` itself when it is a JSON value, as a durable run keeps it: plain objects, arrays, strings, finite numbers, booleans and null.
- * For a type that JSON would change, e.g. a Date, a Map or a BigInt, it is a type that `T` does not match,
- * so `durable()` rejects such an input or result, and `step`, `wait` and `send` such a value.
- */
-export type DurableJson<T> = unknown extends T
-	? T
-	: T extends string | number | boolean | null | undefined | void
-		? T
-		: T extends bigint | symbol | ((...args: never[]) => unknown) | Error
-			? never
-			: T extends readonly unknown[]
-				? { readonly [K in keyof T]: DurableJson<Exclude<T[K], undefined>> }
-				: { readonly [K in keyof T]: DurableJson<T[K]> }
-type JsonName<T, M> = [T] extends [DurableJson<T>] ? string : M
-type StepResult<T> = [T] extends [DurableJson<T>]
-	? unknown
-	: "The result of a step must be a JSON value"
-export type DurableContext = {
-	/** The key of the run. */
-	key: string
-	/**
-	 * Aborted when the run is cancelled, its worker stops, another worker took it or the store failed until its lease ended,
-	 * with a CancelError. Once it is aborted, `step`, `sleep` and `wait` reject with that error instead of starting.
-	 */
-	signal: AbortSignal
-	/**
-	 * Waits, also across restarts. A sleep longer than `idle` saves the run and leaves memory,
-	 * and a worker of `serve()` wakes it. `ms` is a finite number from 0, or it rejects with a TypeError.
-	 */
-	sleep(name: string, ms: number): Promise<void>
-	/**
-	 * Runs the function once for the run: a result that was saved is returned without running it again.
-	 * `key` is the same every time the step runs, e.g. after a crash, so pass it as an idempotency key.
-	 * A step that throws is saved too: when the run runs again, it throws the error again without running, as an instance
-	 * of the same class with the same message and JSON fields (see `SavedError`), so a function that catches it takes the same path. Only the step whose error failed the run,
-	 * thrown by the function or as the `cause` of its error, runs again with what followed it, and only when no
-	 * `step`, `sleep` or `wait` was reached after the error, e.g. to compensate: such a run fails the same way again.
-	 * The result must be a JSON value, e.g. an ISO string instead of a Date, or the step fails with a TypeError.
-	 */
-	step<T>(name: string, fn: ((context: { key: string, signal: AbortSignal }) => T) & StepResult<Awaited<T>>): Promise<Awaited<T>>
-	/**
-	 * Waits for a value that `send(key, name, value)` sends, or rejects with TimeoutError after `timeout` milliseconds
-	 * or at `until`, a time in milliseconds since the epoch, whichever comes first. A value that arrives after that stays
-	 * for the next `wait` of its name. A run that failed by the `timeout` waits a whole `timeout` again when it runs again,
-	 * and one that failed by `until` fails again at once, since that time has passed. The message of the TimeoutError names
-	 * the `timeout`, or the `until` as an ISO time when that came first. `timeout` is a finite number from 0, where 0
-	 * takes only a value that was sent before, or it rejects with a TypeError.
-	 * The value is a copy: changing it changes nothing that the run keeps.
-	 */
-	wait<T = unknown>(name: JsonName<T, "The value of a wait must be a JSON value">, options?: { timeout?: number | undefined, until?: number | undefined }): Promise<T>
-}
-export type DurableOptions = {
-	/**
-	 * Milliseconds that a wait stays in memory before the run is saved and leaves it. A sleep longer than this leaves at once.
-	 * Default: 1000.
-	 */
-	idle?: number | undefined
-	/** Milliseconds of a lease, renewed while the run runs. Another worker takes a run whose lease ended. Default: 30000. */
-	lease?: number | undefined
-	/** Turns a run saved by another revision into one of this revision. Without it, such a run fails. */
-	migrate?: ((run: SavedRun, revision: number | undefined) => SavedRun | PromiseLike<SavedRun>) | undefined
-	/** The name of this worker in the leases. Default: a random ID. */
-	owner?: string | undefined
-	/**
-	 * Milliseconds before a caller of `run` or `join` checks the store again for a run that has left this worker,
-	 * doubled after every check up to a minute, or up to `poll` when it is longer, and never past the time the run is due. Default: 500.
-	 */
-	poll?: number | undefined
-	/** The revision of the function, saved with its runs. Change it when the steps change. */
-	revision?: number | undefined
-}
 export type ServeOptions = {
 	/** The most runs that one look at the store picks up, a positive integer. Default: 100. */
 	batch?: number | undefined
@@ -1300,52 +1332,6 @@ export type ServeOptions = {
 	/** Stops serving when it aborts, while the runs in memory go on. */
 	signal?: AbortSignal | undefined
 }
-export interface Durable<I, R> {
-	/**
-	 * Cancels the run: its signal aborts, and it rejects with CancelError. A failed run is cancelled too, so that `run` rejects
-	 * with CancelError instead of running it again. It does nothing for a run that is done or cancelled.
-	 */
-	cancel(key: string, reason?: unknown): Promise<void>
-	/** The run as the store keeps it. */
-	get(key: string): Promise<SavedRun | undefined>
-	/**
-	 * The result of the run of the key, which is joined, resumed or waited for, but never started or run again:
-	 * it rejects with an Error when the key has no run, and with the error of a failed run.
-	 */
-	join(key: string): Promise<R>
-	/**
-	 * The result of the run of the key: a new run with the input, a finished one, or one that is resumed, joined or waited for.
-	 * A failed run runs again from the step or `wait` whose error failed it, unless the function reached another step, sleep
-	 * or wait after that error, e.g. to compensate: then it fails with the same error again. `input` is read only by a new run.
-	 * It rejects with a TypeError when the input or the result is not a JSON value.
-	 */
-	run(...args: undefined extends I ? [key: string, input?: I] : [key: string, input: I]): Promise<R>
-	/** The runs that this worker has in memory. */
-	readonly running: number
-	/**
-	 * Sends a value to a `wait` of the run, now or when it gets there, also of a failed run that will run again,
-	 * or of a key without a run, whose value waits for the run that `run` or `start` begins, while `join` of the key waits for it.
-	 * It rejects with an Error when the run is done or cancelled, and with a TypeError when the value is not a JSON value, `undefined` included.
-	 */
-	send<T>(key: string, name: undefined extends T
-		? unknown extends T
-			? string
-			: "The value sent must not be undefined"
-		: JsonName<T, "The value sent must be a JSON value">, value: T): Promise<void>
-	/**
-	 * Picks up the runs that are due, e.g. after a restart or when a sleep ends, until `stop()` or the signal.
-	 * It rejects with a TypeError for an option it does not know or a number out of range.
-	 */
-	serve(options?: ServeOptions): Promise<void>
-	/**
-	 * Starts a run with the input when the key has none, or the run whose values `send` kept before it, and resolves once
-	 * it is saved, without waiting for its result: with true when it started the run, and false when the key has a run.
-	 * It rejects with a TypeError when the input is not a JSON value.
-	 */
-	start(...args: undefined extends I ? [key: string, input?: I] : [key: string, input: I]): Promise<boolean>
-	/** Stops this worker as a crash would: its runs stop without being saved, and other workers take them when their leases end. */
-	stop(): void
-}
 /** The part of a SQLite database that `sqlite()` uses, as `node:sqlite` and better-sqlite3 have it. */
 export type SqliteDatabase = {
 	exec(sql: string): unknown
@@ -1355,3 +1341,17 @@ export type SqliteDatabase = {
 		run(...params: unknown[]): { changes: number | bigint }
 	}
 }
+type StepResult<T> = [T] extends [DurableJson<T>]
+	? unknown
+	: "The result of a step must be a JSON value"
+type SubState<S, D extends readonly unknown[]> = D extends readonly []
+	? S
+	: D extends readonly [infer X]
+		? ValueOf<X>
+		: Values<D>
+/** What a node did, for `trace`. `time` and `duration` are milliseconds, and `index` is the one that `context.index` has. */
+export type TraceEvent = { attempt: number, index: number | undefined, node: string, time: number } & (
+	| { type: "skip" | "start" }
+	| { duration: number, type: "cancel" | "done" }
+	| { duration: number, error: unknown, retry: boolean, type: "fail" }
+)

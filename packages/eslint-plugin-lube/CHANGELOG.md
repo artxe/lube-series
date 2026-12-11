@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `ascii-order` no longer sorts the conditions of a `package.json` `exports` or `imports` object (it moved a custom condition such as `source` placed before `types` on purpose): a condition object keeps its written order and only a condition after `default`, which can never match, is reported (`Condition "x" after "default" is never matched`), without a fix. A subpath map (keys starting with `.` or `#`) is sorted in ASCII order like other keys.
+- `ascii-order` also fixes a file's first statement that has comments before it: its own comments (the run of `//`, `/* */` and `/** */` comments directly above it, without a blank line) move with it, and every other comment above stays at the top of the file as its header: a blank line ends the run, and so does a file-level comment (a `/** */` with a tag such as `@module`, `@import`, `@license` or `@typedef`, `/*! */`, `// @ts-check`, `///` directives, `eslint-disable` and `eslint-enable` without `-line`, `/* eslint */`, `/* global */`, `/* exported */`, `@jsx` pragmas).
+- `ascii-order` sorts `type` and `interface` declarations next to each other (each optionally `export`ed or `declare`d) by name, with the new option `checkTypes` (default `true`; on in `strict`, off in `recommended`). Interfaces of one name keep their order.
+- `pretty-jsdoc-lines` also wraps a long array of object types (`{{ ... }[]}`, closing with `}[]}`) and the long type tags of a block that holds an `@example`, leaving the example itself untouched; a cast `/** @type {{ ... }} */(value)/**/` is never wrapped.
+
 ## 0.12.0
 
 - `pretty-jsdoc-lines` wraps a JSDoc tag whose object type literal sits on one line longer than 120 columns: `{{` ends the tag line and each top-level member gets its own line.

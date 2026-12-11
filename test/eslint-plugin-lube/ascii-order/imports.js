@@ -135,9 +135,9 @@ export function cases(valid, invalid) {
 			output: "#!/usr/bin/env node\nimport a from \"a\"\nimport b from \"b\""
 		},
 		{
-			code: "#!/usr/bin/env node\n// header\nimport b from \"b\"\nimport a from \"a\"",
+			code: "#!/usr/bin/env node\n// header\n\nimport b from \"b\"\nimport a from \"a\"",
 			errors: [ { messageId: "imports" } ],
-			output: null
+			output: "#!/usr/bin/env node\n// header\n\nimport a from \"a\"\nimport b from \"b\""
 		},
 		{
 			code: "import b from \"b\"; import a from \"a\"",
@@ -157,7 +157,7 @@ export function cases(valid, invalid) {
 		{
 			code: "// @ts-check\nimport b from \"b\"\nimport a from \"a\"",
 			errors: [ { messageId: "imports" } ],
-			output: null
+			output: "// @ts-check\nimport a from \"a\"\nimport b from \"b\""
 		},
 		{
 			code: "/** @import { A } from \"a\" */\nimport a from \"a\"\nimport c from \"c\"\nimport b from \"b\"",
