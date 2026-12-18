@@ -666,7 +666,13 @@ export const latest = switch_latest
 function merge_streams(...sources) {
 	/** @type {AsyncIterator<T>[] | undefined} */
 	let readers
-	/** @type {{ error: { value: unknown } | undefined, reader: AsyncIterator<T>, step: IteratorResult<T> | undefined }[]} */
+	/**
+	 * @type {{
+	 *   error: { value: unknown } | undefined,
+	 *   reader: AsyncIterator<T>,
+	 *   step: IteratorResult<T> | undefined
+	 * }[]}
+	 */
 	let ready = []
 	let head = 0
 	let active = 0

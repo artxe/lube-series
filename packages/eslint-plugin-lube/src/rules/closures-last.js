@@ -147,7 +147,14 @@ export default {
 			const nodes = /** @type {import("../../private.js").AstNode[]} */(/** @type {unknown} */(
 				/** @type {import("estree").BlockStatement} */(/** @type {unknown} */(body))/**/.body
 			))/**/
-			/** @type {{ end: number, guard: number, last: import("eslint").AST.Token, node: import("../../private.js").AstNode }[]} */
+			/**
+			 * @type {{
+			 *   end: number,
+			 *   guard: number,
+			 *   last: import("eslint").AST.Token,
+			 *   node: import("../../private.js").AstNode
+			 * }[]}
+			 */
 			const statements = []
 			let guard = -1
 			/** @type {Set<number>} */
@@ -201,7 +208,17 @@ export default {
 				? /** @type {{ end: number }} */(statements[first - 1])/**/.end
 				: body.range[0] + 1
 			let previous = statements[first - 1]
-			/** @type {{ end: number, gap: string, insert: number, is_function: boolean, name: string, skip: number, start: number }[]} */
+			/**
+			 * @type {{
+			 *   end: number,
+			 *   gap: string,
+			 *   insert: number,
+			 *   is_function: boolean,
+			 *   name: string,
+			 *   skip: number,
+			 *   start: number
+			 * }[]}
+			 */
 			const chunks = []
 			for (const statement of statements.slice(first)) {
 				const node = statement.node

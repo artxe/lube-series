@@ -4,7 +4,7 @@
 		"url": "https://github.com/artxe/lube-series/issues"
 	},
 	"dependencies": {
-		"@stylistic/eslint-plugin": "^6.0.1"
+		"@stylistic/eslint-plugin": "^6.1.0"
 	},
 	"description": "Fixable ESLint rules that format code without Prettier",
 	"engines": {
@@ -53,5 +53,5 @@
 	},
 	"type": "module",
 	"types": "types/index.d.ts",
-	"version": "0.12.0"
+	"version": "0.13.0"
 }

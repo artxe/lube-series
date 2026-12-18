@@ -1,4 +1,20 @@
 import type { Change } from "./public.js"
+export type BisimGroup = {
+	chosen?: Int32Array
+	edges: { j: number, needs: BisimNode[] }[][]
+	owner: BisimNode
+	owners?: Int32Array
+	seen?: Uint32Array
+	stamp?: number
+}
+export type BisimNode = {
+	a: WeakKey
+	alive: boolean
+	b: WeakKey
+	groups: BisimGroup[]
+	owned: BisimGroup[]
+	parents: BisimNode[]
+}
 export type DiffItem =
 	| { key: unknown, node: DiffNode }
 	| { key: unknown, op: "add" | "remove" | "replace", self: boolean, value: unknown }
@@ -23,7 +39,6 @@ export type DiffState = {
 	trail: WeakKey[]
 	visits: number
 }
-export type Draftable = Properties | Properties & (Map<unknown, unknown> | Set<unknown> | unknown[])
 export type DraftScope = {
 	bases?: Set<unknown> | undefined
 	depth: number
@@ -65,33 +80,13 @@ type DraftStateOf<K, T> = {
 	scope: DraftScope
 	touched?: Set<unknown>
 }
-export type MapDraft = Properties & Map<unknown, unknown>
-export type MergeState = {
-	count: number
-	pairs?: Map<WeakKey, Map<WeakKey, Record<PropertyKey, unknown>>>
-	pending?: [ Record<PropertyKey, unknown>, Record<PropertyKey, unknown>, Record<PropertyKey, unknown> ][]
-}
-export type BisimGroup = {
-	chosen?: Int32Array
-	edges: { j: number, needs: BisimNode[] }[][]
-	owner: BisimNode
-	owners?: Int32Array
-	seen?: Uint32Array
-	stamp?: number
-}
-export type BisimNode = {
-	a: WeakKey
-	alive: boolean
-	b: WeakKey
-	groups: BisimGroup[]
-	owned: BisimGroup[]
-	parents: BisimNode[]
-}
+export type Draftable = Properties | Properties & (Map<unknown, unknown> | Set<unknown> | unknown[])
 export type HashGroups = {
 	strong: Map<number, Map<number, number[]>>
 	values: unknown[]
 	weak: Map<number, number[]>
 }
+export type MapDraft = Properties & Map<unknown, unknown>
 export type Memo = {
 	assumed: number
 	attempts: number
@@ -105,6 +100,11 @@ export type Memo = {
 	tentative: number
 	trail?: (WeakKey | undefined)[]
 	unequal?: Map<WeakKey, Set<WeakKey>>
+}
+export type MergeState = {
+	count: number
+	pairs?: Map<WeakKey, Map<WeakKey, Record<PropertyKey, unknown>>>
+	pending?: [ Record<PropertyKey, unknown>, Record<PropertyKey, unknown>, Record<PropertyKey, unknown> ][]
 }
 type Properties = Record<PropertyKey, unknown>
 export type Prototype = Exclude<WeakKey, symbol>

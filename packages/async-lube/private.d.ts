@@ -51,6 +51,24 @@ export type Deferred = {
 	reject: (error: unknown) => void
 	resolve: (value: unknown) => void
 }
+export type DefinitionEdge = {
+	from: NodeRef
+	labels: [string, NodeRef][]
+	map: Record<string, NodeRef> | undefined
+	select: EdgeSelect
+	targets: NodeRef[]
+}
+export type DefinitionNode = {
+	auto?: boolean
+	deps: NodeRef[]
+	each: boolean
+	kind: "flow" | "input" | "task"
+	name: string
+	named: boolean
+	options: RawNodeOptions
+	ref: NodeRef
+	source?: AsyncIterable<unknown> | undefined
+}
 export type DurableBlock = { status: "sleeping" | "waiting", wake: number | undefined }
 export type DurableExecution = {
 	absorbed: number
@@ -79,6 +97,18 @@ export type DurableExecution = {
 	written: number
 }
 export type DurableOutcome = { detached: true } | { error: unknown } | { value: unknown }
+export type DurablePoller = {
+	checking: boolean
+	delay: number
+	timer: ReturnType<typeof setTimeout> | undefined
+}
+export type DurableWaiter = {
+	block: DurableBlock | undefined
+	clear: () => void
+	entry: import("./public.js").JournalEntry
+	reject: (error: unknown) => void
+	resolve: (value: unknown) => void
+}
 export type DurableWorker = {
 	fn: (input: never, context: import("./public.js").DurableContext) => unknown
 	halted: boolean
@@ -96,36 +126,6 @@ export type DurableWorker = {
 	stoppers: Set<() => void>
 	store: import("./public.js").DurableStore
 	watchers: Map<string, Set<Deferred>>
-}
-export type DurablePoller = {
-	checking: boolean
-	delay: number
-	timer: ReturnType<typeof setTimeout> | undefined
-}
-export type DurableWaiter = {
-	block: DurableBlock | undefined
-	clear: () => void
-	entry: import("./public.js").JournalEntry
-	reject: (error: unknown) => void
-	resolve: (value: unknown) => void
-}
-export type DefinitionEdge = {
-	from: NodeRef
-	labels: [string, NodeRef][]
-	map: Record<string, NodeRef> | undefined
-	select: EdgeSelect
-	targets: NodeRef[]
-}
-export type DefinitionNode = {
-	auto?: boolean
-	deps: NodeRef[]
-	each: boolean
-	kind: "flow" | "input" | "task"
-	name: string
-	named: boolean
-	options: RawNodeOptions
-	ref: NodeRef
-	source?: AsyncIterable<unknown> | undefined
 }
 export type EdgeSelect = (result: unknown, context: { state: unknown }) => unknown
 export type FlowBuilder = {
@@ -195,22 +195,6 @@ export type JobSpec = {
 	summary: RequestSummary
 	url: string
 }
-export type RawNodeOptions = {
-	catch?: (error: unknown, ...args: unknown[]) => unknown
-	concurrency?: number
-	fallback?: NodeRef | NodeRef[]
-	finish?: boolean
-	join?: "all" | "any" | "race"
-	limit?: number
-	name?: string
-	optional?: boolean
-	overflow?: "drop" | "wait"
-	overlap?: "ignore" | "queue" | "rerun" | "restart"
-	release?: (value: unknown, error: unknown) => unknown
-	retry?: number | RetryOptions
-	timeout?: number
-	when?: (...args: unknown[]) => boolean
-}
 export type NodeRecord = {
 	abandoned: boolean
 	activated: boolean
@@ -254,31 +238,23 @@ export type NodeRecord = {
 	token: number
 }
 export type NodeRef = FlowRef | InputRef | StreamRef | TaskRef
+export type RawNodeOptions = {
+	catch?: (error: unknown, ...args: unknown[]) => unknown
+	concurrency?: number
+	fallback?: NodeRef | NodeRef[]
+	finish?: boolean
+	join?: "all" | "any" | "race"
+	limit?: number
+	name?: string
+	optional?: boolean
+	overflow?: "drop" | "wait"
+	overlap?: "ignore" | "queue" | "rerun" | "restart"
+	release?: (value: unknown, error: unknown) => unknown
+	retry?: number | RetryOptions
+	timeout?: number
+	when?: (...args: unknown[]) => boolean
+}
 export type { FlowStatus, NodeStatus }
-export type SavedFlow = {
-	errors: Record<string, unknown>
-	id?: string
-	nodes: Record<string, SavedNode>
-	version: 1
-}
-export type SavedNode = {
-	abandoned?: boolean
-	activated: boolean
-	activators?: string[]
-	backlog?: { args: unknown[], resume?: boolean, skipped: boolean }[]
-	buffer?: { value: unknown }
-	deadline?: number
-	fatal?: boolean
-	items?: ({ failed?: boolean, value: unknown } | null)[]
-	previous?: unknown
-	queued?: Record<string, unknown[]>
-	result?: unknown
-	runs?: Record<string, { attempt: number, delay?: number, serial: number, waits: number[] }>
-	sends?: Record<string, [string, unknown][]>
-	serial?: number
-	status: "done" | "failed" | "idle" | "skipped"
-	subs?: Record<string, SavedFlow>
-}
 export type LimiterJob = {
 	fn: (() => unknown) | undefined
 	reject: (error: unknown) => void
@@ -354,6 +330,15 @@ export type ProgramNode = {
 	source: AsyncIterable<unknown> | undefined
 	sub: FlowDefinition | undefined
 }
+export type RawRunOptions = {
+	[INDEX]?: number | undefined
+	[ON_CHANGE]?: (status: FlowStatus) => void
+	[RUN_ID]?: string
+	id?: string | undefined
+	signal?: AbortSignal
+	snapshot?: SavedFlow
+	trace?: ((event: TraceEvent) => void) | undefined
+}
 export type RefProbe = {
 	readonly [ARRIVE]?: unknown
 	readonly [DEFINITION]?: unknown
@@ -370,6 +355,12 @@ export type RefreshState = {
 	timer: ReturnType<typeof setTimeout> | undefined
 	unauthorized_generation: number
 	waiters: number
+}
+export type ResumePlan = {
+	items: ItemResult[] | undefined
+	retrying: boolean
+	runs: Record<string, RunSnapshot> | undefined
+	subs: Record<string, SavedFlow> | undefined
 }
 export type RunContext = {
 	active_count: number
@@ -413,21 +404,6 @@ export type RunContext = {
 	waiters: (() => void)[]
 	watched: boolean
 }
-export type RawRunOptions = {
-	[INDEX]?: number | undefined
-	[ON_CHANGE]?: (status: FlowStatus) => void
-	[RUN_ID]?: string
-	id?: string | undefined
-	signal?: AbortSignal
-	snapshot?: SavedFlow
-	trace?: ((event: TraceEvent) => void) | undefined
-}
-export type ResumePlan = {
-	items: ItemResult[] | undefined
-	retrying: boolean
-	runs: Record<string, RunSnapshot> | undefined
-	subs: Record<string, SavedFlow> | undefined
-}
 export type RunSnapshot = NonNullable<SavedNode["runs"]>[string]
 export type RunState = {
 	attempt: number
@@ -436,24 +412,34 @@ export type RunState = {
 	wait: number
 	waits: number[]
 }
+export type SavedFlow = {
+	errors: Record<string, unknown>
+	id?: string
+	nodes: Record<string, SavedNode>
+	version: 1
+}
+export type SavedNode = {
+	abandoned?: boolean
+	activated: boolean
+	activators?: string[]
+	backlog?: { args: unknown[], resume?: boolean, skipped: boolean }[]
+	buffer?: { value: unknown }
+	deadline?: number
+	fatal?: boolean
+	items?: ({ failed?: boolean, value: unknown } | null)[]
+	previous?: unknown
+	queued?: Record<string, unknown[]>
+	result?: unknown
+	runs?: Record<string, { attempt: number, delay?: number, serial: number, waits: number[] }>
+	sends?: Record<string, [string, unknown][]>
+	serial?: number
+	status: "done" | "failed" | "idle" | "skipped"
+	subs?: Record<string, SavedFlow>
+}
 export type SharedState = {
 	latest: Map<string, (reason: string) => void>
 	shared: Map<string, Job>
 	throttles: Map<string, { cancel: ((reason: string) => void) | undefined, next: number }>
-}
-export type StreamLoop = {
-	buffer: unknown[]
-	ended: boolean
-	error: { value: unknown } | undefined
-	head: number
-	wake: (() => void) | undefined
-}
-export type StreamSource = {
-	close(): void
-	readonly ended: boolean
-	fail(error: unknown): void
-	read(on_first?: () => void, on_last?: () => void): AsyncIterableIterator<unknown>
-	write(value: unknown): void
 }
 export type SocketLoop = {
 	buffer: unknown[]
@@ -470,6 +456,13 @@ export type SocketSetup = {
 	timeout: number | undefined
 	url: () => Promise<{ redacted: string, url: string }>
 }
+export type StreamLoop = {
+	buffer: unknown[]
+	ended: boolean
+	error: { value: unknown } | undefined
+	head: number
+	wake: (() => void) | undefined
+}
 export type StreamRecord = { event: ServerEvent, type: "event" }
 	| { id: string, type: "id" }
 	| { retry: number, type: "retry" }
@@ -478,6 +471,13 @@ export type StreamRef = AsyncIterable<unknown> & {
 	readonly [EACH]?: undefined
 	readonly [INPUT]?: undefined
 	readonly name?: undefined
+}
+export type StreamSource = {
+	close(): void
+	readonly ended: boolean
+	fail(error: unknown): void
+	read(on_first?: () => void, on_last?: () => void): AsyncIterableIterator<unknown>
+	write(value: unknown): void
 }
 export type Task = (...args: unknown[]) => unknown
 export type TaskRef = Task & {

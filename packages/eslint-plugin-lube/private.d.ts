@@ -138,12 +138,24 @@ export type BaseAstNode = {
 	typeArguments?: AstNode
 	typeParameters?: AstNode
 }
+export type CastingLevel = {
+	close: number
+	close_end: number
+	open: number
+	type: string | undefined
+}
 export type ClickClassReport = {
 	changes: string[]
 	duplicates: string[]
 	formatted: string
 	reordered: boolean
 	unknown: string[]
+}
+export type ClickDeclaration = {
+	change: string | null
+	property: string
+	text: string
+	unknown: boolean
 }
 export type ClickJsxAttribute = {
 	name: {
@@ -157,12 +169,6 @@ export type ClickJsxAttribute = {
 		value?: unknown
 	} | null
 }
-export type ClickDeclaration = {
-	change: string | null
-	property: string
-	text: string
-	unknown: boolean
-}
 export type ClickToken = {
 	changes: string[]
 	context: string
@@ -171,12 +177,6 @@ export type ClickToken = {
 	reordered: boolean
 	text: string
 	unknown: string[]
-}
-export type CastingLevel = {
-	close: number
-	close_end: number
-	open: number
-	type: string | undefined
 }
 export type Comment = BaseAstNode & estree.Comment & {
 	loc: estree.SourceLocation
@@ -277,6 +277,11 @@ export type IndentSettings = {
 	switch_case: number
 	unit: string
 }
+export type Item = {
+	loc: estree.SourceLocation
+	range: [number, number]
+	type: string
+}
 export type ModuleDeclaration = estree.ExportNamedDeclaration | estree.ImportDeclaration
 export type NamingIdentifier = AstNode & estree.Identifier
 export type NamingParent = AstNode | {
@@ -288,33 +293,10 @@ export type NamingParent = AstNode | {
 	type: "AccessorProperty" | "Decorator" | "ImportAttribute" | "JSXExpressionContainer" | "JSXSpreadAttribute" | "JSXSpreadChild" | "TSAbstractAccessorProperty" | "TSAbstractMethodDefinition" | "TSAbstractPropertyDefinition" | "TSAsExpression" | "TSCallSignatureDeclaration" | "TSConstructSignatureDeclaration" | "TSConstructorType" | "TSDeclareFunction" | "TSEmptyBodyFunctionExpression" | "TSEnumDeclaration" | "TSEnumMember" | "TSExportAssignment" | "TSFunctionType" | "TSImportEqualsDeclaration" | "TSIndexSignature" | "TSInstantiationExpression" | "TSInterfaceDeclaration" | "TSMappedType" | "TSMethodSignature" | "TSModuleDeclaration" | "TSNamespaceExportDeclaration" | "TSNonNullExpression" | "TSPropertySignature" | "TSQualifiedName" | "TSSatisfiesExpression" | "TSTypeAliasDeclaration" | "TSTypeAssertion" | "TSTypeParameter" | "TSTypePredicate" | "TSTypeQuery"
 	value?: AstNode | null
 }
-export type Item = {
-	loc: estree.SourceLocation
-	range: [number, number]
-	type: string
-}
-export type ParenNode = {
-	arguments?: ParenNode[]
-	body?: ParenNode
-	consequent?: ParenNode
-	discriminant?: ParenNode
-	expressions?: ParenNode[]
-	object?: ParenNode
-	options?: ParenNode | null
-	param?: ParenNode | null
-	params?: ParenNode[]
-	parent: ParenNode | null
-	quasis?: ParenNode[]
-	range: [number, number]
-	source?: ParenNode
-	test?: ParenNode
-	type: string
-}
 export type OrderEntry = {
 	first: OrderNode
 	last: OrderNode
 	name: string
-	rank?: number | undefined
 	report: OrderNode
 }
 export type OrderItem = {
@@ -342,6 +324,23 @@ export type OrderRuleListener = {
 } & {
 	"Program:exit"?: () => void
 }
+export type ParenNode = {
+	arguments?: ParenNode[]
+	body?: ParenNode
+	consequent?: ParenNode
+	discriminant?: ParenNode
+	expressions?: ParenNode[]
+	object?: ParenNode
+	options?: ParenNode | null
+	param?: ParenNode | null
+	params?: ParenNode[]
+	parent: ParenNode | null
+	quasis?: ParenNode[]
+	range: [number, number]
+	source?: ParenNode
+	test?: ParenNode
+	type: string
+}
 export type RenameEdit = {
 	range: [number, number]
 	text: string
@@ -358,6 +357,7 @@ export type RuleOptions = {
 		checkKeys?: boolean
 		checkNames?: boolean
 		checkTests?: boolean
+		checkTypes?: boolean
 	}
 	"prefer-type-tag": never
 	"pretty-click-css"?: {
@@ -454,6 +454,10 @@ export type TsNode = estree.BaseNode & (
 	| {
 		id: estree.Identifier | null
 		type: "TSDeclareFunction"
+	}
+	| {
+		id: estree.Identifier
+		type: "TSInterfaceDeclaration" | "TSTypeAliasDeclaration"
 	}
 	| {
 		members: OrderNode[]

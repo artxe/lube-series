@@ -107,7 +107,7 @@ describe(
 		it(
 			"array subclass keeps its holes",
 			() => {
-				/** @extends {Array<{ n: number }>} */
+				/** @extends {Array<Record<"n", number>>} */
 				class List extends Array {}
 				const list = new List(3)
 				list[0] = { n: 0 }
@@ -675,7 +675,7 @@ describe(
 		it(
 			"fields of map and set subclasses",
 			() => {
-				/** @extends {Map<string, { value: number }>} */
+				/** @extends {Map<string, Record<"value", number>>} */
 				class Registry extends Map {
 					meta = /** @type {{ count: number, owner?: { id: number } }} */({ count: 0 })/**/
 					get first() {
@@ -1091,7 +1091,7 @@ describe(
 		it(
 			"graph recipe finds changes under set fields, sparse arrays and array subclasses",
 			() => {
-				/** @extends {Array<{ shared: { n: number } }>} */
+				/** @extends {Array<Record<"shared", Record<"n", number>>>} */
 				class List extends Array {}
 				const shared = { n: 1 }
 				const tags = Object.assign(new Set(), { meta: { shared } })

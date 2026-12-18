@@ -53,6 +53,24 @@ new RuleTester().run(
 				output: "/**\n * @returns {{\n *   user: Awaited<ReturnType<typeof fetch_user>>,\n *   orders: Awaited<ReturnType<typeof fetch_orders>>,\n *   cart: Awaited<ReturnType<typeof fetch_cart>>\n * }}\n */\nfunction f() {}"
 			},
 			{
+				code: "/**\n * @returns {{ icon?: X, key: string, rows: { item: Y, open?: () => Promise<void> }[], text: string, more_info: Array<string> }[]}\n */\nfunction f() {}",
+				errors: [ { messageId: "wrap" } ],
+				output: "/**\n * @returns {{\n *   icon?: X,\n *   key: string,\n *   rows: { item: Y, open?: () => Promise<void> }[],\n *   text: string,\n *   more_info: Array<string>\n * }[]}\n */\nfunction f() {}"
+			},
+			{
+				code: "/** @type {{ cost: number, parent: number, name: string, order: number, state: Record<string, number | string | boolean> }[]} */\nconst a = []",
+				errors: [ { messageId: "wrap" } ],
+				output: "/**\n * @type {{\n *   cost: number,\n *   parent: number,\n *   name: string,\n *   order: number,\n *   state: Record<string, number | string | boolean>\n * }[]}\n */\nconst a = []"
+			},
+			{
+				code: "/**\n * Does it.\n * @param {{ alpha: Array<string, number>, beta: Map<string, Set<number>>, gamma: { x: { y: number }, z: string } }} total\n * @example\n * f({ alpha: [], beta: new Map(), gamma: { x: { y: 1 }, z: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" } })\n * @param {{ alpha: Array<string, number>, beta: Map<string, Set<number>>, gamma: { x: { y: number }, z: string } }} after_example\n */\nfunction f(total) {}",
+				errors: [
+					{ messageId: "wrap" },
+					{ messageId: "wrap" }
+				],
+				output: "/**\n * Does it.\n * @param {{\n *   alpha: Array<string, number>,\n *   beta: Map<string, Set<number>>,\n *   gamma: { x: { y: number }, z: string }\n * }} total\n * @example\n * f({ alpha: [], beta: new Map(), gamma: { x: { y: 1 }, z: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" } })\n * @param {{\n *   alpha: Array<string, number>,\n *   beta: Map<string, Set<number>>,\n *   gamma: { x: { y: number }, z: string }\n * }} after_example\n */\nfunction f(total) {}"
+			},
+			{
 				code: "a(); /** @param {A} a @returns {B} */ function f(a) {}",
 				errors: [ { messageId: "many" } ],
 				output: null
@@ -70,6 +88,10 @@ new RuleTester().run(
 			"/** @type {{ alpha: Array<string, number>, beta: Map<string, Set<number>> }} */\nlet a",
 			"/**\n * @type {{\n *   plugins: A\n *   rules: B\n * }}\n */\nconst plugin = {}",
 			"/**\n * @example\n * f()\n */\nfunction f() {}",
+			"/**\n * @returns {{\n *   icon?: X,\n *   key: string,\n *   rows: { item: Y, open?: () => Promise<void> }[]\n * }[]}\n */\nfunction f() {}",
+			"/**\n * @type {{\n *   cost: number,\n *   state: Record<string, number | string | boolean>\n * }[]}\n */\nconst a = []",
+			"/**\n * @example\n * f({ alpha: [], beta: new Map(), gamma: { x: { y: 1 }, z: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" } })\n * @param {{\n *   a: number\n * }} total\n */\nfunction f(total) {}",
+			"/** @type {{ cost: number, parent: number, name: string, order: number, state: Record<string, number | string | boolean> }[]} */(value)/**/",
 			"const a = /** @type {A} */(b)/**/",
 			"const a = /** @type {const} */([\n\t\"a\",\n\t\"b\"\n])/**/"
 		]

@@ -5,8 +5,8 @@ paths:
   - test/datetime-lube/**
 ---
 - The tests must also pass with `TZ` set to `America/New_York`, `Australia/Lord_Howe` (half hour DST) and `America/Santiago` (DST change at midnight); the `verify` skill has the Windows command.
-- Scope (owner): the platform's `Date` plus what is painful to write by hand. No text for people (month names, AM and PM, relative time are `Intl`'s job) and no comparison helpers (`a < b` and `b - a` do it).
-- Format tokens follow the ECMAScript date string `YYYY-MM-DDTHH:mm:ss.sss` (owner's decision): never add the `SSS` of moment, dayjs and date-fns, not even as an alias.
+- Scope: the platform's `Date` plus what is painful to write by hand. No text for people (month names, AM and PM, relative time are `Intl`'s job) and no comparison helpers (`a < b` and `b - a` do it).
+- Format tokens follow the ECMAScript date string `YYYY-MM-DDTHH:mm:ss.sss`: never add the `SSS` of moment, dayjs and date-fns, not even as an alias.
 - `src/zone.js` holds the only `Intl` use, an offset read from `timeZoneName: "longOffset"`: cheaper than numeric parts, and it keeps the seconds of historical offsets. `fields_of` and `date_of` there convert between a `Date` and wall clock fields; every other file goes through them.
 - A wall clock in a gap moves forward and one in an overlap takes the first occurrence, as `new Date(y, m, d, h)` does. `instant_of` gets there by reading the offset a day before the wall time first; guessing at the wall time itself flips the direction with the sign of the offset (backward in America/*, second occurrence in Europe/*).
 - `endOf` builds the start of the next unit from fields; start plus one unit is wrong when the unit begins with a gap (America/Santiago, Asia/Seoul 1950). A day or week that starts inside a gap starts at the transition (America/Toronto 1919).

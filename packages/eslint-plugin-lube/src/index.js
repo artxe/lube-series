@@ -172,7 +172,8 @@ const strict_rules = {
 			checkImports: true,
 			checkKeys: true,
 			checkNames: true,
-			checkTests: true
+			checkTests: true,
+			checkTypes: true
 		}
 	],
 	"lube/closures-last": "error",
@@ -247,7 +248,8 @@ const recommended_rules = {
 			checkImports: false,
 			checkKeys: false,
 			checkNames: true,
-			checkTests: false
+			checkTests: false,
+			checkTypes: false
 		}
 	],
 	"lube/indent": [

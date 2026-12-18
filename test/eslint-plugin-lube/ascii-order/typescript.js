@@ -31,6 +31,37 @@ export function cases(valid, invalid) {
 		{
 			code: "interface I { #b: 1; a: 2 }",
 			languageOptions: language_options
+		},
+		{
+			code: "type A = 1\ninterface B {}\nexport type C = 2\ndeclare interface D {}\nexport declare type E = 3",
+			languageOptions: language_options
+		},
+		{
+			code: "type B = 1\nvar x\ntype A = 2",
+			languageOptions: language_options
+		},
+		{
+			code: "function b(): void\ntype A = 1\nfunction a(): void",
+			languageOptions: language_options
+		},
+		{
+			code: "interface A { a: 1 }\ninterface A { b: 2 }\ninterface B {}",
+			languageOptions: language_options
+		},
+		{
+			code: "type B = 1\ntype A = 2",
+			languageOptions: language_options,
+			options: [ { checkTypes: false } ]
+		},
+		{
+			code: "type B = 1\ntype A = 2",
+			languageOptions: language_options,
+			options: [
+				{
+					checkDeclarations: false,
+					checkTypes: false
+				}
+			]
 		}
 	)
 	invalid.push(
@@ -123,6 +154,97 @@ export function cases(valid, invalid) {
 			errors: [ { messageId: "declarations" } ],
 			languageOptions: language_options,
 			output: null
+		},
+		{
+			code: "type B = 1\ntype A = 2",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "type A = 2\ntype B = 1"
+		},
+		{
+			code: "interface B {}\ninterface A {}",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "interface A {}\ninterface B {}"
+		},
+		{
+			code: "export type C = 1\nexport interface B {}\ndeclare type A = 2",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "declare type A = 2\nexport interface B {}\nexport type C = 1"
+		},
+		{
+			code: "export declare interface B {}\nexport declare type A = 1",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "export declare type A = 1\nexport declare interface B {}"
+		},
+		{
+			code: "type C = 1\ninterface B {}\ntype A = 2",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "type A = 2\ninterface B {}\ntype C = 1"
+		},
+		{
+			code: "type C = 1\ntype B = 2\nvar x\ntype A = 3\ntype Z = 4",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "type B = 2\ntype C = 1\nvar x\ntype A = 3\ntype Z = 4"
+		},
+		{
+			code: "interface B { x: 1 }\ninterface B { y: 2 }\ninterface A {}",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "interface A {}\ninterface B { x: 1 }\ninterface B { y: 2 }"
+		},
+		{
+			code: "var x\n/** b */\ntype B = 1\n/** a */\ntype A = 2",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "var x\n/** a */\ntype A = 2\n/** b */\ntype B = 1"
+		},
+		{
+			code: "type B = 1 // b\ntype A = 2 // a",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "type A = 2 // a\ntype B = 1 // b"
+		},
+		{
+			code: "declare module \"m\" {\n\ttype B = 1\n\tinterface A {}\n}",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "declare module \"m\" {\n\tinterface A {}\n\ttype B = 1\n}"
+		},
+		{
+			code: "namespace N {\n\texport type B = 1\n\texport type A = 2\n}",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "namespace N {\n\texport type A = 2\n\texport type B = 1\n}"
+		},
+		{
+			code: "type B = 1\ntype A = 2",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			options: [ { checkDeclarations: false } ],
+			output: "type A = 2\ntype B = 1"
+		},
+		{
+			code: "type B = 1; type A = 2",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: null
+		},
+		{
+			code: "interface B {}\ntype A = 1;",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "type A = 1;\ninterface B {}"
+		},
+		{
+			code: "/** b */\ntype B = 1\n/** a */\ninterface A {}",
+			errors: [ { messageId: "types" } ],
+			languageOptions: language_options,
+			output: "/** a */\ninterface A {}\n/** b */\ntype B = 1"
 		}
 	)
 }

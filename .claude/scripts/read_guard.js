@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs"
 import { basename, extname } from "node:path"
 import { pathToFileURL } from "node:url"
 const BIG_READ = 300
+const BIG_FILE_LINES = 400
+const MAX_RANGE_LINES = 200
 const BIG_CHARACTERS = 16000
 const BIG_TODO_RANGE = 4000
 const DEFAULT_LIMIT = 2000
@@ -57,7 +59,7 @@ export function answer(input) {
 		if (range_characters <= BIG_TODO_RANGE) {
 			return ""
 		}
-	} else if (ranged) {
+	} else if (ranged && (limit != null || lines <= BIG_FILE_LINES)) {
 		if (range_characters <= BIG_CHARACTERS) {
 			return ""
 		}
@@ -67,7 +69,7 @@ export function answer(input) {
 	const size = `${path} has ${lines} lines, ${characters} characters.`
 	const reason = todo
 		? `${size} Run the level check its head names, if any; otherwise \`node .claude/scripts/todo_ready.js\` for the ready items, and Grep for the ids you need. Then Read only those lines with offset and limit. This range is ${range_lines} lines, ${range_characters} characters (limit ${BIG_TODO_RANGE}): one item is one line, so Grep \`-n\` its id, then Read with offset at its line and limit: 1.`
-		: `${size} Grep first, then Read only the lines you need with offset and limit.`
+		: `${size} Find the lines first with Grep \`-n\`, then Read by offset and limit (at most ${MAX_RANGE_LINES} lines a Read).`
 	return JSON.stringify(
 		{
 			hookSpecificOutput: {

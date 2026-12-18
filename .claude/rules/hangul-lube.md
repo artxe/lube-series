@@ -4,7 +4,7 @@ paths:
   - syntax/hangul-lube.ts
   - test/hangul-lube/**
 ---
-- Intent (owner): a search box finds the word while it is still being typed. A letter matches every text that shows it as an intermediate state of typing, and nothing more; a lone consonant is such a state itself, so it matches itself too.
+- Intent: a search box finds the word while it is still being typed. A letter matches every text that shows it as an intermediate state of typing, and nothing more; a lone consonant is such a state itself, so it matches itself too.
 - `medial_growths` and `final_growths` in `src/get_letter_range.js` hold the number of jamo a letter of a syllable grows over, `src/letter_growths.js` the class a lone jamo grows into: a medial grows into the compound vowels starting with it (ㅗ into ㅘㅙㅚ, ㅜ into ㅝㅞㅟ, ㅡ into ㅢ), a final into the compound finals starting with it (ㄱ into ㄳ, ㄴ into ㄵㄶ, ㄹ into ㄺ through ㅀ, ㅂ into ㅄ). Every growth is one contiguous code point range except ㄱ, which skips ㄲ.
 - A lone compound consonant (`src/compound_consonant_letters.js`) also matches its two consonants, because an IME composes ㄱ and ㅅ typed in a row into ㄳ, and a vowel typed after it splits it into ㄱ시.
 - Only the last syllable of the query also matches with its final consonant moved to the next syllable (`각` finds `가게`), because typing a vowel moves it; a compound final moves only its second jamo (`값` finds `갑사`), and the moved consonant matches syllables only, as an IME never shows `가ㄱ`. Every earlier syllable is finished and matches only itself, with no growth (`바지` misses `반지`); a lone consonant matches the syllables it starts wherever it stands.

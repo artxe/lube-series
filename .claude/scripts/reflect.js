@@ -1,4 +1,5 @@
 import { readFileSync, statSync } from "node:fs"
+import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 /**
  * @param {string} path
@@ -23,6 +24,10 @@ const MANY_FAILURES = 5
 const TSC_RUN = /\btsc\b/
 const TEST_RUN = /\bvitest\b/
 const TEST_OUTPUT = /AssertionError|Test Files|\bFAIL\b|expected .* to /
+const CARGO_RUN = /\bcargo\s+test\b|\brustfmt\b.*--check/
+const CARGO_OUTPUT = /panicked at|test result: FAILED|Diff in /
+const LINT_RUN = /\beslint\b/
+const EXIT_ONE = /^Exit code 1\b/
 const CLAIM_RUN = /todo_claims\.js\s+claim\b/
 const SPIKE_RUN = /(?:^|[\s"'\\/._-])spike[\w.-]*\.js\b/i
 const PROBE_RUN = /(?:^|[\s"'\\/._-])probe[\w.-]*\.(?:test\.)?js\b/i
@@ -33,11 +38,22 @@ const MAX_LISTED = 10
 const EDITS = new Set(
 	[ "Edit", "NotebookEdit", "Write" ]
 )
+const READ_ONLY_TYPES = new Set(
+	[
+		"Explore",
+		"Plan",
+		"claude-code-guide",
+		"web-fetch"
+	]
+)
+const TOOLS_LINE = /^tools:(.*)$/m
+const WRITING_TOOL = /\b(?:Edit|Write)\b/
 /**
  * @param {string} input the hook's JSON from stdin
+ * @param {string} [project] the project folder, by default the hook's own
  * @returns {string} the hook's answer, empty when there is none
  */
-export function answer(input) {
+export function answer(input, project) {
 	/** @type {Entry} */
 	let hook
 	try {
@@ -49,6 +65,12 @@ export function answer(input) {
 		return ""
 	}
 	const subagent = hook.hook_event_name == "SubagentStop"
+	if (subagent && read_only(
+		hook.agent_type,
+		project ?? process.env.CLAUDE_PROJECT_DIR ?? hook.cwd
+	)) {
+		return ""
+	}
 	const path = subagent ? hook.agent_transcript_path : hook.transcript_path
 	let text
 	try {
@@ -66,10 +88,10 @@ export function answer(input) {
 			`- and ${all.length - MAX_LISTED} more`
 		)
 	}
-	const where = subagent
-		? "in your final message: repeat your whole report, since only your last message reaches the main session, and add the reflection at its end"
-		: "in your reply to the owner"
-	const reason = `Token waste in this turn:\n${listed.join("\n")}\nBefore you stop, ${where}, at most one sentence: the rule this broke (models.md, shell.md, verify.md, todo.md). A reflection is lost when the session ends, so when you did it by following a rule, or no rule covers it, add under \`## Notes for .claude/\` in TODO.md (create the section at its end if missing) the change to a rule or guard script that would prevent it next time: the file and the text, committed with this turn's work. Do not redo or undo work for this, and read nothing for it beyond a Grep for that section.`
+	const notes = "add under `## Notes for .claude/` in TODO.md (create the section at its end if missing) the change to a rule or guard script that would prevent it next time: the file and the text, committed with this turn's work. Do not redo or undo work for this, and read nothing for it beyond a Grep for that section."
+	const reason = subagent
+		? `Token waste in this turn:\n${listed.join("\n")}\nBefore you stop, repeat your whole report unchanged as your final message, since only your last message reaches the main session, and add no reflection to it. Only when a rule or guard script change would prevent this waste, ${notes}`
+		: `Token waste in this turn:\n${listed.join("\n")}\nBefore you stop, in your reply to the owner, at most one sentence: the rule this broke (models.md, shell.md, verify.md, todo.md). A reflection is lost when the session ends, so when you did it by following a rule, or no rule covers it, ${notes}`
 	return JSON.stringify({ decision: "block", reason })
 }
 /**
@@ -117,6 +139,7 @@ export function findings(entries, subagent) {
 	const errored = new Map()
 	/** @type {Map<string, Entry[]>} */
 	const edited = new Map()
+	let test_fails = 0
 	/** @type {Set<string>} */
 	const changed = new Set()
 	let edit_count = 0
@@ -158,7 +181,9 @@ export function findings(entries, subagent) {
 					const file = result?.entry.toolUseResult?.type == "text"
 						? result.entry.toolUseResult.file
 						: null
-					if (file) {
+					const project = normal(entry.cwd)
+					const outside = project != "" && path != project && !path.startsWith(`${project}/`)
+					if (file && !outside) {
 						const seen = reads.get(path) ?? new Map()
 						const earlier = seen.get(range)
 						if (in_turn && earlier !== undefined && !changed_since(path, earlier)) {
@@ -187,7 +212,7 @@ export function findings(entries, subagent) {
 					const earlier = edited.get(path) ?? []
 					if (
 						!reported.has(`undo ${path}`) && !/[\\/]\.tmp[\\/]/.test(path) && earlier.some(
-							before => before.new_string == input.old_string && before.old_string == input.new_string
+							before => before.new_string == input.old_string && before.old_string == input.new_string && before.fails == test_fails
 						)
 					) {
 						reported.add(`undo ${path}`)
@@ -195,8 +220,11 @@ export function findings(entries, subagent) {
 							`Edit of ${input.file_path} undid an earlier edit this turn: that change was a guess (verify.md).`
 						)
 					}
-					earlier.push(input)
+					earlier.push({ ...input, fails: test_fails })
 					edited.set(path, earlier)
+				}
+				if (in_turn && (name == "Bash" || name == "PowerShell") && result?.part.is_error && TEST_RUN.test(String(input.command))) {
+					test_fails += 1
 				}
 				if (in_turn && result?.part.is_error && !((name == "Bash" || name == "PowerShell") && by_design(
 					String(input.command),
@@ -230,11 +258,6 @@ export function findings(entries, subagent) {
 						)
 					}
 				}
-				if (in_turn && name == "Agent" && !input.model && input.subagent_type != "fork") {
-					found.push(
-						"Agent call without a model: name the cheapest model that does the part well (models.md)."
-					)
-				}
 			}
 		}
 	)
@@ -255,9 +278,32 @@ export function findings(entries, subagent) {
 	const limit = subagent ? LIMIT_SUBAGENT : LIMIT_MAIN
 	let before = 0
 	let peak = 0
+	let crossed = -1
+	let started_after = false
+	let last_text = ""
 	segment.forEach(
 		(entry, index) => {
-			if (entry.type != "assistant" || !entry.message?.usage) {
+			if (entry.type != "assistant") {
+				return
+			}
+			if (index >= turn) {
+				const text = parts(entry).filter(part => part.type == "text")
+					.map(
+						part => String(part.text ?? "")
+					)
+					.join("")
+				if (text.trim() != "") {
+					last_text = text
+				}
+				if ((crossed >= 0 || (entry.message?.usage && prompt_size(entry) > limit)) && parts(entry).some(
+					part => part.type == "tool_use" && (part.name == "Agent" || part.name == "Task") && !/^(Full check|Notes for \.claude)/.test(
+						String(part.input?.description ?? "")
+					)
+				)) {
+					started_after = true
+				}
+			}
+			if (!entry.message?.usage) {
 				return
 			}
 			const size = prompt_size(entry)
@@ -265,10 +311,14 @@ export function findings(entries, subagent) {
 				before = size
 			} else {
 				peak = Math.max(peak, size)
+				if (crossed < 0 && size > limit) {
+					crossed = index
+				}
 			}
 		}
 	)
-	if (peak > limit && before <= limit) {
+	const finishing = !subagent && !started_after && /\*\*new TODO\*\*\s*$/.test(last_text)
+	if (peak > limit && before <= limit && !finishing) {
 		found.push(
 			subagent
 				? `Context passed ${limit} tokens (${peak}): commit what works and stop, reporting what comes next.`
@@ -338,6 +388,37 @@ function prompt_size(entry) {
 	return (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0)
 }
 /**
+ * @param {string | undefined} agent_type
+ * @param {string | undefined} project
+ * @returns {boolean} whether the agent has no tool that writes a note
+ */
+function read_only(agent_type, project) {
+	if (!agent_type) {
+		return false
+	}
+	if (READ_ONLY_TYPES.has(agent_type)) {
+		return true
+	}
+	if (!project) {
+		return false
+	}
+	try {
+		const file = readFileSync(
+			join(
+				project,
+				".claude",
+				"agents",
+				`${agent_type}.md`
+			),
+			"utf8"
+		)
+		const tools = TOOLS_LINE.exec(file)
+		return tools != null && !WRITING_TOOL.test(tools[1] ?? "")
+	} catch {
+		return false
+	}
+}
+/**
  * @param {Entry} part a tool_result part
  * @returns {string}
  */
@@ -369,6 +450,9 @@ function by_design(command, content, changed) {
 		return true
 	}
 	const text = typeof content == "string" ? content : JSON.stringify(content ?? "")
+	if (LINT_RUN.test(command) && EXIT_ONE.test(text.trimStart())) {
+		return true
+	}
 	if (TSC_RUN.test(command)) {
 		const lowered = text.replace(BACKSLASH, "/").toLowerCase()
 		return ![ ...changed ].some(
@@ -377,6 +461,9 @@ function by_design(command, content, changed) {
 					.join("/")
 			)
 		)
+	}
+	if (CARGO_RUN.test(command) && CARGO_OUTPUT.test(text)) {
+		return true
 	}
 	return TEST_RUN.test(command) && TEST_OUTPUT.test(text)
 }

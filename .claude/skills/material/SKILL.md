@@ -5,7 +5,7 @@ description: Compares material the owner pastes from outside (an article, post, 
 
 # material
 
-1. The project's `CLAUDE.md` names its knowledge folders and its ledger of received material. Register the piece there (title, date received, fingerprint: title, first three headings … last). The same fingerprint as a listed one is a re-receipt: re-check only what the last pass skipped; a changed one is an update: compare again.
+1. The project's `CLAUDE.md` names its knowledge folders and its ledger of received material. Register the piece there (title, date received, fingerprint: title, first three headings … last). Where the `material-registry` skill exists, load it: it replaces this ledger step. The same fingerprint as a listed one is a re-receipt: re-check only what the last pass skipped; a changed one is an update: compare again.
 2. Screen the source: material that lives on selling keeps only claims checkable against primary sources (official documents, statutes, non-seller data); its numbers, testimonials and tool picks are dropped, with the reason.
 3. Sort each claim by home: this project's knowledge, a linked project's (`CLAUDE.local.md`), or none (dropped). A linked project's part is never written there: the report gives its distilled gist for the owner to paste into that project's session.
 4. Grep each claim against the knowledge folders and the project's own results: known (skip), new, conflicting, or forbidden by the project's rules (one line with the reason, no method).

@@ -30,6 +30,16 @@ export function cases(valid, invalid) {
 			languageOptions: { parser: ts_parser }
 		},
 		{
+			code: "{\n\t\"exports\": {\n\t\t\".\": {\n\t\t\t\"source\": \"./src/a.js\",\n\t\t\t\"types\": \"./a.d.ts\",\n\t\t\t\"default\": \"./a.js\"\n\t\t}\n\t}\n}",
+			filename: "package.json",
+			languageOptions: { parser: ts_parser }
+		},
+		{
+			code: "{\n\t\"exports\": {\n\t\t\".\": {\n\t\t\t\"node\": \"./n.js\",\n\t\t\t\"import\": \"./a.mjs\",\n\t\t\t\"default\": \"./a.js\"\n\t\t}\n\t}\n}",
+			filename: "package.json",
+			languageOptions: { parser: ts_parser }
+		},
+		{
 			code: "var o = { B: 1, a: 2, b: 3 }"
 		},
 		{
@@ -69,10 +79,30 @@ export function cases(valid, invalid) {
 		},
 		{
 			code: "{\n\t\"exports\": {\n\t\t\".\": {\n\t\t\t\"default\": \"./a.js\",\n\t\t\t\"require\": \"./a.cjs\",\n\t\t\t\"import\": \"./a.mjs\",\n\t\t\t\"types\": \"./a.d.ts\"\n\t\t}\n\t}\n}",
-			errors: [ { messageId: "conditions" } ],
+			errors: [
+				{
+					data: { name: "require" },
+					messageId: "conditions"
+				},
+				{
+					data: { name: "import" },
+					messageId: "conditions"
+				},
+				{
+					data: { name: "types" },
+					messageId: "conditions"
+				}
+			],
 			filename: "packages/a/package.json",
 			languageOptions: { parser: ts_parser },
-			output: "{\n\t\"exports\": {\n\t\t\".\": {\n\t\t\t\"types\": \"./a.d.ts\",\n\t\t\t\"import\": \"./a.mjs\",\n\t\t\t\"require\": \"./a.cjs\",\n\t\t\t\"default\": \"./a.js\"\n\t\t}\n\t}\n}"
+			output: null
+		},
+		{
+			code: "{\n\t\"exports\": {\n\t\t\"./b\": \"./b.js\",\n\t\t\"./a\": \"./a.js\"\n\t}\n}",
+			errors: [ { messageId: "keys" } ],
+			filename: "package.json",
+			languageOptions: { parser: ts_parser },
+			output: "{\n\t\"exports\": {\n\t\t\"./a\": \"./a.js\",\n\t\t\"./b\": \"./b.js\"\n\t}\n}"
 		},
 		{
 			code: "{\n\t\"exports\": {\n\t\t\"types\": \"./a.d.ts\",\n\t\t\"default\": \"./a.js\"\n\t}\n}",

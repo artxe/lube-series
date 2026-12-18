@@ -3,6 +3,7 @@ import {
 	ITEM,
 	WORD,
 	mark_for,
+	prune_claims,
 	read_claims
 } from "./todo_claims.js"
 import { readFileSync } from "node:fs"
@@ -27,17 +28,12 @@ function capped(lines, cut) {
 }
 /**
  * @param {string} text the TODO file's text
- * @returns {string} the lines before the first Level section, then each Waiting item cut to its first words
+ * @returns {string} the lines before the first section, then each Waiting item cut to its first words
  */
 export function head(text) {
 	const lines = text.split(/\r?\n/)
-	const level = lines.findIndex(
-		line => line.trim() == "## Level 0"
-	)
-	const out = lines.slice(
-		0,
-		level < 0 ? lines.length : level
-	)
+	const end = lines.findIndex(line => line.startsWith("## "))
+	const out = lines.slice(0, end < 0 ? lines.length : end)
 	while (out.length && out[out.length - 1]?.trim() == "") {
 		out.pop()
 	}
@@ -71,9 +67,16 @@ export function item(text, id) {
 	return line ?? `no item [${id}]`
 }
 /**
+ * @param {string} line one line of ready's output
+ * @returns {boolean} whether the line is an item, an unlevelled item listing, or the missing-section line
+ */
+function listable(line) {
+	return line.startsWith("[") || line.startsWith("line ") || line == "no ## Level 0 section"
+}
+/**
  * @param {string} text the TODO file's text
  * @param {Map<string, { worktree: string, at: string, cut_off: boolean }>} claims the claims read
- * @returns {string} one line per Level 0 item, or one line saying the section is missing
+ * @returns {string} one line per Level 0 item; without a Level 0 section, that line then one line per top-level item of the whole text
  */
 export function ready(text, claims = new Map()) {
 	const lines = text.split(/\r?\n/)
@@ -81,7 +84,24 @@ export function ready(text, claims = new Map()) {
 		line => line.trim() == "## Level 0"
 	)
 	if (start < 0) {
-		return "no ## Level 0 section"
+		/** @type {string[]} */
+		const items = []
+		lines.forEach(
+			(line, index) => {
+				if (line.startsWith("- ")) {
+					const over = line.length > 4000
+						? " [over 4000: print wrapped, not Read]"
+						: ""
+					items.push(
+						`line ${index + 1}, ${line.length} chars: ${line.slice(0, 60)}${over}`
+					)
+				}
+			}
+		)
+		return [
+			"no ## Level 0 section",
+			...items
+		].join("\n")
 	}
 	const out = []
 	for (const line of lines.slice(start + 1)) {
@@ -113,35 +133,38 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
 			`${item(readFileSync(process.argv[4] ?? "TODO.md", "utf8"), process.argv[3] ?? "")}\n`
 		)
 	} else if (process.argv[2] == "--ids") {
-		const listed = ready(
-			readFileSync(
-				process.argv[3] ?? "TODO.md",
-				"utf8"
-			),
-			read_claims(".tmp/claims")
-		).split("\n")
+		const text = readFileSync(
+			process.argv[3] ?? "TODO.md",
+			"utf8"
+		)
+		prune_claims(text, ".tmp/claims")
+		const listed = ready(text, read_claims(".tmp/claims")).split("\n")
 		process.stdout.write(
-			`${capped(listed.filter(line => line.startsWith("[")), line => line)}\n`
+			`${capped(listed.filter(listable), line => line)}\n`
 		)
 	} else if (process.argv[2] == "--grep") {
 		const pattern = new RegExp(process.argv[3] ?? "", "i")
-		const listed = ready(
-			readFileSync(
-				process.argv[4] ?? "TODO.md",
-				"utf8"
-			),
-			read_claims(".tmp/claims")
-		).split("\n")
+		const text = readFileSync(
+			process.argv[4] ?? "TODO.md",
+			"utf8"
+		)
+		prune_claims(text, ".tmp/claims")
+		const listed = ready(text, read_claims(".tmp/claims")).split("\n")
 		process.stdout.write(
-			`${capped(listed.filter(line => line.startsWith("[") && pattern.test(line)), line => line.slice(0, 120))}\n`
+			`${capped(listed.filter(line => listable(line) && pattern.test(line)), line => line.slice(0, 120))}\n`
 		)
 	} else if (process.argv[2] == "--head") {
 		process.stdout.write(
 			`${head(readFileSync(process.argv[3] ?? "TODO.md", "utf8"))}\n`
 		)
 	} else {
+		const text = readFileSync(
+			process.argv[2] ?? "TODO.md",
+			"utf8"
+		)
+		prune_claims(text, ".tmp/claims")
 		process.stdout.write(
-			`${ready(readFileSync(process.argv[2] ?? "TODO.md", "utf8"), read_claims(".tmp/claims"))}\n`
+			`${ready(text, read_claims(".tmp/claims"))}\n`
 		)
 	}
 }
