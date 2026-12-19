@@ -28,3 +28,4 @@ A hunt whose deliverable is one test file writes and runs it in the main tree's 
 - A test run in a worktree is `node .tmp/in.js <name> npx vitest run <files> --reporter=dot` (`node node_modules/vitest/vitest.mjs` fails there); the name is checked free first, since a `.tmp/<name>/` folder left earlier makes `mkwt.js` refuse it.
 - Never `git stash` in a worktree: the stash list is shared by every worktree, so another part's `stash pop` takes it. To test the old code, commit a `wip` and check out its parent into a `.tmp/<name>/` copy.
 - A merge conflict in a worktree file is resolved by one `.tmp/<name>/` script rewriting the conflict block, never a Read or Edit of the worktree file; after a conflicted merge-in never a bare `git diff`.
+- A browser test in a `.tmp/wt/` worktree that loads a file from `node_modules/` by a path relative to the worktree needs that file copied in from the main tree first, or every such test fails, often only as timeouts.

@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process"
+import { createHash } from "node:crypto"
 import {
 	existsSync,
 	mkdirSync,
@@ -7,11 +9,13 @@ import {
 	statSync,
 	writeFileSync
 } from "node:fs"
-import { availableParallelism, freemem, totalmem } from "node:os"
+import {
+	availableParallelism,
+	freemem,
+	totalmem
+} from "node:os"
 import { basename, dirname, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { createHash } from "node:crypto"
-import { spawn } from "node:child_process"
 const WORKTREE_ROOT = /\/(?:\.tmp\/wt|\.claude\/worktrees)\/[^/]+$/
 const WORKTREE_PATH = /(?:^|\/)(?:\.tmp\/wt|\.claude\/worktrees)\//
 const BACKSLASH = /\\/g
@@ -53,9 +57,7 @@ const CORE_SHARE = 0.75
 const GB = 1024 ** 3
 const EXIT_AGAIN = 75
 const SLOT_PROGRAMS = [ "node", "npx", "cargo" ]
-/** @typedef {{ cores: number, ram: number, igpu: number, dgpu: number }} Weight */
-/** @typedef {{ id: string, kind: string, at: number, held: boolean }} Ticket */
-/** @typedef {{ id: string, kind: string, at: number, seen: number, state: "waiting" | "ready" | "held", ready_at: number, wrapper: number, program: number, command: string }} SlotFile */
+/** @import { SlotFile, Ticket, Weight } from "./todo_claims_types.js" */
 /** @type {(keyof Weight)[]} */
 const SLOT_KEYS = [ "cores", "ram", "igpu", "dgpu" ]
 /** What one run of a kind may use at its peak: logical cores, GB of RAM, a low-power GPU share, the high-performance GPU. */
@@ -65,7 +67,7 @@ export const SLOT_KINDS = /** @type {Record<string, Weight>} */({
 	tsc: { cores: 4, dgpu: 0, igpu: 0, ram: 4 },
 	vitest: { cores: 4, dgpu: 0, igpu: 0, ram: 6 },
 	wasm: { cores: 8, dgpu: 0, igpu: 0, ram: 6 }
-})
+})/**/
 /**
  * @param {string} text the TODO file's text
  * @param {string} id an item's id without brackets
@@ -158,7 +160,11 @@ export function claim(id, worktree, options = {}) {
 				reason: "alone needs nothing else running"
 			}
 		}
-		if (kind == "alone" && read_slots(dir, now, options.alive ?? pid_alive).some(
+		if (kind == "alone" && read_slots(
+			dir,
+			now,
+			options.alive ?? pid_alive
+		).some(
 			file => file.state != "waiting"
 		)) {
 			return {
@@ -227,7 +233,10 @@ function claim_line(id, result) {
  * @param {{ id: string, worktree: string, kind: string }[]} pairs the pairs to claim in order
  * @param {string} todo_text the TODO file's text, for each item's apart ids and the caps
  * @param {{ dir?: string, now?: number }} options the claims folder; the clock
- * @returns {{ id: string, result: ReturnType<typeof claim> }[]} each pair's outcome, a later pair counted against the earlier ones
+ * @returns {{
+ *   id: string,
+ *   result: ReturnType<typeof claim>
+ * }[]} each pair's outcome, a later pair counted against the earlier ones
  */
 export function claim_pairs(pairs, todo_text, options = {}) {
 	const caps = caps_of(todo_text)
@@ -286,7 +295,14 @@ function is_idle(worktree, now) {
 		if (!match) {
 			return false
 		}
-		return now - statSync(resolve(ROOT, worktree, match[1] ?? "", "logs/HEAD")).mtimeMs > IDLE_MS
+		return now - statSync(
+			resolve(
+				ROOT,
+				worktree,
+				match[1] ?? "",
+				"logs/HEAD"
+			)
+		).mtimeMs > IDLE_MS
 	} catch {
 		return false
 	}
@@ -394,6 +410,49 @@ export function parse_pairs(args) {
 	)
 }
 /**
+ * @param {number} pid
+ * @returns {boolean} whether a process with the id lives
+ */
+function pid_alive(pid) {
+	if (!(pid > 0)) {
+		return false
+	}
+	try {
+		process.kill(pid, 0)
+		return true
+	} catch (error) {
+		return /** @type {NodeJS.ErrnoException} */(error)/**/.code == "EPERM"
+	}
+}
+/**
+ * @param {string} todo_text the TODO file's text; empty deletes nothing
+ * @param {string} dir the claims folder
+ * @returns {string[]} the ids whose claims were deleted because no item line of the text starts with their id
+ */
+export function prune_claims(todo_text, dir = CLAIMS_DIR) {
+	/** @type {string[]} */
+	const removed = []
+	if (!todo_text) {
+		return removed
+	}
+	const lines = todo_text.split(/\r?\n/)
+	for (const [ id, info ] of read_claims(dir)) {
+		const own = basename(
+			info.worktree.replace(BACKSLASH, "/")
+		) == id
+		if (!own && !UNTRACKED_IDS.includes(id) && !lines.some(
+			each => each.startsWith(`- [${id}]`)
+		)) {
+			rmSync(
+				`${dir}/${id}.json`,
+				{ force: true }
+			)
+			removed.push(id)
+		}
+	}
+	return removed
+}
+/**
  * @param {string} dir the claims folder
  * @param {number} now the clock
  * @returns {Map<string, { worktree: string, at: string, cut_off: boolean, kind: string, apart: string[] }>} each claimed id with its worktree, time, kind and whether it is cut off (worktree gone for an hour or idle in git for six hours, or a - claim older than two hours)
@@ -431,32 +490,60 @@ export function read_claims(
 	return claims
 }
 /**
- * @param {string} todo_text the TODO file's text; empty deletes nothing
  * @param {string} dir the claims folder
- * @returns {string[]} the ids whose claims were deleted because no item line of the text starts with their id
+ * @param {number} now the clock
+ * @param {(pid: number) => boolean} alive whether a process lives
+ * @returns {SlotFile[]} the tickets in the slots folder; a held one whose processes are dead, a ready one past 90 s and a waiting one not asked for in 240 s are deleted
  */
-export function prune_claims(todo_text, dir = CLAIMS_DIR) {
-	/** @type {string[]} */
-	const removed = []
-	if (!todo_text) {
-		return removed
+export function read_slots(
+	dir = CLAIMS_DIR,
+	now = Date.now(),
+	alive = pid_alive
+) {
+	/** @type {SlotFile[]} */
+	const files = []
+	const folder = `${dir}/${SLOTS_DIR}`
+	if (!existsSync(folder)) {
+		return files
 	}
-	const lines = todo_text.split(/\r?\n/)
-	for (const [ id, info ] of read_claims(dir)) {
-		const own = basename(
-			info.worktree.replace(BACKSLASH, "/")
-		) == id
-		if (!own && !UNTRACKED_IDS.includes(id) && !lines.some(
-			each => each.startsWith(`- [${id}]`)
-		)) {
-			rmSync(
-				`${dir}/${id}.json`,
-				{ force: true }
-			)
-			removed.push(id)
+	for (const name of readdirSync(folder)) {
+		if (JSON_FILE.test(name)) {
+			/** @type {SlotFile} */
+			let file
+			try {
+				const data = JSON.parse(
+					readFileSync(`${folder}/${name}`, "utf8")
+				)
+				file = {
+					at: Number(data.at),
+					command: String(data.command ?? ""),
+					id: String(data.id),
+					kind: String(data.kind),
+					program: Number(data.program) || 0,
+					ready_at: Number(data.ready_at) || 0,
+					seen: Number(data.seen),
+					state: data.state == "held" || data.state == "ready" ? data.state : "waiting",
+					wrapper: Number(data.wrapper) || 0
+				}
+			} catch {
+				continue
+			}
+			const dead = file.state == "held"
+				? !alive(file.wrapper) && !alive(file.program)
+				: file.state == "ready"
+					? now - file.ready_at > READY_MS
+					: now - file.seen > WAITING_MS
+			if (dead) {
+				rmSync(
+					`${folder}/${name}`,
+					{ force: true }
+				)
+			} else {
+				files.push(file)
+			}
 		}
 	}
-	return removed
+	return files
 }
 /**
  * @param {string} id an item's id without brackets
@@ -519,36 +606,22 @@ function repo_root() {
 	return cut < 0 ? here : here.slice(0, cut)
 }
 /**
- * @param {Map<string, { worktree: string, at: string, cut_off: boolean, kind: string, apart: string[] }>} claims the claims read
- * @param {{ total?: number, browser?: number, comfy?: number }} caps the caps named
- * @param {{ tickets: Ticket[], budget: Weight } | undefined} slots the run slots held and waiting, when listed
- * @returns {string} one line with the live counts against the caps named, and a slots line after it when slots are given
- */
-export function summary(claims, caps = {}, slots = undefined) {
-	const counted = [ ...claims.values() ].filter(
-		info => !info.cut_off && info.kind != "note"
-	)
-	const line = `live parts ${counted.length}${caps.total === undefined ? "" : `/${caps.total}`}, browser ${of("browser")}, comfy ${of("comfy")}, alone ${counted.filter(info => info.kind == "alone").length}`
-	return slots ? `${line}\n${slots_line(slots.tickets, slots.budget)}` : line
-	/**
-	 * @param {"browser" | "comfy"} kind
-	 * @returns {string}
-	 */
-	function of(kind) {
-		return `${counted.filter(info => info.kind == kind).length}${caps[kind] === undefined ? "" : `/${caps[kind]}`}`
-	}
-}
-/**
  * @param {number} logical the PC's logical cores
  * @param {number} total_gb its RAM
  * @returns {Weight} what all runs holding a slot may use together
  */
 export function slot_budget(logical, total_gb) {
 	return {
-		cores: Math.max(4, Math.floor(logical * CORE_SHARE)),
+		cores: Math.max(
+			4,
+			Math.floor(logical * CORE_SHARE)
+		),
 		dgpu: 1,
 		igpu: 3,
-		ram: Math.max(6, Math.floor(total_gb - RESERVE_GB))
+		ram: Math.max(
+			6,
+			Math.floor(total_gb - RESERVE_GB)
+		)
 	}
 }
 /**
@@ -557,7 +630,10 @@ export function slot_budget(logical, total_gb) {
  */
 export function slot_budget_of(text) {
 	return {
-		...slot_budget(availableParallelism(), totalmem() / GB),
+		...slot_budget(
+			availableParallelism(),
+			totalmem() / GB
+		),
 		...slots_of(text)
 	}
 }
@@ -585,12 +661,12 @@ export function slot_grants(tickets, budget, free_gb) {
 			)
 		}
 	}
-	const waiting = tickets.filter(each => !each.held).sort(
-		(a, b) => a.at - b.at
-	)
+	const waiting = tickets.filter(each => !each.held).sort((a, b) => a.at - b.at)
 	for (const each of waiting) {
 		const weight = slot_weight(each.kind, budget)
-		if (SLOT_KEYS.every(key => weight[key] <= left[key]) && (!any_held || weight.ram <= free)) {
+		if (SLOT_KEYS.every(
+			key => weight[key] <= left[key]
+		) && (!any_held || weight.ram <= free)) {
 			granted.push(each.id)
 			take_weight(left, weight)
 			free -= weight.ram
@@ -603,22 +679,17 @@ export function slot_grants(tickets, budget, free_gb) {
 	return granted
 }
 /**
- * @param {Ticket[]} tickets the held and the waiting
- * @param {Weight} budget
- * @returns {string} the line `slots cores a/b, ram a/b GB, igpu a/b, dgpu a/b` of what the held ones use
+ * @param {string} kind a slot kind, or alone
+ * @param {string} cwd
+ * @param {string[]} argv the program and its arguments
+ * @returns {string} an id the same command in the same folder gets again
  */
-export function slots_line(tickets, budget) {
-	const left = { ...budget }
-	for (const each of tickets) {
-		if (each.held) {
-			take_weight(
-				left,
-				slot_weight(each.kind, budget)
-			)
-		}
-	}
-	const used = (/** @type {keyof Weight} */ key) => `${budget[key] - left[key]}/${budget[key]}`
-	return `slots cores ${used("cores")}, ram ${used("ram")} GB, igpu ${used("igpu")}, dgpu ${used("dgpu")}`
+function slot_id(kind, cwd, argv) {
+	return createHash("sha1").update(
+		JSON.stringify([ kind, cwd, argv ])
+	)
+		.digest("hex")
+		.slice(0, 12)
 }
 /**
  * @param {string} id a ticket's id, which names the command
@@ -635,9 +706,7 @@ function slot_patch(id, dir, change) {
 				path,
 				JSON.stringify(
 					{
-						...JSON.parse(
-							readFileSync(path, "utf8")
-						),
+						...JSON.parse(readFileSync(path, "utf8")),
 						...change
 					}
 				)
@@ -646,84 +715,6 @@ function slot_patch(id, dir, change) {
 	} finally {
 		unlock()
 	}
-}
-/**
- * @param {number} pid
- * @returns {boolean} whether a process with the id lives
- */
-function pid_alive(pid) {
-	if (!(pid > 0)) {
-		return false
-	}
-	try {
-		process.kill(pid, 0)
-		return true
-	} catch (error) {
-		return /** @type {NodeJS.ErrnoException} */(error)/**/.code == "EPERM"
-	}
-}
-/**
- * @param {string} dir the claims folder
- * @param {number} now the clock
- * @param {(pid: number) => boolean} alive whether a process lives
- * @returns {SlotFile[]} the tickets in the slots folder; a held one whose processes are dead, a ready one past 90 s and a waiting one not asked for in 240 s are deleted
- */
-export function read_slots(dir = CLAIMS_DIR, now = Date.now(), alive = pid_alive) {
-	/** @type {SlotFile[]} */
-	const files = []
-	const folder = `${dir}/${SLOTS_DIR}`
-	if (!existsSync(folder)) {
-		return files
-	}
-	for (const name of readdirSync(folder)) {
-		if (JSON_FILE.test(name)) {
-			/** @type {SlotFile} */
-			let file
-			try {
-				const data = JSON.parse(
-					readFileSync(`${folder}/${name}`, "utf8")
-				)
-				file = {
-					at: Number(data.at),
-					command: String(data.command ?? ""),
-					id: String(data.id),
-					kind: String(data.kind),
-					program: Number(data.program) || 0,
-					ready_at: Number(data.ready_at) || 0,
-					seen: Number(data.seen),
-					state: data.state == "held" || data.state == "ready" ? data.state : "waiting",
-					wrapper: Number(data.wrapper) || 0
-				}
-			} catch {
-				continue
-			}
-			const dead = file.state == "held"
-				? !alive(file.wrapper) && !alive(file.program)
-				: file.state == "ready"
-					? now - file.ready_at > READY_MS
-					: now - file.seen > WAITING_MS
-			if (dead) {
-				rmSync(
-					`${folder}/${name}`,
-					{ force: true }
-				)
-			} else {
-				files.push(file)
-			}
-		}
-	}
-	return files
-}
-/**
- * @param {string} kind a slot kind, or alone
- * @param {string} cwd
- * @param {string[]} argv the program and its arguments
- * @returns {string} an id the same command in the same folder gets again
- */
-function slot_id(kind, cwd, argv) {
-	return createHash("sha1").update(
-		JSON.stringify([ kind, cwd, argv ])
-	).digest("hex").slice(0, 12)
 }
 /**
  * @param {string} id
@@ -742,6 +733,130 @@ export function slot_release(id, dir = CLAIMS_DIR) {
 	}
 }
 /**
+ * Takes a slot of the kind, runs the program with its output passed through, and frees the slot.
+ * @param {string} kind a slot kind, or alone
+ * @param {string[]} argv node, npx or cargo and its arguments
+ * @param {{
+ *   dir?: string,
+ *   budget?: Weight,
+ *   cwd?: string,
+ *   env?: NodeJS.ProcessEnv,
+ *   now?: () => number,
+ *   sleep?: (ms: number) => Promise<void>,
+ *   alive?: (pid: number) => boolean,
+ *   free_gb?: () => number,
+ *   write?: (text: string) => void
+ * }} options the claims folder; the budget; the program's folder and environment; the clock and the sleep; whether a process lives; the free RAM; where messages go
+ * @returns {Promise<number>} the program's exit code, or 75 when the same command is to be run again, 2 for a wrong call
+ */
+export async function slot_run(kind, argv, options = {}) {
+	const {
+		alive = pid_alive,
+		cwd = process.cwd(),
+		dir = CLAIMS_DIR,
+		env = process.env,
+		free_gb = () => freemem() / GB,
+		now = Date.now,
+		sleep = ms => new Promise(done => setTimeout(done, ms)),
+		write = text => process.stdout.write(text)
+	} = options
+	const budget = options.budget ?? slot_budget(
+		availableParallelism(),
+		totalmem() / GB
+	)
+	const [ program = "", ...args ] = argv
+	if (kind != "alone" && !SLOT_KINDS[kind]) {
+		write(
+			`no slot kind ${kind}: ${Object.keys(SLOT_KINDS).join(", ")}, alone\n`
+		)
+		return 2
+	}
+	if (!SLOT_PROGRAMS.includes(program)) {
+		write(
+			`a slot runs ${SLOT_PROGRAMS.join(", ")} only, not ${program}\n`
+		)
+		return 2
+	}
+	const id = slot_id(kind, cwd, argv)
+	const start = now()
+	const command = argv.slice(0, 3).join(" ")
+	/** @type {ReturnType<typeof slot_step>} */
+	let step
+	for (;;) {
+		step = slot_step(
+			id,
+			kind,
+			{
+				alive,
+				budget,
+				command,
+				dir,
+				free_gb: free_gb(),
+				now: now()
+			}
+		)
+		if (step.state != "waiting") {
+			break
+		}
+		if (now() - start >= WAIT_MS) {
+			write(
+				`queued ${kind}: ${step.ahead} ahead, held ${step.held.join(", ") || "none"}: run the same command again\n`
+			)
+			return EXIT_AGAIN
+		}
+		await sleep(POLL_MS)
+	}
+	if (now() - start > FAST_MS) {
+		slot_patch(
+			id,
+			dir,
+			{ ready_at: now(), state: "ready" }
+		)
+		write(
+			"slot ready: run the same command again\n"
+		)
+		return EXIT_AGAIN
+	}
+	const cores = String(
+		slot_weight(kind, budget).cores
+	)
+	try {
+		return await new Promise(
+			done => {
+				const child = spawn(
+					program,
+					args,
+					{
+						cwd,
+						env: {
+							...env,
+							ARTXE_SLOT_CORES: cores,
+							CARGO_BUILD_JOBS: cores
+						},
+						shell: program == "npx" && process.platform == "win32",
+						stdio: "inherit"
+					}
+				)
+				slot_patch(
+					id,
+					dir,
+					{ program: child.pid ?? 0 }
+				)
+				child.on(
+					"error",
+					error => {
+						write(`${error.message}\n`)
+						done(127)
+					}
+				)
+				child.on("close", code => done(code ?? 1))
+			}
+		)
+	} finally {
+		slot_release(id, dir)
+	}
+}
+/**
  * Takes or keeps the place of one command in the queue, grants every ticket that now fits, and says where the own one is.
  * @param {string} id the ticket's id
  * @param {string} kind a slot kind, or alone
@@ -754,7 +869,11 @@ export function slot_release(id, dir = CLAIMS_DIR) {
  *   wrapper?: number,
  *   command?: string
  * }} options the claims folder; the clock; whether a process lives; the budget; the free RAM; the asking process; the command's first words
- * @returns {{ state: "held" | "ready" | "waiting", ahead: number, held: string[] }} held when the own ticket was granted now, ready when an earlier grant was kept for it; both are now held; the waiting ones older than the own; the kinds held
+ * @returns {{
+ *   state: "held" | "ready" | "waiting",
+ *   ahead: number,
+ *   held: string[]
+ * }} held when the own ticket was granted now, ready when an earlier grant was kept for it; both are now held; the waiting ones older than the own; the kinds held
  */
 export function slot_step(id, kind, options = {}) {
 	const {
@@ -764,7 +883,10 @@ export function slot_step(id, kind, options = {}) {
 		now = Date.now(),
 		wrapper = process.pid
 	} = options
-	const budget = options.budget ?? slot_budget(availableParallelism(), totalmem() / GB)
+	const budget = options.budget ?? slot_budget(
+		availableParallelism(),
+		totalmem() / GB
+	)
 	const free_gb = options.free_gb ?? freemem() / GB
 	slot_weight(kind, budget)
 	const unlock = lock(dir)
@@ -821,7 +943,11 @@ export function slot_step(id, kind, options = {}) {
 			budget,
 			free_gb
 		)
-		let state = was_ready ? "ready" : own.state == "held" ? "held" : "waiting"
+		let state = was_ready
+			? "ready"
+			: own.state == "held"
+				? "held"
+				: "waiting"
 		for (const each of files) {
 			if (granted.includes(each.id)) {
 				if (each == own) {
@@ -849,10 +975,12 @@ export function slot_step(id, kind, options = {}) {
 				each => each.state == "waiting" && each.at < own.at
 			).length,
 			held: [
-				...files.filter(each => each.state != "waiting" && each != own),
+				...files.filter(
+					each => each.state != "waiting" && each != own
+				),
 				...claimed
 			].map(each => each.kind),
-			state: /** @type {"held" | "ready" | "waiting"} */(state)
+			state: /** @type {"held" | "ready" | "waiting"} */(state)/**/
 		}
 	} finally {
 		unlock()
@@ -866,13 +994,39 @@ export function slot_step(id, kind, options = {}) {
 export function slot_weight(kind, budget) {
 	const weight = kind == "alone" ? budget : SLOT_KINDS[kind]
 	if (!weight) {
-		throw Error(`no slot kind ${kind}: ${Object.keys(SLOT_KINDS).join(", ")}, alone`)
+		throw Error(
+			`no slot kind ${kind}: ${Object.keys(SLOT_KINDS).join(", ")}, alone`
+		)
 	}
 	return {
 		cores: Math.min(weight.cores, budget.cores),
 		dgpu: Math.min(weight.dgpu, budget.dgpu),
 		igpu: Math.min(weight.igpu, budget.igpu),
 		ram: Math.min(weight.ram, budget.ram)
+	}
+}
+/**
+ * @param {Ticket[]} tickets the held and the waiting
+ * @param {Weight} budget
+ * @returns {string} the line `slots cores a/b, ram a/b GB, igpu a/b, dgpu a/b` of what the held ones use
+ */
+export function slots_line(tickets, budget) {
+	const left = { ...budget }
+	for (const each of tickets) {
+		if (each.held) {
+			take_weight(
+				left,
+				slot_weight(each.kind, budget)
+			)
+		}
+	}
+	return `slots cores ${used("cores")}, ram ${used("ram")} GB, igpu ${used("igpu")}, dgpu ${used("dgpu")}`
+	/**
+	 * @param {keyof Weight} key
+	 * @returns {string}
+	 */
+	function used(key) {
+		return `${budget[key] - left[key]}/${budget[key]}`
 	}
 }
 /**
@@ -897,128 +1051,27 @@ export function slots_of(text) {
 	return slots
 }
 /**
- * Takes a slot of the kind, runs the program with its output passed through, and frees the slot.
- * @param {string} kind a slot kind, or alone
- * @param {string[]} argv node, npx or cargo and its arguments
- * @param {{
- *   dir?: string,
- *   budget?: Weight,
- *   cwd?: string,
- *   env?: NodeJS.ProcessEnv,
- *   now?: () => number,
- *   sleep?: (ms: number) => Promise<void>,
- *   alive?: (pid: number) => boolean,
- *   free_gb?: () => number,
- *   write?: (text: string) => void
- * }} options the claims folder; the budget; the program's folder and environment; the clock and the sleep; whether a process lives; the free RAM; where messages go
- * @returns {Promise<number>} the program's exit code, or 75 when the same command is to be run again, 2 for a wrong call
+ * @param {Map<string, { worktree: string, at: string, cut_off: boolean, kind: string, apart: string[] }>} claims the claims read
+ * @param {{ total?: number, browser?: number, comfy?: number }} caps the caps named
+ * @param {{ tickets: Ticket[], budget: Weight } | undefined} slots the run slots held and waiting, when listed
+ * @returns {string} one line with the live counts against the caps named, and a slots line after it when slots are given
  */
-export async function slot_run(kind, argv, options = {}) {
-	const {
-		alive = pid_alive,
-		cwd = process.cwd(),
-		dir = CLAIMS_DIR,
-		env = process.env,
-		free_gb = () => freemem() / GB,
-		now = Date.now,
-		sleep = ms => new Promise(done => setTimeout(done, ms)),
-		write = text => process.stdout.write(text)
-	} = options
-	const budget = options.budget ?? slot_budget(availableParallelism(), totalmem() / GB)
-	const [ program = "", ...args ] = argv
-	if (kind != "alone" && !SLOT_KINDS[kind]) {
-		write(`no slot kind ${kind}: ${Object.keys(SLOT_KINDS).join(", ")}, alone\n`)
-		return 2
-	}
-	if (!SLOT_PROGRAMS.includes(program)) {
-		write(`a slot runs ${SLOT_PROGRAMS.join(", ")} only, not ${program}\n`)
-		return 2
-	}
-	const id = slot_id(kind, cwd, argv)
-	const start = now()
-	const command = argv.slice(0, 3).join(" ")
-	/** @type {ReturnType<typeof slot_step>} */
-	let step
-	for (;;) {
-		step = slot_step(
-			id,
-			kind,
-			{
-				alive,
-				budget,
-				command,
-				dir,
-				free_gb: free_gb(),
-				now: now()
-			}
-		)
-		if (step.state != "waiting") {
-			break
-		}
-		if (now() - start >= WAIT_MS) {
-			write(`queued ${kind}: ${step.ahead} ahead, held ${step.held.join(", ") || "none"}: run the same command again\n`)
-			return EXIT_AGAIN
-		}
-		await sleep(POLL_MS)
-	}
-	if (now() - start > FAST_MS) {
-		slot_patch(
-			id,
-			dir,
-			{
-				ready_at: now(),
-				state: "ready"
-			}
-		)
-		write("slot ready: run the same command again\n")
-		return EXIT_AGAIN
-	}
-	const cores = String(
-		slot_weight(kind, budget).cores
+export function summary(
+	claims,
+	caps = {},
+	slots = undefined
+) {
+	const counted = [ ...claims.values() ].filter(
+		info => !info.cut_off && info.kind != "note"
 	)
-	try {
-		return await new Promise(
-			done => {
-				const child = spawn(
-					program,
-					args,
-					{
-						cwd,
-						env: {
-							...env,
-							ARTXE_SLOT_CORES: cores,
-							CARGO_BUILD_JOBS: cores
-						},
-						shell: program == "npx" && process.platform == "win32",
-						stdio: "inherit"
-					}
-				)
-				slot_patch(id, dir, { program: child.pid ?? 0 })
-				child.on(
-					"error",
-					error => {
-						write(`${error.message}\n`)
-						done(127)
-					}
-				)
-				child.on(
-					"close",
-					code => done(code ?? 1)
-				)
-			}
-		)
-	} finally {
-		slot_release(id, dir)
-	}
-}
-/**
- * @param {Weight} left
- * @param {Weight} weight
- * @returns {void}
- */
-function take_weight(left, weight) {
-	for (const key of SLOT_KEYS) {
-		left[key] = Math.max(0, left[key] - weight[key])
+	const line = `live parts ${counted.length}${caps.total === undefined ? "" : `/${caps.total}`}, browser ${of("browser")}, comfy ${of("comfy")}, alone ${counted.filter(info => info.kind == "alone").length}`
+	return slots ? `${line}\n${slots_line(slots.tickets, slots.budget)}` : line
+	/**
+	 * @param {"browser" | "comfy"} kind
+	 * @returns {string}
+	 */
+	function of(kind) {
+		return `${counted.filter(info => info.kind == kind).length}${caps[kind] === undefined ? "" : `/${caps[kind]}`}`
 	}
 }
 /**
@@ -1030,10 +1083,27 @@ function take_flag(args, flag) {
 	const at = args.indexOf(flag)
 	return at < 0 ? undefined : args.splice(at, 2)[1]
 }
+/**
+ * @param {Weight} left
+ * @param {Weight} weight
+ * @returns {void}
+ */
+function take_weight(left, weight) {
+	for (const key of SLOT_KEYS) {
+		left[key] = Math.max(0, left[key] - weight[key])
+	}
+}
 if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
 	const args = process.argv.slice(2)
 	// after run, the program's own flags are left alone: only flags before the kind are ours
-	const own_flags = args[0] == "run" ? args.splice(1, args.findIndex((each, at) => at > 0 && each != DIR_FLAG && each != TODO_FLAG && args[at - 1] != DIR_FLAG && args[at - 1] != TODO_FLAG) - 1) : args
+	const own_flags = args[0] == "run"
+		? args.splice(
+			1,
+			args.findIndex(
+				(each, at) => at > 0 && each != DIR_FLAG && each != TODO_FLAG && args[at - 1] != DIR_FLAG && args[at - 1] != TODO_FLAG
+			) - 1
+		)
+		: args
 	const todo = take_flag(own_flags, TODO_FLAG) ?? `${ROOT}/TODO.md`
 	const dir = take_flag(own_flags, DIR_FLAG) ?? CLAIMS_DIR
 	const [ command, id, worktree, kind = "part" ] = args

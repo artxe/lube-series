@@ -16,4 +16,4 @@ description: Running a build, test, server or script that may pass 2–3 minutes
 ## A subagent's runs
 
 - A subagent never waits on a background run's notice or a Monitor (its turn ends and the notice never wakes it): each of its calls is a foreground call under 3 minutes (a timed run is rounds, a test run is split by file, `-t` filter or folder), and a run that cannot fit is the main session's, run in the background before or after the part, its result file named in the brief. The one exception is a server a part needs: it runs in the background, the part never waits for its notice, checks readiness with a foreground `.tmp/` script polling the port (under 3 minutes) and stops it with TaskStop.
-- A subagent's background runs end with its turn: the main session never TaskStops their ids (they are not its tasks); a check part's brief keeps each run under 3 minutes by naming split test files.
+- A server left running survives a session that dies and stops only by TaskStop or its own idle exit, where it has one; a check part's brief keeps each run under 3 minutes by naming split test files.

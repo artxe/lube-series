@@ -220,7 +220,9 @@ export function findings(entries, subagent) {
 							`Edit of ${input.file_path} undid an earlier edit this turn: that change was a guess (verify.md).`
 						)
 					}
-					earlier.push({ ...input, fails: test_fails })
+					earlier.push(
+						{ ...input, fails: test_fails }
+					)
 					edited.set(path, earlier)
 				}
 				if (in_turn && (name == "Bash" || name == "PowerShell") && result?.part.is_error && TEST_RUN.test(String(input.command))) {
