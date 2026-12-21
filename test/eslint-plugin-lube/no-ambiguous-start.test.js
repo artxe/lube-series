@@ -8,41 +8,20 @@ new RuleTester().run(
 	no_ambiguous_start,
 	{
 		invalid: [
-			{
-				code: "foo();\n[1, 2]",
-				errors: [ { messageId: "start" } ]
-			},
+			{ code: "foo();\n[1, 2]", errors: [ { messageId: "start" } ] },
 			{
 				code: "foo();\n(a || b).run()",
-				errors: [
-					{
-						data: { kind: "`(`" },
-						messageId: "start"
-					}
-				]
+				errors: [ { data: { kind: "`(`" }, messageId: "start" } ]
 			},
 			{
 				code: "let a, b\n;[a, b] = [b, a]",
-				errors: [
-					{
-						data: { kind: "`[`" },
-						messageId: "start"
-					}
-				]
+				errors: [ { data: { kind: "`[`" }, messageId: "start" } ]
 			},
 			{
 				code: "foo();\n`x`.trim()",
-				errors: [
-					{
-						data: { kind: "a template literal" },
-						messageId: "start"
-					}
-				]
+				errors: [ { data: { kind: "a template literal" }, messageId: "start" } ]
 			},
-			{
-				code: "let x\n/** @type {T} */(x).y = 1",
-				errors: [ { messageId: "start" } ]
-			},
+			{ code: "let x\n/** @type {T} */(x).y = 1", errors: [ { messageId: "start" } ] },
 			{
 				code: "function f() {\n\t(async () => {})()\n}",
 				errors: [ { messageId: "start" } ]

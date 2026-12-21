@@ -19,8 +19,4 @@ imports_cases(valid, invalid)
 keys_cases(valid, invalid)
 tests_cases(valid, invalid)
 typescript_cases(valid, invalid)
-new RuleTester().run(
-	"ascii-order",
-	ascii_order,
-	{ invalid, valid }
-)
+new RuleTester().run("ascii-order", ascii_order, { invalid, valid })

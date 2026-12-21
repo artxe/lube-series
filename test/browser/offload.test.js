@@ -13,27 +13,17 @@ describe(
 					{
 						data: { start: 10 },
 						onBatch: value => {
-							sizes.push(
-								/** @type {{ size: number }} */(value)/**/.size
-							)
+							sizes.push(/** @type {{ size: number }} */(value)/**/.size)
 						}
 					}
 				)
 				await store.ready
-				assert.deepEqual(
-					await Promise.all(
-						[ store.call(1), store.call(2) ]
-					),
-					[ 11, 13 ]
-				)
+				assert.deepEqual(await Promise.all([ store.call(1), store.call(2) ]), [ 11, 13 ])
 				assert.deepEqual(sizes, [ 2 ])
 				const error = /** @type {Error} */(await rejection(store.call("fail")))/**/
 				assert.equal(error.message, "bad request")
 				await store.close()
-				assert.instanceOf(
-					await rejection(store.call(1)),
-					CancelError
-				)
+				assert.instanceOf(await rejection(store.call(1)), CancelError)
 			}
 		)
 		it(
@@ -64,10 +54,7 @@ describe(
 			async () => {
 				const hash = offload(
 					async (/** @type {string} */ text) => {
-						const bytes = await crypto.subtle.digest(
-							"SHA-256",
-							new TextEncoder().encode(text)
-						)
+						const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))
 						return [ ...new Uint8Array(bytes) ].length
 					}
 				)
@@ -82,14 +69,9 @@ describe(
 					{ concurrency: 2 }
 				)
 				const running = spin(1)
-				await new Promise(
-					resolve => setTimeout(resolve, 50)
-				)
+				await new Promise(resolve => setTimeout(resolve, 50))
 				running.cancel()
-				assert.instanceOf(
-					await rejection(running),
-					CancelError
-				)
+				assert.instanceOf(await rejection(running), CancelError)
 				assert.equal(await spin(0), "undefined")
 				const broken = offload(
 					() => {
@@ -110,10 +92,7 @@ describe(
 		 */
 		function rejection(promise) {
 			return Promise.resolve(promise)
-				.then(
-					() => assert.fail("No error occurred"),
-					error => error
-				)
+				.then(() => assert.fail("No error occurred"), error => error)
 		}
 	}
 )

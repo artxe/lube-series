@@ -10,12 +10,7 @@ export function absorb(saved) {
 	}
 	delete saved.inbox
 	for (const item of inbox) {
-		push_event(
-			saved,
-			item.name,
-			item.at,
-			item.value
-		)
+		push_event(saved, item.name, item.at, item.value)
 	}
 }
 /**
@@ -64,9 +59,7 @@ export function snapshot(saved) {
 	/** @type {SavedRun} */
 	const next = {
 		...saved,
-		journal: saved.journal.map(
-			entry => entry.done ? entry : { ...entry }
-		),
+		journal: saved.journal.map(entry => entry.done ? entry : { ...entry }),
 		version: saved.version + 1
 	}
 	if (saved.events) {

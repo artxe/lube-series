@@ -1,13 +1,5 @@
 import { exec } from "node:child_process"
-import {
-	existsSync,
-	readFileSync,
-	readdirSync,
-	rmdirSync,
-	statSync,
-	unlinkSync,
-	writeFileSync
-} from "node:fs"
+import { existsSync, readFileSync, readdirSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 /**
@@ -23,11 +15,7 @@ function add_public_exports(package_path, manifest) {
 		if (!source?.startsWith("./src/")) {
 			continue
 		}
-		const file_path = path.join(
-			package_path,
-			"types",
-			source.slice("./src/".length, -3) + ".d.ts"
-		)
+		const file_path = path.join(package_path, "types", source.slice("./src/".length, -3) + ".d.ts")
 		if (!existsSync(file_path)) {
 			continue
 		}
@@ -70,12 +58,7 @@ function clean_dir(dir_path, start_time) {
 		rmdirSync(dir_path)
 	}
 }
-const package_path = fileURLToPath(
-	new URL(
-		`../packages/${process.argv[2]}`,
-		import.meta.url
-	)
-)
+const package_path = fileURLToPath(new URL(`../packages/${process.argv[2]}`, import.meta.url))
 const start_time = Date.now()
 exec(
 	"tsc",
@@ -94,13 +77,8 @@ exec(
 		if (existsSync(types_path)) {
 			clean_dir(types_path, start_time)
 		}
-		const manifest = readFileSync(
-			path.join(package_path, "package.json"),
-			"utf8"
-		)
-		if (existsSync(
-			path.join(package_path, "public.d.ts")
-		)) {
+		const manifest = readFileSync(path.join(package_path, "package.json"), "utf8")
+		if (existsSync(path.join(package_path, "public.d.ts"))) {
 			add_public_exports(package_path, manifest)
 		}
 	}

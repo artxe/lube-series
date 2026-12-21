@@ -19,15 +19,7 @@ import {
 	stop_all,
 	try_start
 } from "./nodes.js"
-import {
-	FAILURES,
-	INDEX,
-	ON_CHANGE,
-	RUN_ID,
-	STOP,
-	active_statuses,
-	settled_statuses
-} from "./refs.js"
+import { FAILURES, INDEX, ON_CHANGE, RUN_ID, STOP, active_statuses, settled_statuses } from "./refs.js"
 import { release_all } from "./resources.js"
 import { start_pumps, stop_pumps } from "./streams.js"
 import {
@@ -70,10 +62,7 @@ export function begin(c) {
 		c.run_status = "running"
 		c.steps = 0
 		start_pumps(c)
-		c.unlink_signal = link_signal(
-			c.signal_target,
-			c.run_options.signal
-		)
+		c.unlink_signal = link_signal(c.signal_target, c.run_options.signal)
 		for (const record of c.records.values()) {
 			if (record.status == "cancelled") {
 				prepare_restart(c, record)
@@ -101,10 +90,7 @@ function check_complete(c) {
 		}
 	}
 	const failure = fatal
-		? new FlowError(
-			fatal.node.name,
-			c.errors[fatal.node.name]
-		)
+		? new FlowError(fatal.node.name, c.errors[fatal.node.name])
 		: void 0
 	if (failure) {
 		release_all(c, failure)
@@ -120,9 +106,7 @@ function check_complete(c) {
 					record.released = { error: void 0 }
 					const dispose = /** @type {NonNullable<RawNodeOptions["release"]>} */(record.node.options.release)/**/
 					return Promise.resolve(record.result)
-						.then(
-							value => dispose(value, void 0)
-						)
+						.then(value => dispose(value, void 0))
 				}
 			)
 		)
@@ -152,11 +136,7 @@ function check_complete(c) {
 		return
 	}
 	c.run_status = "done"
-	close_cycle(
-		c,
-		void 0,
-		c.program.last == null ? void 0 : c.results[c.program.last]
-	)
+	close_cycle(c, void 0, c.program.last == null ? void 0 : c.results[c.program.last])
 }
 /**
  * @param {RunContext} c
@@ -218,10 +198,7 @@ export function defer(c, job) {
  */
 export function drain(c) {
 	while (c.running < c.concurrency && c.queue.length) {
-		start(
-			c,
-			/** @type {string} */(c.queue.shift())/**/
-		)
+		start(c, /** @type {string} */(c.queue.shift())/**/)
 	}
 }
 /**
@@ -325,13 +302,7 @@ function retry_failed(c, only_fatal) {
 			plan.runs = void 0
 			plan.subs = void 0
 		}
-		plans.push(
-			[
-				name,
-				plan,
-				record.backlog.slice(record.backlog_head)
-			]
-		)
+		plans.push([ name, plan, record.backlog.slice(record.backlog_head) ])
 	}
 	/** @type {Set<string>} */
 	const reached = new Set()
@@ -366,11 +337,7 @@ function save_error(error, depth = 0) {
 		return error
 	}
 	/** @type {Record<string, unknown>} */
-	const saved = {
-		...error,
-		message: error.message,
-		name: error.name
-	}
+	const saved = { ...error, message: error.message, name: error.name }
 	if (error.cause !== void 0 && depth < 8) {
 		saved["cause"] = save_error(error.cause, depth + 1)
 	}
@@ -400,12 +367,7 @@ export function schedule(c) {
  * @param {string=} trace_path
  * @returns {FlowRunner}
  */
-export function start_run(
-	program,
-	state,
-	run_options,
-	trace_path = ""
-) {
+export function start_run(program, state, run_options, trace_path = "") {
 	const c = /** @type {RunContext} */(/** @type {unknown} */({}))/**/
 	c.program = program
 	c.state = state
@@ -415,16 +377,12 @@ export function start_run(
 	c.edges = edges
 	c.incoming = incoming
 	if (run_options.id != null && !(typeof run_options.id == "string" && run_options.id)) {
-		throw TypeError(
-			"The id of a run must be a non-empty string"
-		)
+		throw TypeError("The id of a run must be a non-empty string")
 	}
 	const { snapshot } = run_options
 	if (snapshot != null) {
 		if (typeof snapshot != "object" || !snapshot.nodes || typeof snapshot.nodes != "object") {
-			throw TypeError(
-				"Invalid flow snapshot: pass the result of run.snapshot()"
-			)
+			throw TypeError("Invalid flow snapshot: pass the result of run.snapshot()")
 		}
 		if (snapshot.version !== 1) {
 			throw TypeError(
@@ -441,14 +399,7 @@ export function start_run(
 	c.run_id = run_id
 	c.item_index = run_options[INDEX]
 	const trace = run_options.trace && trace_path
-		? (
-			/** @type {import("../../public.js").TraceEvent} */ event
-		) => run_options.trace?.(
-			{
-				...event,
-				node: trace_path + "." + event.node
-			}
-		)
+		? (/** @type {import("../../public.js").TraceEvent} */ event) => run_options.trace?.({ ...event, node: trace_path + "." + event.node })
 		: run_options.trace
 	c.trace = trace
 	const concurrency = program.options.concurrency ?? Infinity
@@ -478,9 +429,7 @@ export function start_run(
 	const results = Object.create(null)
 	c.results = results
 	/** @type {Pick<AbortController, "abort">} */
-	const signal_target = {
-		abort: (/** @type {unknown} */ reason) => run.cancel(reason)
-	}
+	const signal_target = { abort: (/** @type {unknown} */ reason) => run.cancel(reason) }
 	c.signal_target = signal_target
 	c.cycle = create_cycle()
 	c.flushing = false
@@ -568,9 +517,7 @@ export function start_run(
 		for (const [ name, data ] of Object.entries(snapshot.nodes)) {
 			const record = records.get(name)
 			if (!record) {
-				throw Error(
-					`The snapshot has unknown flow node "${name}"`
-				)
+				throw Error(`The snapshot has unknown flow node "${name}"`)
 			}
 			record.abandoned = !!data.abandoned
 			record.activated = data.activated
@@ -584,9 +531,7 @@ export function start_run(
 			if (data.queued) {
 				record.queued = new Map(
 					Object.entries(data.queued)
-						.map(
-							([ dep, values ]) => [ dep, [ ...values ] ]
-						)
+						.map(([ dep, values ]) => [ dep, [ ...values ] ])
 				)
 			}
 			record.resume_subs = data.subs
@@ -631,9 +576,7 @@ export function start_run(
 			if (c.run_status != "running") {
 				return
 			}
-			const error = new CancelError(
-				reason ?? "The flow was cancelled"
-			)
+			const error = new CancelError(reason ?? "The flow was cancelled")
 			release_all(c, error)
 			stop_all(c, "cancelled", error)
 			c.run_status = "cancelled"
@@ -650,15 +593,8 @@ export function start_run(
 			for (const [ name, record ] of records) {
 				/** @type {[string, Record<string, unknown>][]} */
 				const subs = record.sub_runs.size
-					? [ ...record.sub_runs ].map(
-						([ key, sub_run ]) => [ key, sub_run.errors ]
-					)
-					: Object.entries(record.resume_subs ?? {}).map(
-						([ key, sub ]) => [
-							key,
-							flatten_snapshot_errors(sub)
-						]
-					)
+					? [ ...record.sub_runs ].map(([ key, sub_run ]) => [ key, sub_run.errors ])
+					: Object.entries(record.resume_subs ?? {}).map(([ key, sub ]) => [ key, flatten_snapshot_errors(sub) ])
 				for (const [ key, sub_errors ] of subs) {
 					for (const [ sub_key, error ] of Object.entries(sub_errors)) {
 						all[(key ? name + "." + key : name) + "." + sub_key] = error
@@ -699,9 +635,7 @@ export function start_run(
 			if (run.status != "running") {
 				return Promise.resolve()
 			}
-			return /** @type {Promise<void>} */(new Promise(
-				resolve => waiters.push(() => resolve())
-			))/**/
+			return /** @type {Promise<void>} */(new Promise(resolve => waiters.push(() => resolve())))/**/
 		},
 		get nodes() {
 			if (!nodes_cache || nodes_version != c.version) {
@@ -766,9 +700,7 @@ export function start_run(
 			const name = name_or_throw(c, target)
 			const record = get_record(c, name)
 			if (record.node.kind != "input") {
-				throw Error(
-					`Flow node "${name}" is not an input`
-				)
+				throw Error(`Flow node "${name}" is not an input`)
 			}
 			if (record.status == "waiting" && c.run_status == "running") {
 				settle(c, name, "done", value)
@@ -862,13 +794,7 @@ export function start_run(
 						data.runs[unit] = save_run(run_state)
 					}
 				} else if (held.has(name) && same_args(c, record) && !record.node.deps.some(dep => redone.has(dep))) {
-					data.runs = {
-						"": {
-							attempt: 1,
-							serial: record.serial,
-							waits: []
-						}
-					}
+					data.runs = { "": { attempt: 1, serial: record.serial, waits: [] } }
 				}
 				for (const [ dep, values ] of record.queued ?? []) {
 					if (values.length) {
@@ -879,36 +805,22 @@ export function start_run(
 				const in_flight = record.node.options.overlap == "queue" && active_statuses.has(status) && record.args
 				const backlog = in_flight
 					? [
-						{
-							args: in_flight,
-							resume: true,
-							skipped: false
-						},
+						{ args: in_flight, resume: true, skipped: false },
 						...record.backlog.slice(record.backlog_head)
 					]
 					: record.backlog.slice(record.backlog_head)
 				if (backlog.length) {
 					data.backlog = backlog.map(
 						entry => entry.resume
-							? {
-								args: [ ...entry.args ],
-								resume: true,
-								skipped: entry.skipped
-							}
-							: {
-								args: [ ...entry.args ],
-								skipped: entry.skipped
-							}
+							? { args: [ ...entry.args ], resume: true, skipped: entry.skipped }
+							: { args: [ ...entry.args ], skipped: entry.skipped }
 					)
 				}
 				const items = record.items ?? record.resume_items
 				const has_failed_items = !!items?.some(item => item?.failed)
 				if (!is_stale && (!is_kept || status == "failed" || has_failed_items || failed_sub_keys(record).length)) {
 					if (items) {
-						data.items = Array.from(
-							{ length: items.length },
-							(_, index) => items[index] ?? null
-						)
+						data.items = Array.from({ length: items.length }, (_, index) => items[index] ?? null)
 					}
 					if (!is_moved && record.sub_runs.size) {
 						data.subs = snapshot_subs(record)
@@ -933,12 +845,7 @@ export function start_run(
 					snapshot_errors[key] = save_error(error)
 				}
 			}
-			return {
-				errors: snapshot_errors,
-				id: run_id,
-				nodes: snapshot_nodes,
-				version: 1
-			}
+			return { errors: snapshot_errors, id: run_id, nodes: snapshot_nodes, version: 1 }
 		},
 		get state() {
 			return state
@@ -1023,10 +930,7 @@ export function start_run(
 			}
 		}
 	)
-	c.unlink_signal = link_signal(
-		signal_target,
-		run_options.signal
-	)
+	c.unlink_signal = link_signal(signal_target, run_options.signal)
 	if (resumes_failure) {
 		retry_failed(c, true)
 	}

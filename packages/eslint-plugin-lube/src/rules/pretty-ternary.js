@@ -51,25 +51,15 @@ export default {
 			const parts = get_parts(node)
 			const question = /** @type {import("eslint").AST.Token} */(source_code.getTokenAfter(
 				/** @type {import("estree").Node} */(/** @type {unknown} */(parts.test))/**/,
-				{
-					filter: token => token.value == "?"
-				}
+				{ filter: token => token.value == "?" }
 			))/**/
 			const colon = /** @type {import("eslint").AST.Token} */(source_code.getTokenAfter(
 				/** @type {import("estree").Node} */(/** @type {unknown} */(parts.consequent))/**/,
-				{
-					filter: token => token.value == ":"
-				}
+				{ filter: token => token.value == ":" }
 			))/**/
 			for (const operator of [ question, colon ]) {
-				const before = /** @type {import("eslint").AST.Token | import("estree").Comment} */(source_code.getTokenBefore(
-					operator,
-					{ includeComments: true }
-				))/**/
-				const after = /** @type {import("eslint").AST.Token | import("estree").Comment} */(source_code.getTokenAfter(
-					operator,
-					{ includeComments: true }
-				))/**/
+				const before = /** @type {import("eslint").AST.Token | import("estree").Comment} */(source_code.getTokenBefore(operator, { includeComments: true }))/**/
+				const after = /** @type {import("eslint").AST.Token | import("estree").Comment} */(source_code.getTokenAfter(operator, { includeComments: true }))/**/
 				if (after.type == "Line") {
 					return false
 				}
@@ -88,10 +78,7 @@ export default {
 					}
 				)
 			}
-			for (const branch of [
-				parts.consequent,
-				parts.alternate
-			]) {
+			for (const branch of [ parts.consequent, parts.alternate ]) {
 				if (is_chained(branch) && !collect(branch, depth + 1, gaps)) {
 					return false
 				}
@@ -108,16 +95,8 @@ export default {
 		 */
 		function get_parts(node) {
 			return node.type == "TSConditionalType"
-				? {
-					alternate: node.falseType,
-					consequent: node.trueType,
-					test: node.extendsType
-				}
-				: {
-					alternate: node.alternate,
-					consequent: node.consequent,
-					test: node.test
-				}
+				? { alternate: node.falseType, consequent: node.trueType, test: node.extendsType }
+				: { alternate: node.alternate, consequent: node.consequent, test: node.test }
 		}
 		/**
 		 * @param {import("../../private.js").TernaryNode} node
@@ -132,9 +111,7 @@ export default {
 			if (node != parts.consequent && node != parts.alternate) {
 				return false
 			}
-			const before = source_code.getTokenBefore(
-				/** @type {import("estree").Node} */(/** @type {unknown} */(node))/**/
-			)
+			const before = source_code.getTokenBefore(/** @type {import("estree").Node} */(/** @type {unknown} */(node))/**/)
 			return before?.value == "?" || before?.value == ":"
 		}
 		/**
@@ -174,9 +151,7 @@ export default {
 				? "a branch is another ternary"
 				: length > max_length
 					? `it is longer than ${max_length} characters`
-					: line_break_regex.test(
-						text.slice(node.range[0], node.range[1])
-					)
+					: line_break_regex.test(text.slice(node.range[0], node.range[1]))
 						? "it spans lines"
 						: ""
 			const multiline = reason != ""
@@ -208,10 +183,7 @@ export default {
 					data: { reason },
 					fix(fixer) {
 						return ranges.map(
-							(range, index) => fixer.replaceTextRange(
-								range,
-								/** @type {string} */(values[index])/**/
-							)
+							(range, index) => fixer.replaceTextRange(range, /** @type {string} */(values[index])/**/)
 						)
 					},
 					messageId: values.some(value => value != " ") ? "multiline" : "spacing",

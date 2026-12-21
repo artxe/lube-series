@@ -88,15 +88,10 @@ function hash_object(value, budget) {
 	switch (kind) {
 	case "Array": {
 		const length = /** @type {unknown[]} */(value)/**/.length
-		const share = Math.floor(
-			budget / Math.min(length, items_cap)
-		)
+		const share = Math.floor(budget / Math.min(length, items_cap))
 		result = length
 		for (let i = 0; i < length && i < items_cap; i++) {
-			result = Math.imul(result, 31) + hash_value(
-				/** @type {unknown[]} */(value)/**/[i],
-				share
-			) | 0
+			result = Math.imul(result, 31) + hash_value(/** @type {unknown[]} */(value)/**/[i], share) | 0
 		}
 		return result
 	}
@@ -105,25 +100,15 @@ function hash_object(value, budget) {
 		const length = /** @type {ArrayBufferLike} */(value)/**/.byteLength
 		return length
 			? hash_items(
-				new Uint8Array(
-					/** @type {ArrayBufferLike} */(value)/**/,
-					0,
-					Math.min(length, items_cap)
-				),
+				new Uint8Array(/** @type {ArrayBufferLike} */(value)/**/, 0, Math.min(length, items_cap)),
 				length
 			)
 			: 0
 	}
 	case "BigInt":
-		return hash_value(
-			BigInt.prototype.valueOf.call(value),
-			0
-		)
+		return hash_value(BigInt.prototype.valueOf.call(value), 0)
 	case "Boolean":
-		return hash_value(
-			Boolean.prototype.valueOf.call(value),
-			0
-		)
+		return hash_value(Boolean.prototype.valueOf.call(value), 0)
 	case "DataView":
 		try {
 			return /** @type {DataView} */(value)/**/.byteLength
@@ -131,37 +116,23 @@ function hash_object(value, budget) {
 			return 0
 		}
 	case "Date":
-		return hash_value(
-			Date.prototype.getTime.call(value),
-			0
-		)
+		return hash_value(Date.prototype.getTime.call(value), 0)
 	case "DOMException":
 	case "Error":
-		return hash_value(
-			/** @type {Error} */(value)/**/.message,
-			0
-		)
+		return hash_value(/** @type {Error} */(value)/**/.message, 0)
 	case "Map": {
 		const size = /** @type {Map<unknown, unknown>} */(value)/**/.size
 		if (size > size_cap) {
 			return size
 		}
 		const share = Math.floor(budget / (size * 2))
-		for (const [ key, item ] of map_entries.call(
-			/** @type {Map<unknown, unknown>} */(value)/**/
-		)) {
-			result = result + mix(
-				hash_value(key, share),
-				hash_value(item, share)
-			) | 0
+		for (const [ key, item ] of map_entries.call(/** @type {Map<unknown, unknown>} */(value)/**/)) {
+			result = result + mix(hash_value(key, share), hash_value(item, share)) | 0
 		}
 		return result
 	}
 	case "Number":
-		return hash_value(
-			Number.prototype.valueOf.call(value),
-			0
-		)
+		return hash_value(Number.prototype.valueOf.call(value), 0)
 	case "Object": {
 		const names = keys(value)
 		if (names.length > size_cap) {
@@ -171,37 +142,26 @@ function hash_object(value, budget) {
 		for (const key of names) {
 			result = result + mix(
 				hash_value(key, 0),
-				hash_value(
-					/** @type {Record<PropertyKey, unknown>} */(value)/**/[key],
-					share
-				)
+				hash_value(/** @type {Record<PropertyKey, unknown>} */(value)/**/[key], share)
 			) | 0
 		}
 		return result
 	}
 	case "RegExp":
-		return hash_value(
-			/** @type {RegExp} */(value)/**/.source,
-			0
-		)
+		return hash_value(/** @type {RegExp} */(value)/**/.source, 0)
 	case "Set": {
 		const size = /** @type {Set<unknown>} */(value)/**/.size
 		if (size > size_cap) {
 			return size
 		}
 		const share = Math.floor(budget / size)
-		for (const item of set_values.call(
-			/** @type {Set<unknown>} */(value)/**/
-		)) {
+		for (const item of set_values.call(/** @type {Set<unknown>} */(value)/**/)) {
 			result = result + mix(hash_value(item, share), 0) | 0
 		}
 		return result
 	}
 	case "String":
-		return hash_value(
-			String.prototype.valueOf.call(value),
-			0
-		)
+		return hash_value(String.prototype.valueOf.call(value), 0)
 	case "TypedArray": {
 		const items = /** @type {ArrayLike<bigint | number>} */(value)/**/
 		return hash_items(items, items.length)
@@ -258,10 +218,7 @@ function hash_value(value, budget) {
  * @returns {number}
  */
 function mix(a, b) {
-	const result = Math.imul(
-		a ^ Math.imul(b, 0x9e3779b1),
-		0x85ebca6b
-	)
+	const result = Math.imul(a ^ Math.imul(b, 0x9e3779b1), 0x85ebca6b)
 	return result ^ result >>> 13
 }
 /**

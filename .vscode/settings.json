@@ -1,8 +1,5 @@
 {
-	"editor.codeActionsOnSave": {
-		"source.fixAll": "explicit",
-		"source.fixAll.eslint": "explicit"
-	},
+	"editor.codeActionsOnSave": { "source.fixAll": "explicit", "source.fixAll.eslint": "explicit" },
 	"editor.formatOnSave": false,
 	"eslint.useFlatConfig": true,
 	"eslint.validate": [ "javascript", "json", "typescript" ]

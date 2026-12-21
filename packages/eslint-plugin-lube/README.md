@@ -109,7 +109,7 @@ In `strict`, `ascii-order` fixes import order assuming modules can run in any or
 Override a rule after the spread: `rules: { ...lube.configs.recommended.rules, "lube/indent": ["error", 4] }`.
 - Formatting rules go by their `@stylistic/` name, except indentation, which is `lube/indent`.
 - An indentation of your own also goes to the `indent` option of `pretty-imports`, `pretty-parens`, `pretty-sequence` and `pretty-ternary`, or those rules and `lube/indent` keep rewriting each other's fixes.
-- `pretty-sequence` writes the items of an array, object or call one per line once they are longer than its `maxLength` together, 80 in `recommended` and 30 in `strict`: `"lube/pretty-sequence": ["error", { maxLength: 100 }]`.
+- `pretty-sequence` writes the items of an array, object or call one per line once they are longer than its `maxLength` together, 80 in both `recommended` and `strict`: `"lube/pretty-sequence": ["error", { maxLength: 100 }]`.
 - Every option of a rule is checked, so a misspelled option is a configuration error.
 
 ## Rules

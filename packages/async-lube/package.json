@@ -1,19 +1,11 @@
 {
 	"author": "artxe",
-	"bugs": {
-		"url": "https://github.com/artxe/lube-series/issues"
-	},
+	"bugs": { "url": "https://github.com/artxe/lube-series/issues" },
 	"description": "Syntax sugar for fetch requests, streams, async flows and durable runs",
 	"engines": { "node": ">=18" },
 	"exports": {
-		".": {
-			"types": "./types/index.d.ts",
-			"default": "./src/index.js"
-		},
-		"./durable": {
-			"types": "./types/durable/index.d.ts",
-			"default": "./src/durable/index.js"
-		}
+		".": { "types": "./types/index.d.ts", "default": "./src/index.js" },
+		"./durable": { "types": "./types/durable/index.d.ts", "default": "./src/durable/index.js" }
 	},
 	"files": [
 		"CHANGELOG.md",
@@ -72,11 +64,6 @@
 	"sideEffects": false,
 	"type": "module",
 	"types": "types/index.d.ts",
-	"typesVersions": {
-		"*": {
-			"*": [ "types/index.d.ts" ],
-			"durable": [ "types/durable/index.d.ts" ]
-		}
-	},
+	"typesVersions": { "*": { "*": [ "types/index.d.ts" ], "durable": [ "types/durable/index.d.ts" ] } },
 	"version": "2.1.0"
 }

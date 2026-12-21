@@ -16,10 +16,7 @@ function check_zone(name, zone) {
 	try {
 		formatter_of(zone)
 	} catch (error) {
-		throw new RangeError(
-			`${name}: Invalid time zone "${String(zone)}"`,
-			{ cause: error }
-		)
+		throw new RangeError(`${name}: Invalid time zone "${String(zone)}"`, { cause: error })
 	}
 }
 /**
@@ -29,20 +26,13 @@ function check_zone(name, zone) {
  */
 function date_of(fields, zone) {
 	if (zone !== undefined) {
-		return new Date(
-			instant_of(wall_of_fields(fields), zone)
-		)
+		return new Date(instant_of(wall_of_fields(fields), zone))
 	}
 	const year = /** @type {number} */(fields[0])/**/
 	if (year >= 0 && year < 100) {
 		const date = new Date(0)
 		date.setFullYear(year, fields[1], fields[2])
-		date.setHours(
-			/** @type {number} */(fields[3])/**/,
-			fields[4],
-			fields[5],
-			fields[6]
-		)
+		date.setHours(/** @type {number} */(fields[3])/**/, fields[4], fields[5], fields[6])
 		return date
 	}
 	return new Date(
@@ -106,13 +96,7 @@ function formatter_of(zone) {
 	if (formatter) {
 		return formatter
 	}
-	formatter = new Intl.DateTimeFormat(
-		"en-US",
-		{
-			timeZone: zone,
-			timeZoneName: "longOffset"
-		}
-	)
+	formatter = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" })
 	const name = formatter.resolvedOptions().timeZone
 	const known = canonical.get(name)
 	if (known) {
@@ -207,9 +191,7 @@ function transition_of(from, to, zone) {
  * @returns {number}
  */
 function unit_end(time, ms, zone) {
-	const bucket = Math.floor(
-		(time + offset_in(time, zone)) / ms
-	)
+	const bucket = Math.floor((time + offset_in(time, zone)) / ms)
 	let at = time
 	for (;;) {
 		const offset = offset_in(at, zone)
@@ -235,9 +217,7 @@ function unit_end(time, ms, zone) {
  * @returns {number}
  */
 function unit_start(time, ms, zone) {
-	const bucket = Math.floor(
-		(time + offset_in(time, zone)) / ms
-	)
+	const bucket = Math.floor((time + offset_in(time, zone)) / ms)
 	let at = time
 	for (;;) {
 		const offset = offset_in(at, zone)

@@ -16,13 +16,7 @@ export default {
 							? "`[`"
 							: undefined
 				if (kind) {
-					context.report(
-						{
-							data: { kind },
-							loc: token.loc,
-							messageId: "start"
-						}
-					)
+					context.report({ data: { kind }, loc: token.loc, messageId: "start" })
 				}
 			}
 		}

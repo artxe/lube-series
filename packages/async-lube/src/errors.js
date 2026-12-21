@@ -6,12 +6,7 @@ function get_message(data) {
 	if (!data || typeof data != "object") {
 		return
 	}
-	for (const key of [
-		"message",
-		"error",
-		"detail",
-		"title"
-	]) {
+	for (const key of [ "message", "error", "detail", "title" ]) {
 		const value = /** @type {Record<string, unknown>} */(data)/**/[key]
 		if (typeof value == "string" && value) {
 			return value
@@ -73,9 +68,7 @@ export class HttpError extends Error {
 	 * @param {import("../public.js").RequestSummary} request
 	 */
 	constructor(response, data, request) {
-		super(
-			get_message(data) ?? `Request failed with status ${response.status}`
-		)
+		super(get_message(data) ?? `Request failed with status ${response.status}`)
 		/** @type {unknown} */
 		this.data = data
 		this.headers = response.headers
@@ -95,9 +88,7 @@ export class NetworkError extends Error {
 	 * @param {import("../public.js").RequestSummary} request
 	 */
 	constructor(cause, request) {
-		super(
-			cause instanceof Error ? cause.message : "Network request failed"
-		)
+		super(cause instanceof Error ? cause.message : "Network request failed")
 		/** @type {unknown} */
 		this.cause = cause
 		this.name = "NetworkError"
@@ -114,9 +105,7 @@ export class SocketError extends Error {
 	 * @param {import("../public.js").RequestSummary} request
 	 */
 	constructor(code, reason, request) {
-		super(
-			reason || `The WebSocket was closed with code ${code}`
-		)
+		super(reason || `The WebSocket was closed with code ${code}`)
 		this.code = code
 		this.name = "SocketError"
 		this.reason = reason

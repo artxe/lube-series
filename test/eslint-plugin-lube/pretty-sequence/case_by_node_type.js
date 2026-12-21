@@ -12,16 +12,8 @@ export function cases(_valid, invalid) {
 			var value = []
 			`,
 			errors: [
-				{
-					column: 17,
-					line: 2,
-					messageId: "single_line"
-				},
-				{
-					column: 17,
-					line: 3,
-					messageId: "multiline"
-				}
+				{ column: 17, line: 2, messageId: "single_line" },
+				{ column: 17, line: 3, messageId: "multiline" }
 			],
 			output: `
 			var value = [ a, b, c ]
@@ -45,16 +37,8 @@ export function cases(_valid, invalid) {
 			var [] = value
 			`,
 			errors: [
-				{
-					column: 9,
-					line: 2,
-					messageId: "single_line"
-				},
-				{
-					column: 9,
-					line: 3,
-					messageId: "multiline"
-				}
+				{ column: 9, line: 2, messageId: "single_line" },
+				{ column: 9, line: 3, messageId: "multiline" }
 			],
 			output: `
 			var [ a, b, c ] = value
@@ -80,16 +64,8 @@ export function cases(_valid, invalid) {
 			var value = async (a, b, c) => {}
 			`,
 			errors: [
-				{
-					column: 17,
-					line: 2,
-					messageId: "single_line"
-				},
-				{
-					column: 17,
-					line: 5,
-					messageId: "multiline"
-				}
+				{ column: 17, line: 2, messageId: "single_line" },
+				{ column: 17, line: 5, messageId: "multiline" }
 			],
 			output: `
 			var value = (a, b, c) => {
@@ -120,16 +96,8 @@ export function cases(_valid, invalid) {
 			async function func4() {}
 			`,
 			errors: [
-				{
-					column: 18,
-					line: 2,
-					messageId: "single_line"
-				},
-				{
-					column: 19,
-					line: 5,
-					messageId: "multiline"
-				}
+				{ column: 18, line: 2, messageId: "single_line" },
+				{ column: 19, line: 5, messageId: "multiline" }
 			],
 			output: `
 			function func(a, b, c) {
@@ -163,16 +131,8 @@ export function cases(_valid, invalid) {
 			var value = async function () {}
 			`,
 			errors: [
-				{
-					column: 26,
-					line: 2,
-					messageId: "single_line"
-				},
-				{
-					column: 26,
-					line: 5,
-					messageId: "multiline"
-				}
+				{ column: 26, line: 2, messageId: "single_line" },
+				{ column: 26, line: 5, messageId: "multiline" }
 			],
 			output: `
 			var value = function (a, b, c) {
@@ -196,16 +156,8 @@ export function cases(_valid, invalid) {
 			func()
 			`,
 			errors: [
-				{
-					column: 9,
-					line: 2,
-					messageId: "single_line"
-				},
-				{
-					column: 9,
-					line: 3,
-					messageId: "multiline"
-				}
+				{ column: 9, line: 2, messageId: "single_line" },
+				{ column: 9, line: 3, messageId: "multiline" }
 			],
 			output: `
 			func(a, b, c)
@@ -224,16 +176,8 @@ export function cases(_valid, invalid) {
 			new A()
 			`,
 			errors: [
-				{
-					column: 10,
-					line: 2,
-					messageId: "single_line"
-				},
-				{
-					column: 10,
-					line: 3,
-					messageId: "multiline"
-				}
+				{ column: 10, line: 2, messageId: "single_line" },
+				{ column: 10, line: 3, messageId: "multiline" }
 			],
 			output: `
 			new A(a, b, c)
@@ -252,16 +196,8 @@ export function cases(_valid, invalid) {
 			var value = {}
 			`,
 			errors: [
-				{
-					column: 17,
-					line: 2,
-					messageId: "single_line"
-				},
-				{
-					column: 17,
-					line: 3,
-					messageId: "multiline"
-				}
+				{ column: 17, line: 2, messageId: "single_line" },
+				{ column: 17, line: 3, messageId: "multiline" }
 			],
 			output: `
 			var value = { a, b, c }
@@ -280,16 +216,8 @@ export function cases(_valid, invalid) {
 			var {} = value
 			`,
 			errors: [
-				{
-					column: 9,
-					line: 2,
-					messageId: "single_line"
-				},
-				{
-					column: 9,
-					line: 3,
-					messageId: "multiline"
-				}
+				{ column: 9, line: 2, messageId: "single_line" },
+				{ column: 9, line: 3, messageId: "multiline" }
 			],
 			output: `
 			var { a, b, c } = value
@@ -310,16 +238,8 @@ export function cases(_valid, invalid) {
 			aaaaaaaaaa, bbbbbbbbbbb, ccccccccccc
 			`,
 			errors: [
-				{
-					column: 4,
-					line: 2,
-					messageId: "single_line"
-				},
-				{
-					column: 4,
-					line: 6,
-					messageId: "multiline"
-				}
+				{ column: 4, line: 2, messageId: "single_line" },
+				{ column: 4, line: 6, messageId: "multiline" }
 			],
 			output: `
 			a, b, c

@@ -1,16 +1,9 @@
 {
 	"author": "artxe",
-	"bugs": {
-		"url": "https://github.com/artxe/lube-series/issues"
-	},
+	"bugs": { "url": "https://github.com/artxe/lube-series/issues" },
 	"description": "Simplify Korean Consonant Search in JavaScript",
 	"engines": { "node": ">=14" },
-	"exports": {
-		".": {
-			"types": "./types/index.d.ts",
-			"default": "./src/index.js"
-		}
-	},
+	"exports": { ".": { "types": "./types/index.d.ts", "default": "./src/index.js" } },
 	"files": [ "CHANGELOG.md", "src", "types" ],
 	"homepage": "https://github.com/artxe/lube-series/tree/master/packages/hangul-lube#readme",
 	"keywords": [

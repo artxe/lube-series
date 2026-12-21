@@ -2,15 +2,8 @@ import { days_of, last_day, wall_of_fields } from "./calendar.js"
 import time_of from "./time_of.js"
 import { check_zone, date_of, fields_of } from "./zone.js"
 /** @type {Record<string, number | undefined>} */
-const unit_ms = {
-	H: 3600000,
-	m: 60000,
-	s: 1000,
-	sss: 1
-}
-const units_of = new Set(
-	[ "D", "H", "M", "W", "Y", "m", "s", "sss" ]
-)
+const unit_ms = { H: 3600000, m: 60000, s: 1000, sss: 1 }
+const units_of = new Set([ "D", "H", "M", "W", "Y", "m", "s", "sss" ])
 /**
  * @param {number[]} from_fields
  * @param {number} months
@@ -19,23 +12,14 @@ const units_of = new Set(
  * @param {string=} zone
  * @returns {number}
  */
-function anchor_after(
-	from_fields,
-	months,
-	to_wall,
-	end,
-	zone
-) {
+function anchor_after(from_fields, months, to_wall, end, zone) {
 	const month = /** @type {number} */(from_fields[1])/**/ + months
 	const year = /** @type {number} */(from_fields[0])/**/ + Math.floor(month / 12)
 	const index = (month % 12 + 12) % 12
 	const fields = [
 		year,
 		index,
-		Math.min(
-			/** @type {number} */(from_fields[2])/**/,
-			last_day(year, index)
-		),
+		Math.min(/** @type {number} */(from_fields[2])/**/, last_day(year, index)),
 		/** @type {number} */(from_fields[3])/**/,
 		/** @type {number} */(from_fields[4])/**/,
 		/** @type {number} */(from_fields[5])/**/,
@@ -74,9 +58,7 @@ export default function(from, to, unit, zone) {
 	const start = time_of("diff", from)
 	const end = time_of("diff", to)
 	if (!units_of.has(unit)) {
-		throw new RangeError(
-			`diff: Invalid unit "${String(unit)}"`
-		)
+		throw new RangeError(`diff: Invalid unit "${String(unit)}"`)
 	}
 	check_zone("diff", zone)
 	if (isNaN(start) || isNaN(end)) {
@@ -116,42 +98,18 @@ export default function(from, to, unit, zone) {
 		const to_wall = wall_of_fields(to_fields)
 		if (end >= start) {
 			months = Math.max(months, 0)
-			while (months && anchor_after(
-				from_fields,
-				months,
-				to_wall,
-				end,
-				zone
-			) > 0) {
+			while (months && anchor_after(from_fields, months, to_wall, end, zone) > 0) {
 				months--
 			}
-			if (anchor_after(
-				from_fields,
-				months + 1,
-				to_wall,
-				end,
-				zone
-			) <= 0) {
+			if (anchor_after(from_fields, months + 1, to_wall, end, zone) <= 0) {
 				months++
 			}
 		} else {
 			months = Math.min(months, 0)
-			while (months && anchor_after(
-				from_fields,
-				months,
-				to_wall,
-				end,
-				zone
-			) < 0) {
+			while (months && anchor_after(from_fields, months, to_wall, end, zone) < 0) {
 				months++
 			}
-			if (anchor_after(
-				from_fields,
-				months - 1,
-				to_wall,
-				end,
-				zone
-			) >= 0) {
+			if (anchor_after(from_fields, months - 1, to_wall, end, zone) >= 0) {
 				months--
 			}
 		}

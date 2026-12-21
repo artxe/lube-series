@@ -9,23 +9,12 @@ describe(
 		it(
 			"__proto__ key",
 			() => {
-				const origin = JSON.parse(
-					"{\"__proto__\":{\"polluted\":1}}"
-				)
+				const origin = JSON.parse("{\"__proto__\":{\"polluted\":1}}")
 				const clone = deepCopy(origin)
-				assert.equal(
-					Object.getPrototypeOf(clone),
-					Object.prototype
-				)
-				assert.deepEqual(
-					Object.keys(clone),
-					[ "__proto__" ]
-				)
+				assert.equal(Object.getPrototypeOf(clone), Object.prototype)
+				assert.deepEqual(Object.keys(clone), [ "__proto__" ])
 				assert.isUndefined(clone.polluted)
-				assert.notEqual(
-					clone.__proto__,
-					origin.__proto__
-				)
+				assert.notEqual(clone.__proto__, origin.__proto__)
 			}
 		)
 		it(
@@ -59,13 +48,8 @@ describe(
 				clone.bytes[1] = 7
 				assert.equal(clone.view.getUint8(0), 7)
 				assert.equal(clone.floats[0], 0.5)
-				assert.isTrue(
-					Buffer.isBuffer(clone.node_buffer)
-				)
-				assert.equal(
-					clone.node_buffer.toString(),
-					"ab"
-				)
+				assert.isTrue(Buffer.isBuffer(clone.node_buffer))
+				assert.equal(clone.node_buffer.toString(), "ab")
 				clone.node_buffer[0] = 0
 				assert.equal(node_buffer.toString(), "ab")
 				assert.isTrue(clone.resizable.resizable)
@@ -77,19 +61,10 @@ describe(
 			"boxed primitives",
 			() => {
 				const clone = deepCopy(
-					[
-						Object(1n),
-						Object(Symbol.iterator),
-						new Boolean(false),
-						new Number(1),
-						new String("ab")
-					]
+					[ Object(1n), Object(Symbol.iterator), new Boolean(false), new Number(1), new String("ab") ]
 				)
 				assert.equal(clone[0].valueOf(), 1n)
-				assert.equal(
-					clone[1].valueOf(),
-					Symbol.iterator
-				)
+				assert.equal(clone[1].valueOf(), Symbol.iterator)
 				assert.isFalse(clone[2].valueOf())
 				assert.equal(clone[3].valueOf(), 1)
 				assert.equal(clone[4].valueOf(), "ab")
@@ -103,10 +78,7 @@ describe(
 				const bytes = new Uint8Array(buffer)
 				buffer.view = bytes
 				const clone = deepCopy(bytes)
-				assert.equal(
-					/** @type {ArrayBuffer & { view?: unknown }} */(clone.buffer)/**/.view,
-					clone
-				)
+				assert.equal(/** @type {ArrayBuffer & { view?: unknown }} */(clone.buffer)/**/.view, clone)
 				/** @type {ArrayBuffer & { view?: unknown }} */
 				const other = new ArrayBuffer(4)
 				const view = new DataView(other)
@@ -158,29 +130,16 @@ describe(
 				Object.defineProperty(
 					guarded,
 					"locked",
-					{
-						configurable: true,
-						enumerable: true,
-						value: { value: 1 },
-						writable: true
-					}
+					{ configurable: true, enumerable: true, value: { value: 1 }, writable: true }
 				)
 				const guarded_clone = deepCopy(guarded)
 				assert.deepEqual(guarded_clone.calls, [])
-				assert.deepEqual(
-					Object.getOwnPropertyDescriptor(guarded_clone, "locked")?.value,
-					{ value: 1 }
-				)
-				assert.notEqual(
-					guarded_clone.locked,
-					guarded.locked
-				)
+				assert.deepEqual(Object.getOwnPropertyDescriptor(guarded_clone, "locked")?.value, { value: 1 })
+				assert.notEqual(guarded_clone.locked, guarded.locked)
 				const bare = Object.create(null)
 				bare.child = { value: 1 }
 				const bare_clone = deepCopy(bare)
-				assert.isNull(
-					Object.getPrototypeOf(bare_clone)
-				)
+				assert.isNull(Object.getPrototypeOf(bare_clone))
 				assert.notEqual(bare_clone.child, bare.child)
 				assert.deepEqual(bare_clone.child, bare.child)
 			}
@@ -192,14 +151,8 @@ describe(
 				assert.deepStrictEqual(clone, dimensions)
 				assert.notEqual(clone, dimensions)
 				assert.notEqual(clone[0], dimensions[0])
-				assert.notEqual(
-					clone[0]?.dimensions,
-					dimensions[0]?.dimensions
-				)
-				assert.notEqual(
-					clone[0]?.dimensions[3],
-					dimensions[0]?.dimensions[3]
-				)
+				assert.notEqual(clone[0]?.dimensions, dimensions[0]?.dimensions)
+				assert.notEqual(clone[0]?.dimensions[3], dimensions[0]?.dimensions[3])
 			}
 		)
 		it(
@@ -218,14 +171,9 @@ describe(
 				assert.equal(clone.tracking.length, 8)
 				assert.equal(clone.offset.length, 3)
 				assert.equal(clone.view.byteLength, 7)
-				assert.equal(
-					clone.tracking.buffer,
-					clone.resizable
-				)
+				assert.equal(clone.tracking.buffer, clone.resizable)
 				const growable = new SharedArrayBuffer(4, { maxByteLength: 8 })
-				const shared = deepCopy(
-					{ view: new Uint8Array(growable) }
-				)
+				const shared = deepCopy({ view: new Uint8Array(growable) })
 				assert.equal(shared.view.buffer, growable)
 				growable.grow(8)
 				assert.equal(shared.view.length, 8)
@@ -237,10 +185,7 @@ describe(
 				assert.equal(copied.buffer.byteLength, 0)
 				assert.equal(copied.detached.length, 0)
 				assert.equal(copied.view.byteLength, 0)
-				assert.equal(
-					copied.detached.buffer,
-					copied.buffer
-				)
+				assert.equal(copied.detached.buffer, copied.buffer)
 				const shrunk = new ArrayBuffer(4, { maxByteLength: 8 })
 				const outside = new DataView(shrunk, 2, 2)
 				shrunk.resize(1)
@@ -253,23 +198,15 @@ describe(
 				const aborted = new DOMException("stop", "AbortError")
 				const aborted_clone = deepCopy(aborted)
 				assert.notEqual(aborted_clone, aborted)
-				assert.isTrue(
-					aborted_clone instanceof DOMException
-				)
+				assert.isTrue(aborted_clone instanceof DOMException)
 				assert.equal(aborted_clone.code, 20)
 				assert.equal(aborted_clone.message, "stop")
 				assert.equal(aborted_clone.name, "AbortError")
 				const cause = { code: 1 }
-				const error = Object.assign(
-					new TypeError("boom", { cause }),
-					{ detail: [ 1 ] }
-				)
+				const error = Object.assign(new TypeError("boom", { cause }), { detail: [ 1 ] })
 				const clone = deepCopy(error)
 				assert.isTrue(clone instanceof TypeError)
-				assert.equal(
-					Object.prototype.toString.call(clone),
-					"[object Error]"
-				)
+				assert.equal(Object.prototype.toString.call(clone), "[object Error]")
 				assert.equal(clone.message, "boom")
 				assert.equal(clone.stack, error.stack)
 				assert.notEqual(clone.cause, cause)
@@ -318,12 +255,7 @@ describe(
 				assert.instanceOf(clone, Named)
 				assert.equal(clone.name, "x")
 				assert.equal(new Uint8Array(clone)[0], 7)
-				assert.deepEqual(
-					deepCopy(
-						Object.assign([ 1, { a: 1 } ], { slice: null })
-					),
-					[ 1, { a: 1 } ]
-				)
+				assert.deepEqual(deepCopy(Object.assign([ 1, { a: 1 } ], { slice: null })), [ 1, { a: 1 } ])
 				const constructor = Object.assign([ 1, , 3 ], { constructor: 5 })
 				const copied = deepCopy(constructor)
 				assert.deepEqual(copied, [ 1, , 3 ])
@@ -334,40 +266,25 @@ describe(
 			"objects whose tag no built-in has",
 			() => {
 				/** @type {Record<string, unknown>} */
-				const args = runInNewContext(
-					"(function () { return arguments })(1, { a: 2 })"
-				)
+				const args = runInNewContext("(function () { return arguments })(1, { a: 2 })")
 				const args_clone = deepCopy(args)
-				assert.equal(
-					Object.getPrototypeOf(args_clone),
-					Object.getPrototypeOf(args)
-				)
+				assert.equal(Object.getPrototypeOf(args_clone), Object.getPrototypeOf(args))
 				assert.equal(args_clone["0"], 1)
 				assert.deepEqual(args_clone["1"], { a: 2 })
 				assert.notEqual(args_clone["1"], args["1"])
 				/** @type {Record<PropertyKey, unknown>} */
-				const tagged = Object.assign(
-					Object.create(null),
-					{ value: { b: 3 } }
-				)
+				const tagged = Object.assign(Object.create(null), { value: { b: 3 } })
 				tagged[Symbol.toStringTag] = "Custom"
 				const tagged_clone = deepCopy(tagged)
-				assert.isNull(
-					Object.getPrototypeOf(tagged_clone)
-				)
+				assert.isNull(Object.getPrototypeOf(tagged_clone))
 				assert.deepEqual(tagged_clone["value"], { b: 3 })
-				assert.notEqual(
-					tagged_clone["value"],
-					tagged["value"]
-				)
+				assert.notEqual(tagged_clone["value"], tagged["value"])
 			}
 		)
 		it(
 			"other realm",
 			() => {
-				const origin = runInNewContext(
-					"({ date: new Date(5), list: [ 1 ], map: new Map([ [ 1, 2 ] ]) })"
-				)
+				const origin = runInNewContext("({ date: new Date(5), list: [ 1 ], map: new Map([ [ 1, 2 ] ]) })")
 				const clone = deepCopy(origin)
 				assert.equal(clone.date.getTime(), 5)
 				assert.equal(clone.map.get(1), 2)
@@ -378,17 +295,7 @@ describe(
 		it(
 			"primitives",
 			() => {
-				for (const value of [
-					null,
-					void 0,
-					0,
-					1,
-					"",
-					"a",
-					true,
-					fn,
-					Symbol.iterator
-				]) {
+				for (const value of [ null, void 0, 0, 1, "", "a", true, fn, Symbol.iterator ]) {
 					assert.equal(deepCopy(value), value)
 				}
 				/** @returns {void} */
@@ -410,37 +317,19 @@ describe(
 				assert.notEqual(clone.object, child)
 				assert.equal(clone.list[0], clone.object)
 				assert.isTrue(clone.set.has(clone.object))
-				assert.equal(
-					clone.map.get(clone.object),
-					clone.object
-				)
+				assert.equal(clone.map.get(clone.object), clone.object)
 			}
 		)
 		it(
 			"slotless built-in prototypes",
 			() => {
-				const date_like = Object.assign(
-					Object.create(Date.prototype),
-					{ value: { at: 1 } }
-				)
-				const map_like = Object.assign(
-					Object.create(Map.prototype),
-					{ value: 1 }
-				)
+				const date_like = Object.assign(Object.create(Date.prototype), { value: { at: 1 } })
+				const map_like = Object.assign(Object.create(Map.prototype), { value: 1 })
 				const clone = deepCopy({ date_like, map_like })
-				assert.equal(
-					Object.getPrototypeOf(clone.date_like),
-					Date.prototype
-				)
+				assert.equal(Object.getPrototypeOf(clone.date_like), Date.prototype)
 				assert.deepEqual(clone.date_like.value, { at: 1 })
-				assert.notEqual(
-					clone.date_like.value,
-					date_like.value
-				)
-				assert.equal(
-					Object.getPrototypeOf(clone.map_like),
-					Map.prototype
-				)
+				assert.notEqual(clone.date_like.value, date_like.value)
+				assert.equal(Object.getPrototypeOf(clone.map_like), Map.prototype)
 				assert.equal(clone.map_like.value, 1)
 			}
 		)
@@ -454,22 +343,8 @@ describe(
 				const set = new Set([ 1, 2 ])
 				const sparse = [ 1, , 3 ]
 				const typed = new Uint8Array([ 1, 2 ])
-				const view = new DataView(
-					new Uint8Array([ 1, 2, 3 ]).buffer,
-					1,
-					2
-				)
-				const clone = deepCopy(
-					{
-						date,
-						map,
-						regexp,
-						set,
-						sparse,
-						typed,
-						view
-					}
-				)
+				const view = new DataView(new Uint8Array([ 1, 2, 3 ]).buffer, 1, 2)
+				const clone = deepCopy({ date, map, regexp, set, sparse, typed, view })
 				assert.notEqual(clone.date, date)
 				assert.equal(clone.date.getTime(), 123)
 				assert.notEqual(clone.map, map)
@@ -498,13 +373,7 @@ describe(
 				const list = new List(3)
 				list[0] = 1
 				list[2] = { value: 1 }
-				const clone = deepCopy(
-					{
-						list,
-						moment: new Moment(1),
-						registry: new Registry([ [ 1, 2 ] ])
-					}
-				)
+				const clone = deepCopy({ list, moment: new Moment(1), registry: new Registry([ [ 1, 2 ] ]) })
 				assert.instanceOf(clone.list, List)
 				assert.isTrue(Array.isArray(clone.list))
 				assert.isFalse(1 in clone.list)
@@ -529,22 +398,10 @@ describe(
 						tags: new Tags([ 1 ])
 					}
 				)
-				assert.deepEqual(
-					owned.labeled.label,
-					{ name: "users" }
-				)
-				assert.notEqual(
-					owned.labeled.label,
-					labeled.label
-				)
-				assert.notEqual(
-					owned.labeled.get(1),
-					labeled.get(1)
-				)
-				assert.deepEqual(
-					owned.labeled.get(1),
-					{ value: 1 }
-				)
+				assert.deepEqual(owned.labeled.label, { name: "users" })
+				assert.notEqual(owned.labeled.label, labeled.label)
+				assert.notEqual(owned.labeled.get(1), labeled.get(1))
+				assert.deepEqual(owned.labeled.get(1), { value: 1 })
 				assert.equal(owned.tags.count, 1)
 				assert.isTrue(owned.tags.has(1))
 				assert.equal(owned.stamped.zone, "KST")
@@ -563,32 +420,14 @@ describe(
 						return "Map"
 					}
 				}
-				const array_like = Object.assign(
-					Object.create(Array.prototype),
-					{ key: { value: 1 } }
-				)
-				const others = deepCopy(
-					{
-						array_like,
-						fake: new Fake(),
-						tagged: new Tagged([ [ 1, 2 ] ])
-					}
-				)
+				const array_like = Object.assign(Object.create(Array.prototype), { key: { value: 1 } })
+				const others = deepCopy({ array_like, fake: new Fake(), tagged: new Tagged([ [ 1, 2 ] ]) })
 				assert.equal(others.tagged.get(1), 2)
 				assert.instanceOf(others.fake, Fake)
 				assert.deepEqual(others.fake.value, { value: 1 })
-				assert.equal(
-					Object.getPrototypeOf(others.array_like),
-					Array.prototype
-				)
-				assert.deepEqual(
-					others.array_like.key,
-					{ value: 1 }
-				)
-				assert.notEqual(
-					others.array_like.key,
-					array_like.key
-				)
+				assert.equal(Object.getPrototypeOf(others.array_like), Array.prototype)
+				assert.deepEqual(others.array_like.key, { value: 1 })
+				assert.notEqual(others.array_like.key, array_like.key)
 			}
 		)
 		it(

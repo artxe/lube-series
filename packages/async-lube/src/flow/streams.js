@@ -1,23 +1,9 @@
 /** @import { NodeRecord, RunContext } from "../../private.js" */
 import { noop } from "../signal.js"
 import { enter } from "./graph.js"
-import {
-	fail_input,
-	get_record,
-	settle,
-	try_start
-} from "./nodes.js"
-import {
-	active_statuses,
-	settled_statuses
-} from "./refs.js"
-import {
-	begin,
-	drain,
-	publish,
-	report,
-	schedule
-} from "./run.js"
+import { fail_input, get_record, settle, try_start } from "./nodes.js"
+import { active_statuses, settled_statuses } from "./refs.js"
+import { begin, drain, publish, report, schedule } from "./run.js"
 /**
  * @param {RunContext} c
  * @param {NodeRecord} record
@@ -32,12 +18,7 @@ function end_source(c, record, failure) {
 		if (failure) {
 			fail_input(c, record, failure.error)
 		} else {
-			settle(
-				c,
-				record.node.name,
-				"skipped",
-				void 0
-			)
+			settle(c, record.node.name, "skipped", void 0)
 		}
 	} else if (failure && settled_statuses.has(record.status)) {
 		c.streaming = true
@@ -94,9 +75,7 @@ export function start_pumps(c) {
 		if (!source) {
 			continue
 		}
-		const pressed = dependents.filter(
-			dependent => get_record(c, dependent).node.options.overflow == "wait"
-		)
+		const pressed = dependents.filter(dependent => get_record(c, dependent).node.options.overflow == "wait")
 		record.source_ended = false
 		record.source_error = void 0
 		let stopped = false
@@ -134,9 +113,7 @@ export function start_pumps(c) {
 						c.streaming = false
 					}
 					while (!stopped && is_full(c, name, pressed)) {
-						await new Promise(
-							resolve => c.room_waiters.push(resolve)
-						)
+						await new Promise(resolve => c.room_waiters.push(resolve))
 					}
 					if (stopped) {
 						return

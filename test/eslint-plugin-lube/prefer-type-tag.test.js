@@ -5,26 +5,13 @@ import { fileURLToPath } from "node:url"
 import { describe, it } from "vitest"
 RuleTester.describe = describe
 RuleTester.it = it
-const filename = fileURLToPath(
-	new URL(
-		"prefer-type-tag/file.js",
-		import.meta.url
-	)
-)
-const tsconfig_root_dir = fileURLToPath(
-	new URL(
-		"prefer-type-tag",
-		import.meta.url
-	)
-)
+const filename = fileURLToPath(new URL("prefer-type-tag/file.js", import.meta.url))
+const tsconfig_root_dir = fileURLToPath(new URL("prefer-type-tag", import.meta.url))
 new RuleTester(
 	{
 		languageOptions: {
 			parser: ts_parser,
-			parserOptions: {
-				projectService: true,
-				tsconfigRootDir: tsconfig_root_dir
-			}
+			parserOptions: { projectService: true, tsconfigRootDir: tsconfig_root_dir }
 		}
 	}
 ).run(
@@ -86,10 +73,7 @@ new RuleTester(
 				code: "const list = [ 1 ]\nexport const first = /** @type {number} */(list[0])/**/",
 				filename
 			},
-			{
-				code: "export const units = /** @type {const} */([ \"a\" ])/**/",
-				filename
-			},
+			{ code: "export const units = /** @type {const} */([ \"a\" ])/**/", filename },
 			{
 				code: "export const value = /** @type {string} */(/** @type {unknown} */(1))/**/",
 				filename
@@ -110,10 +94,7 @@ new RuleTester(
 				code: "export let a = /** @type {number} */(JSON.parse(\"1\"))/**/, b = 1",
 				filename
 			},
-			{
-				code: "/** @type {number} */\nexport const a = JSON.parse(\"1\")",
-				filename
-			},
+			{ code: "/** @type {number} */\nexport const a = JSON.parse(\"1\")", filename },
 			{
 				code: "/** @type {number | string} */\nexport let a = /** @type {number} */(1)/**/",
 				filename
@@ -132,10 +113,5 @@ new RuleTester(
 new RuleTester().run(
 	"prefer-type-tag without type information",
 	prefer_type_tag,
-	{
-		invalid: [],
-		valid: [
-			"const a = /** @type {number} */(JSON.parse(\"1\"))/**/"
-		]
-	}
+	{ invalid: [], valid: [ "const a = /** @type {number} */(JSON.parse(\"1\"))/**/" ] }
 )

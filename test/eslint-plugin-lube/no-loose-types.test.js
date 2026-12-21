@@ -11,50 +11,24 @@ new RuleTester().run(
 		invalid: [
 			{
 				code: "/** @type {any} */\nlet a",
-				errors: [
-					{
-						data: { type: "any" },
-						messageId: "loose"
-					}
-				]
+				errors: [ { data: { type: "any" }, messageId: "loose" } ]
 			},
 			{
 				code: "/** @type {*} */\nlet a",
-				errors: [
-					{
-						data: { type: "*" },
-						messageId: "loose"
-					}
-				]
+				errors: [ { data: { type: "*" }, messageId: "loose" } ]
 			},
 			{
 				code: "/** @type {object} */\nlet a",
-				errors: [
-					{
-						data: { type: "object" },
-						messageId: "loose"
-					}
-				]
+				errors: [ { data: { type: "object" }, messageId: "loose" } ]
 			},
 			{
 				code: "/** @type {Object} */\nlet a",
-				errors: [
-					{
-						data: { type: "Object" },
-						messageId: "loose"
-					}
-				]
+				errors: [ { data: { type: "Object" }, messageId: "loose" } ]
 			},
-			{
-				code: "/** @type {Array<any>} */\nlet a",
-				errors: [ { messageId: "loose" } ]
-			},
+			{ code: "/** @type {Array<any>} */\nlet a", errors: [ { messageId: "loose" } ] },
 			{
 				code: "/**\n * @param {*} a\n * @returns {Promise<object>}\n */\nfunction f(a) {}",
-				errors: [
-					{ messageId: "loose" },
-					{ messageId: "loose" }
-				]
+				errors: [ { messageId: "loose" }, { messageId: "loose" } ]
 			},
 			{
 				code: "/** @type {(a: string) => any} */\nlet a",
@@ -76,46 +50,21 @@ new RuleTester().run(
 		]
 	}
 )
-new RuleTester(
-	{
-		languageOptions: { parser: ts_parser }
-	}
-).run(
+new RuleTester({ languageOptions: { parser: ts_parser } }).run(
 	"no-loose-types in TypeScript",
 	no_loose_types,
 	{
 		invalid: [
-			{
-				code: "let a: any",
-				errors: [
-					{
-						data: { type: "any" },
-						messageId: "loose"
-					}
-				]
-			},
+			{ code: "let a: any", errors: [ { data: { type: "any" }, messageId: "loose" } ] },
 			{
 				code: "let a: object",
-				errors: [
-					{
-						data: { type: "object" },
-						messageId: "loose"
-					}
-				]
+				errors: [ { data: { type: "object" }, messageId: "loose" } ]
 			},
 			{
 				code: "let a: Object",
-				errors: [
-					{
-						data: { type: "Object" },
-						messageId: "loose"
-					}
-				]
+				errors: [ { data: { type: "Object" }, messageId: "loose" } ]
 			}
 		],
-		valid: [
-			"let a: unknown",
-			"let a: { object: string }"
-		]
+		valid: [ "let a: unknown", "let a: { object: string }" ]
 	}
 )

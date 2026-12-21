@@ -7,25 +7,11 @@ describe(
 		it(
 			"__proto__ key",
 			() => {
-				const merged = deepMerge(
-					JSON.parse("{\"__proto__\":{\"a\":1}}"),
-					JSON.parse("{\"__proto__\":{\"b\":2}}")
-				)
-				assert.equal(
-					Object.getPrototypeOf(merged),
-					Object.prototype
-				)
-				assert.deepEqual(
-					Object.keys(merged),
-					[ "__proto__" ]
-				)
-				assert.deepEqual(
-					{ ...merged.__proto__ },
-					{ a: 1, b: 2 }
-				)
-				assert.isUndefined(
-					/** @type {{ a?: number }} */({})/**/.a
-				)
+				const merged = deepMerge(JSON.parse("{\"__proto__\":{\"a\":1}}"), JSON.parse("{\"__proto__\":{\"b\":2}}"))
+				assert.equal(Object.getPrototypeOf(merged), Object.prototype)
+				assert.deepEqual(Object.keys(merged), [ "__proto__" ])
+				assert.deepEqual({ ...merged.__proto__ }, { a: 1, b: 2 })
+				assert.isUndefined(/** @type {{ a?: number }} */({})/**/.a)
 			}
 		)
 		it(
@@ -63,10 +49,7 @@ describe(
 				}/**/
 				assert.deepEqual(merged_diamond, { a: 1, b: 1 })
 				const long = deepMerge(left, right)
-				assert.equal(
-					/** @type {{ child: { left: number, right: number } }} */(long)/**/.child.left,
-					98
-				)
+				assert.equal(/** @type {{ child: { left: number, right: number } }} */(long)/**/.child.left, 98)
 				assert.equal(
 					/** @type {{ child: { left: number, right: number } }} */(long)/**/.child.right,
 					98
@@ -107,16 +90,8 @@ describe(
 		it(
 			"merge",
 			() => {
-				const left = {
-					keep: { value: 1 },
-					nested: { a: 1, deep: { x: 1 } },
-					replaced: { value: 1 }
-				}
-				const right = {
-					added: { value: 2 },
-					nested: { b: 2, deep: { y: 2 } },
-					replaced: null
-				}
+				const left = { keep: { value: 1 }, nested: { a: 1, deep: { x: 1 } }, replaced: { value: 1 } }
+				const right = { added: { value: 2 }, nested: { b: 2, deep: { y: 2 } }, replaced: null }
 				const merged = deepMerge(left, right)
 				assert.deepEqual(
 					merged,
@@ -130,14 +105,8 @@ describe(
 				assert.equal(merged.keep, left.keep)
 				assert.equal(merged.added, right.added)
 				assert.notEqual(merged.nested, left.nested)
-				assert.deepEqual(
-					left.nested,
-					{ a: 1, deep: { x: 1 } }
-				)
-				assert.deepEqual(
-					right.nested,
-					{ b: 2, deep: { y: 2 } }
-				)
+				assert.deepEqual(left.nested, { a: 1, deep: { x: 1 } })
+				assert.deepEqual(right.nested, { b: 2, deep: { y: 2 } })
 				assert.deepEqual(
 					Object.keys(
 						// eslint-disable-next-line lube/ascii-order
@@ -152,10 +121,7 @@ describe(
 					)
 				)
 				const shared = { value: 1 }
-				assert.equal(
-					deepMerge({ shared }, { shared }).shared,
-					shared
-				)
+				assert.equal(deepMerge({ shared }, { shared }).shared, shared)
 			}
 		)
 		it(
@@ -175,13 +141,7 @@ describe(
 						point: { y: 1 },
 						value: 1
 					},
-					{
-						date: new Date(1),
-						list,
-						map,
-						point,
-						value: undefined
-					}
+					{ date: new Date(1), list, map, point, value: undefined }
 				)
 				assert.equal(merged.list, list)
 				assert.equal(merged.map, map)
@@ -197,34 +157,16 @@ describe(
 		it(
 			"null prototype and other realm",
 			() => {
-				const left = Object.assign(
-					Object.create(null),
-					{ a: { x: 1 } }
-				)
-				const right = Object.assign(
-					Object.create(null),
-					{ a: { y: 1 } }
-				)
+				const left = Object.assign(Object.create(null), { a: { x: 1 } })
+				const right = Object.assign(Object.create(null), { a: { y: 1 } })
 				const merged = deepMerge(left, right)
 				assert.isNull(Object.getPrototypeOf(merged))
 				assert.deepEqual({ ...merged.a }, { x: 1, y: 1 })
 				const foreign = runInNewContext("({ a: { y: 1 } })")
-				assert.deepEqual(
-					deepMerge({ a: { x: 1 } }, foreign),
-					{ a: { x: 1, y: 1 } }
-				)
-				const methods = Object.assign(
-					Object.create(null),
-					{ hello: () => "hi" }
-				)
-				const inherited = /** @type {{ hello: () => string }} */(/** @type {unknown} */(deepMerge(
-					Object.assign(Object.create(methods), { x: 1 }),
-					{ y: 1 }
-				)))/**/
-				assert.equal(
-					Object.getPrototypeOf(inherited),
-					methods
-				)
+				assert.deepEqual(deepMerge({ a: { x: 1 } }, foreign), { a: { x: 1, y: 1 } })
+				const methods = Object.assign(Object.create(null), { hello: () => "hi" })
+				const inherited = /** @type {{ hello: () => string }} */(/** @type {unknown} */(deepMerge(Object.assign(Object.create(methods), { x: 1 }), { y: 1 })))/**/
+				assert.equal(Object.getPrototypeOf(inherited), methods)
 				assert.equal(inherited.hello(), "hi")
 				assert.deepEqual({ ...inherited }, { x: 1, y: 1 })
 			}
@@ -233,10 +175,7 @@ describe(
 			"symbol keys like spread",
 			() => {
 				const key = Symbol("key")
-				const merged = deepMerge(
-					{ [key]: { a: 1 } },
-					{ [key]: { b: 1 } }
-				)
+				const merged = deepMerge({ [key]: { a: 1 } }, { [key]: { b: 1 } })
 				assert.deepEqual(merged[key], { b: 1 })
 			}
 		)
@@ -263,18 +202,10 @@ describe(
 			() => {
 				const base = { a: { x: 1 } }
 				assert.equal(deepMerge(base), base)
-				assert.equal(
-					deepMerge(base, undefined, null),
-					base
-				)
+				assert.equal(deepMerge(base, undefined, null), base)
 				assert.isUndefined(deepMerge())
 				assert.deepEqual(
-					deepMerge(
-						base,
-						{ a: { y: 1 } },
-						null,
-						{ a: { z: 1 }, b: 1 }
-					),
+					deepMerge(base, { a: { y: 1 } }, null, { a: { z: 1 }, b: 1 }),
 					{ a: { x: 1, y: 1, z: 1 }, b: 1 }
 				)
 				assert.deepEqual(base, { a: { x: 1 } })

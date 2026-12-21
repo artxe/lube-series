@@ -1,14 +1,6 @@
 /** @import { ClientContext, JobSpec, RefreshState } from "../../private.js" */
-import {
-	CancelError,
-	HttpError,
-	TimeoutError
-} from "../errors.js"
-import {
-	clamp_delay,
-	link_signal,
-	race_signal
-} from "../signal.js"
+import { CancelError, HttpError, TimeoutError } from "../errors.js"
+import { clamp_delay, link_signal, race_signal } from "../signal.js"
 import { call_hook } from "./config.js"
 /** @type {WeakMap<(signal: AbortSignal) => unknown, RefreshState>} */
 const refresh_states = new WeakMap()
@@ -23,11 +15,7 @@ function fail_refresh(c, state, error, reason) {
 	clearTimeout(state.timer)
 	state.failed_generation = state.generation++
 	state.refreshing = void 0
-	call_hook(
-		c.config.on?.unauthorized,
-		error,
-		reason
-	)
+	call_hook(c.config.on?.unauthorized, error, reason)
 }
 /**
  * @param {(signal: AbortSignal) => unknown} refresher
@@ -98,12 +86,7 @@ async function refresh(c, state, generation, error) {
 		state.refreshing = Promise.race([ refreshing, timed_out ])
 		state.timer = timeout
 			? setTimeout(
-				() => time_out_refresh(
-					c,
-					state,
-					error,
-					new TimeoutError(timeout)
-				),
+				() => time_out_refresh(c, state, error, new TimeoutError(timeout)),
 				clamp_delay(timeout)
 			)
 			: void 0
@@ -126,11 +109,7 @@ export function reject_refreshed(c, state, generation, error) {
 		return
 	}
 	state.unauthorized_generation = generation
-	call_hook(
-		c.config.on?.unauthorized,
-		error,
-		void 0
-	)
+	call_hook(c.config.on?.unauthorized, error, void 0)
 }
 /**
  * @param {ClientContext} c
@@ -154,14 +133,7 @@ function time_out_refresh(c, state, error, timeout_error) {
  * @param {AbortSignal} signal
  * @returns {Promise<void>}
  */
-export async function wait_refresh(
-	c,
-	spec,
-	state,
-	generation,
-	error,
-	signal
-) {
+export async function wait_refresh(c, spec, state, generation, error, signal) {
 	const { options, summary } = spec
 	const timeout = options.timeout ?? c.config.timeout
 	const controller = new AbortController()
@@ -185,10 +157,7 @@ export async function wait_refresh(
 		await race_signal(waiting, controller.signal)
 	} catch (reason) {
 		const timeout_error = timed_out
-			? new TimeoutError(
-				/** @type {number} */(timeout)/**/,
-				summary
-			)
+			? new TimeoutError(/** @type {number} */(timeout)/**/, summary)
 			: void 0
 		if (joined && state.generation == generation && state.refreshing) {
 			if (timeout_error) {

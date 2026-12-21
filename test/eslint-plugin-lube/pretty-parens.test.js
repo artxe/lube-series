@@ -5,38 +5,14 @@ RuleTester.describe = describe
 RuleTester.it = it
 /** @type {[string, (inner: string) => string][]} */
 const kinds = [
-	[
-		"grouping",
-		inner => "var a = (" + inner + ");"
-	],
-	[
-		"member",
-		inner => "var a = (" + inner + ").x"
-	],
-	[
-		"if",
-		inner => `if (${inner}) {\n}`
-	],
-	[
-		"while",
-		inner => `while (${inner}) {\n}`
-	],
-	[
-		"do-while",
-		inner => `do {\n} while (${inner})`
-	],
-	[
-		"switch",
-		inner => `switch (${inner}) {\n}`
-	],
-	[
-		"with",
-		inner => `with (${inner}) {\n}`
-	],
-	[
-		"template",
-		inner => `var a = \`\${${inner}}\``
-	]
+	[ "grouping", inner => "var a = (" + inner + ");" ],
+	[ "member", inner => "var a = (" + inner + ").x" ],
+	[ "if", inner => `if (${inner}) {\n}` ],
+	[ "while", inner => `while (${inner}) {\n}` ],
+	[ "do-while", inner => `do {\n} while (${inner})` ],
+	[ "switch", inner => `switch (${inner}) {\n}` ],
+	[ "with", inner => `with (${inner}) {\n}` ],
+	[ "template", inner => `var a = \`\${${inner}}\`` ]
 ]
 /** @type {RuleTester.InvalidTestCase[]} */
 const invalid = []
@@ -47,9 +23,7 @@ for (const [ kind, wrap ] of kinds) {
 	const form_2 = wrap("\n\tb\n\t|| c\n")
 	const closer_alone = wrap("b\n\t|| c\n")
 	const opener_alone = wrap("\n\tb\n\t|| c")
-	const language_options = {
-		sourceType: /** @type {const} */("script")/**/
-	}
+	const language_options = { sourceType: /** @type {const} */("script")/**/ }
 	valid.push(
 		{
 			code: form_1,
@@ -61,11 +35,7 @@ for (const [ kind, wrap ] of kinds) {
 			languageOptions: language_options,
 			name: `${kind}: opener ends its line, closer on its own line`
 		},
-		{
-			code: wrap("b || c"),
-			languageOptions: language_options,
-			name: `${kind}: one line`
-		}
+		{ code: wrap("b || c"), languageOptions: language_options, name: `${kind}: one line` }
 	)
 	invalid.push(
 		{
@@ -85,55 +55,27 @@ for (const [ kind, wrap ] of kinds) {
 	)
 }
 valid.push(
-	{
-		code: "for (var i = 0;\n\ti < 1;\n\ti++) {\n}"
-	},
-	{
-		code: "for (\n\tvar i = 0;\n\ti < 1;\n\ti++\n) {\n}"
-	},
-	{
-		code: "for (var a of b\n\t.c) {\n}"
-	},
-	{
-		code: "for (var a in b\n\t.c) {\n}"
-	},
-	{
-		code: "try {\n} catch (e) {\n}"
-	},
+	{ code: "for (var i = 0;\n\ti < 1;\n\ti++) {\n}" },
+	{ code: "for (\n\tvar i = 0;\n\ti < 1;\n\ti++\n) {\n}" },
+	{ code: "for (var a of b\n\t.c) {\n}" },
+	{ code: "for (var a in b\n\t.c) {\n}" },
+	{ code: "try {\n} catch (e) {\n}" },
 	{ code: "f(a\n\t|| b)" },
 	{ code: "f(\n\ta\n\t|| b\n)" },
 	{ code: "new F(a\n\t|| b\n)" },
-	{
-		code: "function f(a = b\n\t|| c\n) {\n}"
-	},
+	{ code: "function f(a = b\n\t|| c\n) {\n}" },
 	{ code: "var a = ((b\n\t|| c))" },
-	{
-		code: "var a = (\n\t(b\n\t\t|| c)\n)"
-	},
+	{ code: "var a = (\n\t(b\n\t\t|| c)\n)" },
 	{ code: "var a = (b\n\t|| c)()" },
-	{
-		code: "var a = /** @type {T} */(b\n\t|| c\n)/**/"
-	},
-	{
-		code: "var a = /** @type {T} */(\n\tb\n\t|| c)/**/"
-	},
-	{
-		code: "var a = (\n\tb // b\n\t|| c\n)"
-	},
-	{
-		code: "var a = (// b\n\tb\n\t|| c\n)"
-	},
-	{
-		code: "var a = (b ||\n\tc /* c */)"
-	},
+	{ code: "var a = /** @type {T} */(b\n\t|| c\n)/**/" },
+	{ code: "var a = /** @type {T} */(\n\tb\n\t|| c)/**/" },
+	{ code: "var a = (\n\tb // b\n\t|| c\n)" },
+	{ code: "var a = (// b\n\tb\n\t|| c\n)" },
+	{ code: "var a = (b ||\n\tc /* c */)" },
 	{ code: "var a = (`b\nc`)" },
-	{
-		code: "var a = `${b\n\t? c\n\t: d}`"
-	},
+	{ code: "var a = `${b\n\t? c\n\t: d}`" },
 	{ code: "var a = (b ||\r\n\tc)" },
-	{
-		code: "var a = (\r\n\tb ||\r\n\tc\r\n)"
-	}
+	{ code: "var a = (\r\n\tb ||\r\n\tc\r\n)" }
 )
 invalid.push(
 	{
@@ -250,31 +192,20 @@ invalid.push(
 	},
 	{
 		code: "var a = `x${b\n\t? c\n\t: d\n}y${e\n\t|| f\n}`",
-		errors: [
-			{ messageId: "join" },
-			{ messageId: "join" }
-		],
+		errors: [ { messageId: "join" }, { messageId: "join" } ],
 		output: "var a = `x${b\n\t? c\n\t: d}y${e\n\t|| f}`"
 	},
 	{
 		code: "var a = (\n\t<div>\n\t</div>)",
 		errors: [ { messageId: "break" } ],
-		languageOptions: {
-			parserOptions: { ecmaFeatures: { jsx: true } }
-		},
+		languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
 		output: "var a = (\n\t<div>\n\t</div>\n)"
 	},
 	{
 		code: "var a = (<div>\n\t</div>\n)",
 		errors: [ { messageId: "join" } ],
-		languageOptions: {
-			parserOptions: { ecmaFeatures: { jsx: true } }
-		},
+		languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
 		output: "var a = (<div>\n\t</div>)"
 	}
 )
-new RuleTester().run(
-	"pretty-parens",
-	pretty_parens,
-	{ invalid, valid }
-)
+new RuleTester().run("pretty-parens", pretty_parens, { invalid, valid })

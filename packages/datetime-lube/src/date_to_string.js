@@ -29,9 +29,7 @@ function compile(format) {
 		if (index > last) {
 			parts.push(format.slice(last, index))
 		}
-		parts.push(
-			/** @type {number[]} */(tokens[token])/**/
-		)
+		parts.push(/** @type {number[]} */(tokens[token])/**/)
 		last = index + token.length
 	}
 	if (last < format.length) {
@@ -87,11 +85,7 @@ function year_text(year) {
  * ```
  * @example dateToString(new Date, "YYYY-MM-DD HH:mm", "Asia/Seoul") //=> "2024-07-15 21:00"
  */
-export default function(
-	date,
-	format = "YYYY-MM-DDTHH:mm:ss.sss",
-	zone
-) {
+export default function(date, format = "YYYY-MM-DDTHH:mm:ss.sss", zone) {
 	const time = time_of("dateToString", date)
 	check_zone("dateToString", zone)
 	if (isNaN(time)) {
@@ -104,9 +98,7 @@ export default function(
 		result += typeof part == "string"
 			? part
 			: part === year_token
-				? year_text(
-					/** @type {number} */(fields[0])/**/
-				)
+				? year_text(/** @type {number} */(fields[0])/**/)
 				: pad(
 					/** @type {number} */(fields[/** @type {number} */(part[0])/**/])/**/ + /** @type {number} */(part[2])/**/,
 					/** @type {number} */(part[1])/**/

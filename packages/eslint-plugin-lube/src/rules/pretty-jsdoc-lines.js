@@ -41,9 +41,7 @@ function wrap_rows(prefix, tag, content, eol) {
 	const { close, members, rest } = wrapped
 	return [
 		`${prefix}* ${tag} {{`,
-		...members.map(
-			(member, i) => `${prefix}*   ${member}${i < members.length - 1 ? "," : ""}`
-		),
+		...members.map((member, i) => `${prefix}*   ${member}${i < members.length - 1 ? "," : ""}`),
 		`${prefix}* }${close}}${rest}`
 	].join(eol)
 }
@@ -87,11 +85,7 @@ function wrap_type(content) {
 	if (trimmed.length == 0 || !closing) {
 		return null
 	}
-	return {
-		close: closing[1] ?? "",
-		members: trimmed,
-		rest: after.slice(closing[0].length)
-	}
+	return { close: closing[1] ?? "", members: trimmed, rest: after.slice(closing[0].length) }
 }
 /** @type {import("eslint").Rule.RuleModule} */
 export default {
@@ -120,12 +114,7 @@ export default {
 								}
 								const found = i % 2 == 0 && !in_example && is_long(piece) ? tag_line_regex.exec(piece) : null
 								const replacement = found
-									? wrap_rows(
-										found[1] ?? "",
-										found[2] ?? "",
-										found[3] ?? "",
-										eol
-									)
+									? wrap_rows(found[1] ?? "", found[2] ?? "", found[3] ?? "", eol)
 									: null
 								if (replacement != null) {
 									const start = offset
@@ -146,9 +135,7 @@ export default {
 							}
 						}
 						const body = raw.split(line_terminator_regex)
-							.map(
-								row => row.replace(line_mark_regex, "").trimEnd()
-							)
+							.map(row => row.replace(line_mark_regex, "").trimEnd())
 							.join("\n")
 							.trim()
 						const starts = tag_starts(body)
@@ -164,10 +151,7 @@ export default {
 						}
 						context.report(
 							{
-								fix: fixer => fixer.replaceTextRange(
-									range,
-									`/** ${body.replace(line_join_regex, " ")} */`
-								),
+								fix: fixer => fixer.replaceTextRange(range, `/** ${body.replace(line_join_regex, " ")} */`),
 								loc,
 								messageId: "one"
 							}
@@ -178,29 +162,17 @@ export default {
 						const line_start = text.lastIndexOf("\n", range[0] - 1) + 1
 						const indent = text.slice(line_start, range[0])
 						if (starts.length < 2) {
-							const found = starts.length == 1 && starts[0] == 0 && !cast_regex.test(
-								text.slice(range[1], range[1] + 2)
-							)
+							const found = starts.length == 1 && starts[0] == 0 && !cast_regex.test(text.slice(range[1], range[1] + 2))
 								? tag_type_regex.exec(body)
 								: null
 							const line_end = text.slice(range[1]).search(/[\r\n]|$/) + range[1]
-							const replacement = found && space_regex.test(indent) && is_long(
-								text.slice(line_start, line_end)
-							)
-								? wrap_rows(
-									`${indent} `,
-									found[1] ?? "",
-									found[2] ?? "",
-									eol
-								)
+							const replacement = found && space_regex.test(indent) && is_long(text.slice(line_start, line_end))
+								? wrap_rows(`${indent} `, found[1] ?? "", found[2] ?? "", eol)
 								: null
 							if (replacement != null) {
 								context.report(
 									{
-										fix: fixer => fixer.replaceTextRange(
-											range,
-											`/**${eol}${replacement}${eol}${indent} */`
-										),
+										fix: fixer => fixer.replaceTextRange(range, `/**${eol}${replacement}${eol}${indent} */`),
 										loc,
 										messageId: "wrap"
 									}
@@ -214,9 +186,7 @@ export default {
 						}
 						const parts = [
 							body.slice(0, starts[0]).trim(),
-							...starts.map(
-								(start, i) => body.slice(start, starts[i + 1]).trim()
-							)
+							...starts.map((start, i) => body.slice(start, starts[i + 1]).trim())
 						].filter(Boolean)
 						context.report(
 							{

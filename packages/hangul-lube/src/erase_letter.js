@@ -1,12 +1,5 @@
 import compound_consonant_letters from "./compound_consonant_letters.js"
-import {
-	final_letters,
-	initial_letters,
-	medial_letters,
-	parts_of,
-	split_vowels,
-	syllable
-} from "./jamo.js"
+import { final_letters, initial_letters, medial_letters, parts_of, split_vowels, syllable } from "./jamo.js"
 /**
  * Takes back one key on a two-set (dubeolsik) Korean keyboard: returns the text after one
  * backspace, undoing what `typeLetter` composed. A compound final loses its second consonant, a
@@ -33,19 +26,11 @@ export default function(text) {
 	if (parts) {
 		if (parts.final > 0) {
 			const pair = compound_consonant_letters[final_letters.charAt(parts.final - 1)]
-			return head + syllable(
-				parts.initial,
-				parts.medial,
-				pair ? pair[0] : ""
-			)
+			return head + syllable(parts.initial, parts.medial, pair ? pair[0] : "")
 		}
 		const split = split_vowels[medial_letters.charAt(parts.medial)]
 		return head + (split
-			? syllable(
-				parts.initial,
-				medial_letters.indexOf(split[0]),
-				""
-			)
+			? syllable(parts.initial, medial_letters.indexOf(split[0]), "")
 			: initial_letters.charAt(parts.initial))
 	}
 	return head + (split_vowels[last]?.[0] ?? compound_consonant_letters[last]?.[0] ?? "")

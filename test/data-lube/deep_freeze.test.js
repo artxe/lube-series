@@ -23,9 +23,7 @@ describe(
 				const set = new Set([ item ])
 				item.set = set
 				set.add(set)
-				deepFreeze(
-					{ [Symbol.iterator]: item, item, map }
-				)
+				deepFreeze({ [Symbol.iterator]: item, item, map })
 				assert.isTrue(Object.isFrozen(item))
 				assert.isTrue(Object.isFrozen(map))
 				assert.isTrue(Object.isFrozen(set))
@@ -51,10 +49,7 @@ describe(
 				const key = { key: 1 }
 				const value = { value: 1 }
 				const item = { item: 1 }
-				const origin = {
-					map: new Map([ [ key, value ] ]),
-					set: new Set([ item ])
-				}
+				const origin = { map: new Map([ [ key, value ] ]), set: new Set([ item ]) }
 				deepFreeze(origin)
 				assert.isTrue(Object.isFrozen(origin.map))
 				assert.isTrue(Object.isFrozen(key))
@@ -74,20 +69,11 @@ describe(
 				}
 				const tagged_item = { item: 1 }
 				const fake = new Fake()
-				deepFreeze(
-					{
-						fake,
-						tagged: new Tagged([ tagged_item ])
-					}
-				)
+				deepFreeze({ fake, tagged: new Tagged([ tagged_item ]) })
 				assert.isTrue(Object.isFrozen(tagged_item))
 				assert.isTrue(Object.isFrozen(fake.value))
 				const foreign = runInNewContext("({ key: {}, value: {} })")
-				deepFreeze(
-					runInNewContext(
-						"(entry => new Map([ [ entry.key, entry.value ] ]))"
-					)(foreign)
-				)
+				deepFreeze(runInNewContext("(entry => new Map([ [ entry.key, entry.value ] ]))")(foreign))
 				assert.isTrue(Object.isFrozen(foreign.key))
 				assert.isTrue(Object.isFrozen(foreign.value))
 			}
@@ -140,11 +126,7 @@ describe(
 				const hidden = { value: 1 }
 				const symbol = { value: 1 }
 				const origin = { [Symbol.iterator]: symbol }
-				Object.defineProperty(
-					origin,
-					"hidden",
-					{ value: hidden }
-				)
+				Object.defineProperty(origin, "hidden", { value: hidden })
 				deepFreeze(origin)
 				assert.isTrue(Object.isFrozen(hidden))
 				assert.isTrue(Object.isFrozen(symbol))
@@ -153,10 +135,7 @@ describe(
 		it(
 			"typed array",
 			() => {
-				const origin = {
-					bytes: new Uint8Array([ 1 ]),
-					list: [ 1 ]
-				}
+				const origin = { bytes: new Uint8Array([ 1 ]), list: [ 1 ] }
 				assert.doesNotThrow(() => deepFreeze(origin))
 				assert.isTrue(Object.isFrozen(origin.list))
 				assert.isFalse(Object.isFrozen(origin.bytes))

@@ -5,12 +5,8 @@
  */
 export function cases(valid, invalid) {
 	valid.push(
-		{
-			code: "var value = a ? // b\n\tb : c ? d : e"
-		},
-		{
-			code: "var value = a\n\t? `b\nc`\n\t: d"
-		}
+		{ code: "var value = a ? // b\n\tb : c ? d : e" },
+		{ code: "var value = a\n\t? `b\nc`\n\t: d" }
 	)
 	invalid.push(
 		{

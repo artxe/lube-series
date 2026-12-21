@@ -1,23 +1,9 @@
 /** @import { Goto, NodeContext as Context, Skip } from "async-lube" */
 /** @import { MergeContext, SavedFlow } from "./private.js" */
-import {
-	CancelError,
-	FlowError,
-	TimeoutError,
-	channel,
-	flow,
-	isCancel
-} from "async-lube"
+import { CancelError, FlowError, TimeoutError, channel, flow, isCancel } from "async-lube"
 import { execFileSync } from "node:child_process"
 import { getEventListeners } from "node:events"
-import {
-	afterEach,
-	assert,
-	beforeEach,
-	describe,
-	it,
-	vi
-} from "vitest"
+import { afterEach, assert, beforeEach, describe, it, vi } from "vitest"
 describe(
 	"flow",
 	() => {
@@ -35,10 +21,7 @@ describe(
 				const controller = new AbortController()
 				controller.abort("closed")
 				const run = flow().add(pay)
-					.run(
-						void 0,
-						{ signal: controller.signal }
-					)
+					.run(void 0, { signal: controller.signal })
 				assert.equal(run.status, "cancelled")
 				const error = await rejection(run)
 				assert.instanceOf(error, CancelError)
@@ -62,37 +45,19 @@ describe(
 				let polls = 0
 				const shown = flow()
 					.add(route)
-					.add(
-						poll,
-						{
-							catch: async (_, { goto, sleep }) => (await sleep(1), goto(poll))
-						}
-					)
+					.add(poll, { catch: async (_, { goto, sleep }) => (await sleep(1), goto(poll)) })
 					.add(show, poll)
 					.add(hide)
 					.edge(route, { hide, show })
 					.run()
 				await shown
-				assert.deepEqual(
-					shown.nodes,
-					{
-						hide: "skipped",
-						poll: "done",
-						route: "done",
-						show: "done"
-					}
-				)
+				assert.deepEqual(shown.nodes, { hide: "skipped", poll: "done", route: "done", show: "done" })
 				let plan = "premium"
 				const page = flow()
 					.add(get_plan)
 					.add(premium)
 					.add(basic)
-					.add(
-						home,
-						premium,
-						basic,
-						{ join: "any" }
-					)
+					.add(home, premium, basic, { join: "any" })
 					.edge(get_plan, { basic, premium })
 					.run()
 				assert.equal(await page, "premium home")
@@ -104,21 +69,14 @@ describe(
 				const looped = flow()
 					.add(check, fetch_it)
 					.add(fetch_it)
-					.edge(
-						check,
-						{ again: fetch_it },
-						result => result == "again" ? result : null
-					)
+					.edge(check, { again: fetch_it }, result => result == "again" ? result : null)
 					.run()
 				assert.equal(await looped, 3)
 				tries = 0
 				const strict = flow()
 					.add(check, fetch_it)
 					.add(fetch_it)
-					.edge(
-						check,
-						/** @type {never} */({ again: fetch_it })/**/
-					)
+					.edge(check, /** @type {never} */({ again: fetch_it })/**/)
 					.run()
 				const failure = /** @type {FlowError} */(await rejection(strict))/**/
 				assert.instanceOf(failure, FlowError)
@@ -217,31 +175,12 @@ describe(
 				await pause(25)
 				run.send(bread, "b2")
 				await pause(700)
-				assert.deepEqual(
-					log,
-					[
-						"start b1+p1+c1",
-						"drop b1+p1+c1",
-						"start b1+p2+c2",
-						"start b2+p2+c2"
-					]
-				)
-				assert.deepEqual(
-					served,
-					[ "b1+p2+c2", "b2+p2+c2" ]
-				)
+				assert.deepEqual(log, [ "start b1+p1+c1", "drop b1+p1+c1", "start b1+p2+c2", "start b2+p2+c2" ])
+				assert.deepEqual(served, [ "b1+p2+c2", "b2+p2+c2" ])
 				run.cancel()
+				assert.throws(() => flow.queue(/** @type {never} */(7)/**/), /flow.queue\(\) needs/)
 				assert.throws(
-					() => flow.queue(/** @type {never} */(7)/**/),
-					/flow.queue\(\) needs/
-				)
-				assert.throws(
-					() => flow().add(
-						() => 1,
-						flow.keep(
-							/** @type {never} */("bread")/**/
-						)
-					),
+					() => flow().add(() => 1, flow.keep(/** @type {never} */("bread")/**/)),
 					/flow.keep\(\) needs/
 				)
 				/**
@@ -270,11 +209,7 @@ describe(
 				/** @type {unknown[]} */
 				const made = []
 				const limited = flow().add(bread)
-					.add(
-						burger,
-						flow.queue(bread),
-						{ limit: 2, name: "burger" }
-					)
+					.add(burger, flow.queue(bread), { limit: 2, name: "burger" })
 					.run()
 				limited.catch(() => {})
 				await pause(2)
@@ -293,11 +228,7 @@ describe(
 				assert.deepEqual(made, [ "b1", "b3", "b4", "b5" ])
 				limited.cancel()
 				const paused = flow().add(bread)
-					.add(
-						burger,
-						flow.queue(bread),
-						{ name: "burger" }
-					)
+					.add(burger, flow.queue(bread), { name: "burger" })
 					.run()
 				paused.catch(() => {})
 				await pause(2)
@@ -305,21 +236,12 @@ describe(
 					paused.send(bread, value)
 				}
 				await pause(10)
-				const saved = JSON.parse(
-					JSON.stringify(paused.snapshot())
-				)
+				const saved = JSON.parse(JSON.stringify(paused.snapshot()))
 				paused.cancel()
-				assert.deepEqual(
-					saved.nodes.burger.queued,
-					{ bread: [ "c1", "c2", "c3" ] }
-				)
+				assert.deepEqual(saved.nodes.burger.queued, { bread: [ "c1", "c2", "c3" ] })
 				made.length = 0
 				const resumed = flow().add(bread)
-					.add(
-						burger,
-						flow.queue(bread),
-						{ name: "burger" }
-					)
+					.add(burger, flow.queue(bread), { name: "burger" })
 					.run(void 0, { snapshot: saved })
 				resumed.catch(() => {})
 				await pause(400)
@@ -327,11 +249,7 @@ describe(
 				resumed.cancel()
 				assert.throws(
 					() => flow().add(bread)
-						.add(
-							burger,
-							bread,
-							/** @type {never} */({ limit: 2 })/**/
-						),
+						.add(burger, bread, /** @type {never} */({ limit: 2 })/**/),
 					"flow.queue() dependency"
 				)
 				/**
@@ -350,23 +268,14 @@ describe(
 			"branches and loops like a flowchart",
 			async () => {
 				/** @type {MergeContext["state"]} */
-				const state = {
-					a: [ 1, 3, 5, 9 ],
-					b: [ 2, 4, 6 ],
-					c: [],
-					i: 0,
-					j: 0
-				}
+				const state = { a: [ 1, 3, 5, 9 ], b: [ 2, 4, 6 ], c: [], i: 0, j: 0 }
 				const merge = /** @type {import("async-lube").Flow<MergeContext["state"]>} */(flow({ maxSteps: 100 }))/**/
 					.add(compare)
 					.add(take_a)
 					.add(take_b)
 					.add(rest_a)
 					.add(rest_b)
-					.edge(
-						compare,
-						{ false: take_b, true: take_a }
-					)
+					.edge(compare, { false: take_b, true: take_a })
 					.edge(
 						take_a,
 						[ compare, rest_b ],
@@ -383,13 +292,7 @@ describe(
 				assert.equal(run.status, "done")
 				assert.deepEqual(
 					run.nodes,
-					{
-						compare: "done",
-						rest_a: "done",
-						rest_b: "skipped",
-						take_a: "skipped",
-						take_b: "done"
-					}
+					{ compare: "done", rest_a: "done", rest_b: "skipped", take_a: "skipped", take_b: "done" }
 				)
 				assert.equal(
 					merge.mermaid(),
@@ -456,32 +359,14 @@ describe(
 				const third = first.add(c, a)
 				const second_run = second.run()
 				assert.equal(await second_run, 3)
-				assert.deepEqual(
-					Object.keys(second_run.nodes),
-					[ "a", "c" ]
-				)
+				assert.deepEqual(Object.keys(second_run.nodes), [ "a", "c" ])
 				const third_run = third.run()
 				assert.equal(await third_run, 3)
-				assert.deepEqual(
-					Object.keys(third_run.nodes),
-					[ "a", "b", "c" ]
-				)
-				assert.deepEqual(
-					Object.keys(first.run().nodes),
-					[ "a", "b" ]
-				)
-				assert.deepEqual(
-					Object.keys(base.add(() => 0).run().nodes),
-					[ "a", "node" ]
-				)
-				assert.deepEqual(
-					Object.keys(base.add(() => 0).run().nodes),
-					[ "a", "node" ]
-				)
-				assert.throws(
-					() => second.add(c, a),
-					"function \"c\" is already added as flow node \"c\""
-				)
+				assert.deepEqual(Object.keys(third_run.nodes), [ "a", "b", "c" ])
+				assert.deepEqual(Object.keys(first.run().nodes), [ "a", "b" ])
+				assert.deepEqual(Object.keys(base.add(() => 0).run().nodes), [ "a", "node" ])
+				assert.deepEqual(Object.keys(base.add(() => 0).run().nodes), [ "a", "node" ])
+				assert.throws(() => second.add(c, a), "function \"c\" is already added as flow node \"c\"")
 				const loaders = { load: () => 2 }
 				const named = flow()
 					.add(load)
@@ -490,41 +375,22 @@ describe(
 					.add(() => 4)
 					.run()
 				await named
-				assert.deepEqual(
-					Object.keys(named.nodes),
-					[ "load", "load_2", "node", "node_2" ]
-				)
+				assert.deepEqual(Object.keys(named.nodes), [ "load", "load_2", "node", "node_2" ])
 				const b_all = flow.each(b)
 				const chart = flow()
 					.add(items)
 					.add(b_all, items)
-					.add(
-						flow.input("confirm"),
-						b_all,
-						{ fallback: a }
-					)
+					.add(flow.input("confirm"), b_all, { fallback: a })
 					.add(a)
-				assert.include(
-					chart.mermaid(),
-					"n1@{ shape: procs, label: \"b\" }"
-				)
-				assert.include(
-					chart.mermaid(),
-					"n2[/\"confirm\"/]"
-				)
-				assert.include(
-					chart.mermaid(),
-					"n2 -.->|\"fallback\"| n3"
-				)
+				assert.include(chart.mermaid(), "n1@{ shape: procs, label: \"b\" }")
+				assert.include(chart.mermaid(), "n2[/\"confirm\"/]")
+				assert.include(chart.mermaid(), "n2 -.->|\"fallback\"| n3")
 				assert.equal(
 					flow()
 						.add(route)
 						.add(accepted, route)
 						.add(rejected)
-						.edge(
-							route,
-							{ false: rejected, true: accepted }
-						)
+						.edge(route, { false: rejected, true: accepted })
 						.add(a)
 						.edge(accepted, a)
 						.mermaid(),
@@ -546,17 +412,9 @@ describe(
 				)
 				assert.equal(
 					flow().add(route)
-						.add(
-							rejected,
-							{ finish: true, overlap: "queue" }
-						)
+						.add(rejected, { finish: true, overlap: "queue" })
 						.add(accepted, flow.queue(route))
-						.add(
-							a,
-							accepted,
-							rejected,
-							{ join: "race" }
-						)
+						.add(a, accepted, rejected, { join: "race" })
 						.mermaid(),
 					[
 						"flowchart TD",
@@ -569,94 +427,49 @@ describe(
 						"\tn1 --> n3"
 					].join("\n")
 				)
+				assert.throws(() => base.add(a), "function \"a\" is already added as flow node \"a\"")
 				assert.throws(
-					() => base.add(a),
-					"function \"a\" is already added as flow node \"a\""
-				)
-				assert.throws(
-					() => base.add(
-						/** @type {never} */(b)/**/,
-						{ name: "a" }
-					),
+					() => base.add(/** @type {never} */(b)/**/, { name: "a" }),
 					"Flow node \"a\" is already defined"
 				)
-				assert.throws(
-					() => base.add(
-						/** @type {never} */(b)/**/,
-						{ name: "a.b" }
-					),
-					"without \".\""
-				)
+				assert.throws(() => base.add(/** @type {never} */(b)/**/, { name: "a.b" }), "without \".\"")
 				assert.throws(
 					() => base.add(/** @type {never} */(1)/**/),
 					"must be a function, an input, a flow or a stream"
 				)
 				assert.throws(
-					() => base.add(
-						/** @type {never} */(b)/**/,
-						/** @type {never} */(1)/**/
-					),
+					() => base.add(/** @type {never} */(b)/**/, /** @type {never} */(1)/**/),
 					"must be functions, inputs, flows or streams"
 				)
 				assert.throws(
-					() => base.add(
-						b,
-						a,
-						/** @type {never} */({ catch: "a" })/**/
-					),
+					() => base.add(b, a, /** @type {never} */({ catch: "a" })/**/),
 					"must be a function"
 				)
 				assert.throws(
-					() => base.add(
-						b,
-						a,
-						/** @type {never} */({ catch: () => 0, fallback: a })/**/
-					),
+					() => base.add(b, a, /** @type {never} */({ catch: () => 0, fallback: a })/**/),
 					"both catch and fallback"
 				)
 				assert.throws(
-					() => base.add(
-						b,
-						a,
-						{
-							fallback: /** @type {never} */(1)/**/
-						}
-					),
+					() => base.add(b, a, { fallback: /** @type {never} */(1)/**/ }),
 					"fallback of flow node"
 				)
 				assert.throws(
-					() => flow.each(
-						/** @type {never} */(flow.input())/**/
-					),
+					() => flow.each(/** @type {never} */(flow.input())/**/),
 					"flow.each() needs a function or a flow"
 				)
 				assert.throws(
-					() => base.add(
-						b,
-						a,
-						/** @type {never} */({ join: "some" })/**/
-					),
+					() => base.add(b, a, /** @type {never} */({ join: "some" })/**/),
 					"must be \"all\", \"any\" or \"race\""
 				)
-				assert.throws(
-					() => base.edge(/** @type {never} */(1)/**/, a),
-					"must start from"
-				)
+				assert.throws(() => base.edge(/** @type {never} */(1)/**/, a), "must start from")
 				assert.throws(
 					() => base.edge(a, a)
 						.edge(a, a),
 					"already defined"
 				)
+				assert.throws(() => base.edge(a, /** @type {never} */(1)/**/), "Invalid edge")
 				assert.throws(
-					() => base.edge(a, /** @type {never} */(1)/**/),
-					"Invalid edge"
-				)
-				assert.throws(
-					() => base.edge(
-						a,
-						/** @type {never} */(a)/**/,
-						/** @type {never} */(() => a)/**/
-					),
+					() => base.edge(a, /** @type {never} */(a)/**/, /** @type {never} */(() => a)/**/),
 					"must list its targets"
 				)
 				assert.throws(
@@ -752,27 +565,14 @@ describe(
 				assert.instanceOf(error, CancelError)
 				assert.isTrue(isCancel(error))
 				assert.equal(run.status, "cancelled")
-				assert.isTrue(
-					signals.every(signal => signal.aborted)
-				)
-				assert.deepEqual(
-					run.nodes,
-					{
-						hang: "cancelled",
-						wait_long: "cancelled"
-					}
-				)
+				assert.isTrue(signals.every(signal => signal.aborted))
+				assert.deepEqual(run.nodes, { hang: "cancelled", wait_long: "cancelled" })
 				const controller = new AbortController()
 				const signalled = flow()
 					.add(wait_long)
-					.run(
-						void 0,
-						{ signal: controller.signal }
-					)
+					.run(void 0, { signal: controller.signal })
 				controller.abort("unmounted")
-				assert.isTrue(
-					isCancel(await rejection(signalled))
-				)
+				assert.isTrue(isCancel(await rejection(signalled)))
 				/**
 				 * @param {Context} context
 				 * @returns {Promise<never>}
@@ -798,42 +598,24 @@ describe(
 				/** @type {AbortSignal | undefined} */
 				let last_signal
 				const run = flow()
-					.add(
-						flaky,
-						{ retry: { count: 5, delay: 30 } }
-					)
+					.add(flaky, { retry: { count: 5, delay: 30 } })
 					.run()
 				await pause(10)
 				assert.equal(run.status, "running")
 				assert.equal(run.nodes["flaky"], "running")
 				run.cancel("leave")
-				assert.instanceOf(
-					await rejection(run),
-					CancelError
-				)
+				assert.instanceOf(await rejection(run), CancelError)
 				assert.isTrue(last_signal?.aborted)
 				await pause(60)
 				assert.equal(attempts, 1)
-				assert.deepEqual(
-					run.nodes,
-					{ flaky: "cancelled" }
-				)
+				assert.deepEqual(run.nodes, { flaky: "cancelled" })
 				const controller = new AbortController()
 				const signalled = flow()
-					.add(
-						flaky,
-						{ retry: { count: 5, delay: 30 } }
-					)
-					.run(
-						void 0,
-						{ signal: controller.signal }
-					)
+					.add(flaky, { retry: { count: 5, delay: 30 } })
+					.run(void 0, { signal: controller.signal })
 				await pause(10)
 				controller.abort()
-				assert.instanceOf(
-					await rejection(signalled),
-					CancelError
-				)
+				assert.instanceOf(await rejection(signalled), CancelError)
 				await pause(60)
 				assert.equal(attempts, 2)
 				/**
@@ -854,18 +636,12 @@ describe(
 				const calls = []
 				const unmount = new AbortController()
 				const reloaded = flow().add(pay)
-					.run(
-						void 0,
-						{ signal: unmount.signal }
-					)
+					.run(void 0, { signal: unmount.signal })
 				assert.equal(await reloaded, "paid")
 				unmount.abort("unmounted")
 				reloaded.reload()
 				assert.equal(reloaded.status, "cancelled")
-				assert.instanceOf(
-					await rejection(reloaded),
-					CancelError
-				)
+				assert.instanceOf(await rejection(reloaded), CancelError)
 				/** @type {import("async-lube").FlowRun<unknown, string>} */
 				const gated = flow()
 					.add(gate)
@@ -880,10 +656,7 @@ describe(
 						}
 					)
 					.run()
-				assert.instanceOf(
-					await rejection(gated),
-					CancelError
-				)
+				assert.instanceOf(await rejection(gated), CancelError)
 				await pause(5)
 				assert.deepEqual(calls, [ "pay" ])
 				const code = flow.input("code")
@@ -916,31 +689,13 @@ describe(
 			"catch, optional and failure",
 			async () => {
 				const recovered = flow()
-					.add(
-						down,
-						{
-							catch: error => "fallback: " + /** @type {Error} */(error)/**/.message
-						}
-					)
+					.add(down, { catch: error => "fallback: " + /** @type {Error} */(error)/**/.message })
 					.add(ignored, { optional: true })
 					.add(combine, down, ignored)
 					.run()
-				assert.deepEqual(
-					await recovered,
-					[ "fallback: down", void 0 ]
-				)
-				assert.deepEqual(
-					recovered.nodes,
-					{
-						combine: "done",
-						down: "done",
-						ignored: "failed"
-					}
-				)
-				assert.deepEqual(
-					Object.keys(recovered.errors).sort(),
-					[ "down", "ignored" ]
-				)
+				assert.deepEqual(await recovered, [ "fallback: down", void 0 ])
+				assert.deepEqual(recovered.nodes, { combine: "done", down: "done", ignored: "failed" })
+				assert.deepEqual(Object.keys(recovered.errors).sort(), [ "down", "ignored" ])
 				/** @type {AbortSignal | undefined} */
 				let sibling_signal
 				const failing = flow()
@@ -952,13 +707,7 @@ describe(
 				assert.equal(error.node, "broken")
 				assert.isTrue(sibling_signal?.aborted)
 				assert.equal(failing.status, "failed")
-				assert.deepEqual(
-					failing.nodes,
-					{
-						broken: "failed",
-						slow: "cancelled"
-					}
-				)
+				assert.deepEqual(failing.nodes, { broken: "failed", slow: "cancelled" })
 				/** @returns {Promise<void>} */
 				async function broken() {
 					await pause(5)
@@ -1001,16 +750,8 @@ describe(
 				)
 				const cyclic = flow().add(loop_a, loop_b)
 					.add(loop_b, loop_a)
-				assert.deepEqual(
-					cyclic.check(),
-					[
-						"Circular dependency: loop_a -> loop_b -> loop_a"
-					]
-				)
-				assert.throws(
-					() => cyclic.run(),
-					"Circular dependency"
-				)
+				assert.deepEqual(cyclic.check(), [ "Circular dependency: loop_a -> loop_b -> loop_a" ])
+				assert.throws(() => cyclic.run(), "Circular dependency")
 				const dead = flow().add(dead_a, { fallback: dead_b })
 					.add(dead_b, { fallback: dead_a })
 				assert.deepEqual(
@@ -1022,10 +763,7 @@ describe(
 				)
 				const run = dead.run()
 				await run
-				assert.deepEqual(
-					run.nodes,
-					{ dead_a: "idle", dead_b: "idle" }
-				)
+				assert.deepEqual(run.nodes, { dead_a: "idle", dead_b: "idle" })
 				assert.deepEqual(
 					flow().add(first)
 						.add(second, first)
@@ -1075,9 +813,7 @@ describe(
 						.add(end)
 						.add(close, first, end, { join: "race" })
 						.check(),
-					[
-						"Flow node \"pay\" has finish, but no race can abandon it"
-					]
+					[ "Flow node \"pay\" has finish, but no race can abandon it" ]
 				)
 				assert.deepEqual(
 					flow().add(first)
@@ -1193,34 +929,15 @@ describe(
 				active = 0
 				max_active = 0
 				const run = flow({ concurrency: 1 })
-					.add(
-						failing,
-						{
-							catch: (_, { sleep }) => sleep(20).then(() => "late")
-						}
-					)
+					.add(failing, { catch: (_, { sleep }) => sleep(20).then(() => "late") })
 					.add(create_task(), { name: "b" })
 					.add(create_task(), { name: "c" })
 					.run()
 				await pause(1)
-				assert.deepEqual(
-					run.nodes,
-					{
-						b: "running",
-						c: "pending",
-						failing: "running"
-					}
-				)
+				assert.deepEqual(run.nodes, { b: "running", c: "pending", failing: "running" })
 				run.reload(failing)
 				await run
-				assert.deepEqual(
-					run.results,
-					{
-						b: void 0,
-						c: void 0,
-						failing: "late"
-					}
-				)
+				assert.deepEqual(run.results, { b: void 0, c: void 0, failing: "late" })
 				assert.equal(max_active, 1)
 				/** @returns {() => Promise<void>} */
 				function create_task() {
@@ -1292,28 +1009,10 @@ describe(
 					.add(get_quote, get_cart, get_user)
 					.run()
 				assert.equal(await run, "cart+user")
-				assert.deepEqual(
-					events,
-					[
-						"start user",
-						"start cart",
-						"end cart",
-						"end user"
-					]
-				)
-				assert.deepEqual(
-					run.results,
-					{
-						get_cart: "cart",
-						get_quote: "cart+user",
-						get_user: "user"
-					}
-				)
+				assert.deepEqual(events, [ "start user", "start cart", "end cart", "end user" ])
+				assert.deepEqual(run.results, { get_cart: "cart", get_quote: "cart+user", get_user: "user" })
 				assert.equal(run.get(get_cart), "cart")
-				assert.throws(
-					() => run.get(() => 1),
-					"is not added to the flow"
-				)
+				assert.throws(() => run.get(() => 1), "is not added to the flow")
 				events.length = 0
 				const reversed = flow()
 					.add(get_quote, get_cart, get_user)
@@ -1321,19 +1020,8 @@ describe(
 					.add(get_user)
 					.run()
 				assert.equal(await reversed, "user")
-				assert.equal(
-					reversed.get(get_quote),
-					"cart+user"
-				)
-				assert.deepEqual(
-					events,
-					[
-						"start cart",
-						"start user",
-						"end cart",
-						"end user"
-					]
-				)
+				assert.equal(reversed.get(get_quote), "cart+user")
+				assert.deepEqual(events, [ "start cart", "start user", "end cart", "end user" ])
 				/** @returns {Promise<string>} */
 				async function get_cart() {
 					events.push("start cart")
@@ -1403,38 +1091,15 @@ describe(
 				const attempts = {}
 				const uploads = flow()
 					.add(files)
-					.add(
-						flow.each(upload),
-						files,
-						{
-							concurrency: 2,
-							optional: true,
-							retry: 1
-						}
-					)
+					.add(flow.each(upload), files, { concurrency: 2, optional: true, retry: 1 })
 					.run()
-				assert.deepEqual(
-					await uploads,
-					[ "A0", "B1", void 0, "D3" ]
-				)
+				assert.deepEqual(await uploads, [ "A0", "B1", void 0, "D3" ])
 				assert.equal(max_active, 2)
-				assert.deepEqual(
-					attempts,
-					{ a: 1, b: 2, c: 2, d: 1 }
-				)
-				assert.deepEqual(
-					Object.keys(uploads.errors),
-					[ "upload.2" ]
-				)
+				assert.deepEqual(attempts, { a: 1, b: 2, c: 2, d: 1 })
+				assert.deepEqual(Object.keys(uploads.errors), [ "upload.2" ])
 				const parsed = await flow()
 					.add(lines)
-					.add(
-						flow.each(parse),
-						lines,
-						{
-							catch: (_, line) => "bad " + line
-						}
-					)
+					.add(flow.each(parse), lines, { catch: (_, line) => "bad " + line })
 					.run()
 				assert.deepEqual(parsed, [ 1, "bad x", 3 ])
 				/** @type {AbortSignal[]} */
@@ -1446,50 +1111,27 @@ describe(
 						.run()
 				)
 				assert.instanceOf(error, FlowError)
-				assert.equal(
-					/** @type {Error} */(error.cause)/**/.message,
-					"first"
-				)
-				assert.isTrue(
-					signals.slice(1).every(signal => signal.aborted)
-				)
+				assert.equal(/** @type {Error} */(error.cause)/**/.message, "first")
+				assert.isTrue(signals.slice(1).every(signal => signal.aborted))
 				const approve = flow.input("approve")
 				const review = /** @type {import("async-lube").Flow<string>} */(flow())/**/
 					.add(title)
 					.add(approve, title)
 				const reviews = flow()
 					.add(docs)
-					.add(
-						flow.each(review),
-						docs,
-						{ name: "review" }
-					)
+					.add(flow.each(review), docs, { name: "review" })
 					.run()
 				await pause(0)
 				assert.equal(reviews.status, "waiting")
-				assert.equal(
-					reviews.nodes["review.1.title"],
-					"done"
-				)
-				assert.equal(
-					reviews.nodes["review.1.approve"],
-					"waiting"
-				)
-				assert.throws(
-					() => reviews.send("review.2.approve", true),
-					"Flow node \"review\" has no item 2"
-				)
+				assert.equal(reviews.nodes["review.1.title"], "done")
+				assert.equal(reviews.nodes["review.1.approve"], "waiting")
+				assert.throws(() => reviews.send("review.2.approve", true), "Flow node \"review\" has no item 2")
 				reviews.send("review.1.approve", false)
 				reviews.send("review.0.approve", true)
 				assert.deepEqual(await reviews, [ true, false ])
+				assert.deepEqual(await flow.each(parse)([ "1", "2" ]), [ 1, 2 ])
 				assert.deepEqual(
-					await flow.each(parse)([ "1", "2" ]),
-					[ 1, 2 ]
-				)
-				assert.deepEqual(
-					await flow.each(
-						/** @type {import("async-lube").Flow<string>} */(flow())/**/.add(title)
-					)([ "a", "b" ]),
+					await flow.each(/** @type {import("async-lube").Flow<string>} */(flow())/**/.add(title))([ "a", "b" ]),
 					[ "A", "B" ]
 				)
 				const sentinel = await rejection(
@@ -1518,10 +1160,7 @@ describe(
 						.run()
 				)
 				assert.instanceOf(rethrown, FlowError)
-				assert.equal(
-					/** @type {Error} */(rethrown.cause)/**/.message,
-					"catch failed"
-				)
+				assert.equal(/** @type {Error} */(rethrown.cause)/**/.message, "catch failed")
 				/** @returns {string[]} */
 				function docs() {
 					return [ "a", "b" ]
@@ -1603,20 +1242,13 @@ describe(
 				assert.notProperty(lube, "each")
 				assert.notProperty(lube, "input")
 				assert.equal(flow.input("otp").name, "otp")
-				assert.deepEqual(
-					await flow.each(
-						(/** @type {number} */ value) => value * 2
-					)([ 1, 2 ]),
-					[ 2, 4 ]
-				)
+				assert.deepEqual(await flow.each((/** @type {number} */ value) => value * 2)([ 1, 2 ]), [ 2, 4 ])
 			}
 		)
 		it(
 			"each over async sources",
 			async () => {
-				const double = flow.each(
-					(/** @type {number} */ x) => x * 2
-				)
+				const double = flow.each((/** @type {number} */ x) => x * 2)
 				assert.deepEqual(
 					await flow().add(double)
 						.run(rows()),
@@ -1673,9 +1305,7 @@ describe(
 		it(
 			"each over state",
 			async () => {
-				const double = flow.each(
-					(/** @type {number} */ x) => x * 2
-				)
+				const double = flow.each((/** @type {number} */ x) => x * 2)
 				assert.deepEqual(
 					await flow().add(double)
 						.run([ 1, 2, 3 ]),
@@ -1700,26 +1330,14 @@ describe(
 				let broken = true
 				const send_all = flow.each(send_mail)
 				const mails = flow().add(emails)
-					.add(
-						send_all,
-						emails,
-						{ optional: true }
-					)
+					.add(send_all, emails, { optional: true })
 				const run = mails.run()
 				assert.deepEqual(await run, [ "a", void 0, "c" ])
-				const resumed = mails.run(
-					void 0,
-					{
-						snapshot: JSON.parse(JSON.stringify(run.snapshot()))
-					}
-				)
+				const resumed = mails.run(void 0, { snapshot: JSON.parse(JSON.stringify(run.snapshot())) })
 				const result = await resumed
 				assert.deepEqual(result, [ "a", void 0, "c" ])
 				assert.strictEqual(result[1], void 0)
-				assert.deepEqual(
-					resumed.get(send_all),
-					[ "a", void 0, "c" ]
-				)
+				assert.deepEqual(resumed.get(send_all), [ "a", void 0, "c" ])
 				broken = false
 				resumed.retry()
 				assert.deepEqual(await resumed, [ "a", "b", "c" ])
@@ -1753,9 +1371,7 @@ describe(
 					}
 				)
 				const increment = flow.each(
-					(
-						/** @type {number | undefined} */ x
-					) => {
+					(/** @type {number | undefined} */ x) => {
 						if (x === void 0) {
 							throw Error("missing")
 						}
@@ -1764,25 +1380,11 @@ describe(
 				)
 				const run = flow()
 					.add(numbers)
-					.add(
-						double,
-						numbers,
-						{ name: "double", optional: true }
-					)
-					.add(
-						increment,
-						double,
-						{
-							name: "increment",
-							optional: true
-						}
-					)
+					.add(double, numbers, { name: "double", optional: true })
+					.add(increment, double, { name: "increment", optional: true })
 					.run()
 				assert.deepEqual(await run, [ 3, void 0, 7 ])
-				assert.deepEqual(
-					Object.keys(run.errors).sort(),
-					[ "double.1", "increment.1" ]
-				)
+				assert.deepEqual(Object.keys(run.errors).sort(), [ "double.1", "increment.1" ])
 				run.retry()
 				assert.deepEqual(await run, [ 3, 5, 7 ])
 				assert.deepEqual(run.errors, {})
@@ -1796,30 +1398,14 @@ describe(
 				)
 				const caught = flow()
 					.add(one)
-					.add(
-						plain,
-						{ catch: () => "fallback" }
-					)
-					.add(
-						items,
-						one,
-						{
-							catch: () => "fallback",
-							name: "items"
-						}
-					)
+					.add(plain, { catch: () => "fallback" })
+					.add(items, one, { catch: () => "fallback", name: "items" })
 					.run()
 				assert.deepEqual(await caught, [ "fallback" ])
-				assert.deepEqual(
-					Object.keys(caught.errors).sort(),
-					[ "items.0", "plain" ]
-				)
+				assert.deepEqual(Object.keys(caught.errors).sort(), [ "items.0", "plain" ])
 				caught.retry()
 				await caught
-				assert.deepEqual(
-					[ node_calls, item_calls ],
-					[ 1, 1 ]
-				)
+				assert.deepEqual([ node_calls, item_calls ], [ 1, 1 ])
 				const upload = flow.each(
 					(/** @type {string} */ file) => {
 						if (file == "b") {
@@ -1834,28 +1420,12 @@ describe(
 				const error = await rejection(failed)
 				assert.instanceOf(error, FlowError)
 				assert.equal(error.node, "upload")
-				assert.deepEqual(
-					Object.keys(failed.errors).sort(),
-					[ "upload", "upload.1" ]
-				)
-				assert.deepEqual(
-					internals(failed).nodes["upload"]?.items,
-					[
-						{ value: "a" },
-						null,
-						{ value: "c" }
-					]
-				)
-				const ten_times = flow.each(
-					(/** @type {number} */ x) => x * 10
-				)
+				assert.deepEqual(Object.keys(failed.errors).sort(), [ "upload", "upload.1" ])
+				assert.deepEqual(internals(failed).nodes["upload"]?.items, [ { value: "a" }, null, { value: "c" } ])
+				const ten_times = flow.each((/** @type {number} */ x) => x * 10)
 				const once = flow()
 					.add(values)
-					.add(
-						ten_times,
-						values,
-						{ name: "ten_times" }
-					)
+					.add(ten_times, values, { name: "ten_times" })
 					.run()
 				assert.deepEqual(await once, [ 10, 20 ])
 				once.reload(ten_times)
@@ -1896,18 +1466,13 @@ describe(
 				branched.send(choice, Object.create(null))
 				const error = await rejection(branched)
 				assert.instanceOf(error, FlowError)
-				assert.equal(
-					/** @type {FlowError} */(error)/**/.node,
-					"choice"
-				)
+				assert.equal(/** @type {FlowError} */(error)/**/.node, "choice")
 				assert.equal(branched.status, "failed")
 				/** @type {unknown} */
 				let reason
 				const cancelled = flow()
 					.add(
-						(
-							/** @type {Context} */ { signal, sleep }
-						) => {
+						(/** @type {Context} */ { signal, sleep }) => {
 							signal.addEventListener(
 								"abort",
 								() => {
@@ -1920,10 +1485,7 @@ describe(
 					.run()
 				await pause(0)
 				cancelled.cancel("closed")
-				assert.strictEqual(
-					await rejection(cancelled),
-					reason
-				)
+				assert.strictEqual(await rejection(cancelled), reason)
 				/** @returns {string} */
 				function no() {
 					return "no"
@@ -1945,27 +1507,19 @@ describe(
 					.add(ask)
 					.edge(
 						judge,
-						{
-							"answer": answer,
-							"ask the user": ask
-						},
+						{ "answer": answer, "ask the user": ask },
 						result => /** @type {"answer" | "ask the user"} */(result.verdict)/**/
 					)
 				await agent.run({ verdict: "ask the user" })
 				await agent.run({ verdict: "answer" })
 				assert.deepEqual(log, [ "ask", "answer" ])
-				const typo = await rejection(
-					agent.run({ verdict: "answr" })
-				)
+				const typo = await rejection(agent.run({ verdict: "answr" }))
 				assert.instanceOf(typo, FlowError)
 				const object_map = await rejection(
 					/** @type {import("async-lube").Flow<{ verdict: string }>} */(flow())/**/
 						.add(judge)
 						.add(answer)
-						.edge(
-							judge,
-							/** @type {never} */({ answer })/**/
-						)
+						.edge(judge, /** @type {never} */({ answer })/**/)
 						.run({ verdict: "answer" })
 				)
 				assert.instanceOf(object_map, FlowError)
@@ -2044,10 +1598,7 @@ describe(
 						)
 						.run({ n: 0 })
 					assert.equal(await run, "c")
-					assert.deepEqual(
-						run.nodes,
-						{ a: "done", b: "done", c: "done" }
-					)
+					assert.deepEqual(run.nodes, { a: "done", b: "done", c: "done" })
 					assert.deepEqual(log, [ "c" ])
 				}
 			}
@@ -2060,32 +1611,19 @@ describe(
 				const mapped = flow().add(pay)
 					.add(declined)
 					.add(next, pay)
-					.edge(
-						pay,
-						/** @type {never} */({ declined })/**/
-					)
+					.edge(pay, /** @type {never} */({ declined })/**/)
 					.run()
 				await mapped
-				assert.sameMembers(
-					log,
-					[ "declined", "next declined" ]
-				)
+				assert.sameMembers(log, [ "declined", "next declined" ])
 				log.length = 0
 				const selected = flow().add(pay)
 					.add(declined)
 					.add(next, pay)
-					.edge(
-						pay,
-						[ declined, next ],
-						paid => paid == "declined" ? declined : next
-					)
+					.edge(pay, [ declined, next ], paid => paid == "declined" ? declined : next)
 					.run()
 				await selected
 				assert.deepEqual(log, [ "declined" ])
-				assert.equal(
-					selected.nodes["next"],
-					"skipped"
-				)
+				assert.equal(selected.nodes["next"], "skipped")
 				/** @returns {void} */
 				function declined() {
 					log.push("declined")
@@ -2116,11 +1654,7 @@ describe(
 			async () => {
 				assert.equal(
 					await /** @type {import("async-lube").Flow<{ n: number }>} */(flow())/**/.add(tick)
-						.edge(
-							tick,
-							[ tick ],
-							count => count < 20000 ? tick : null
-						)
+						.edge(tick, [ tick ], count => count < 20000 ? tick : null)
 						.run({ n: 0 }),
 					20000
 				)
@@ -2132,9 +1666,7 @@ describe(
 					.run()
 				for (let i = 0; i < 12000; i++) {
 					consumer.send(message, i)
-					await new Promise(
-						resolve => setImmediate(resolve)
-					)
+					await new Promise(resolve => setImmediate(resolve))
 				}
 				assert.equal(handled, 12000)
 				assert.equal(consumer.status, "waiting")
@@ -2160,24 +1692,14 @@ describe(
 					.add(pay, { catch: () => "declined" })
 					.add(retry_prompt)
 					.add(again, retry_prompt)
-					.edge(
-						pay,
-						[ retry_prompt ],
-						result => result == "declined" ? retry_prompt : null
-					)
+					.edge(pay, [ retry_prompt ], result => result == "declined" ? retry_prompt : null)
 				const run = payment.run()
 				await pause(0)
 				assert.equal(run.status, "waiting")
-				assert.equal(
-					run.nodes["retry_prompt"],
-					"waiting"
-				)
+				assert.equal(run.nodes["retry_prompt"], "waiting")
 				run.send(retry_prompt, true)
 				await pause(0)
-				assert.equal(
-					run.nodes["retry_prompt"],
-					"waiting"
-				)
+				assert.equal(run.nodes["retry_prompt"], "waiting")
 				run.send(retry_prompt, true)
 				await run
 				assert.equal(run.get(pay), "paid")
@@ -2187,10 +1709,7 @@ describe(
 				given_up.send(retry_prompt, false)
 				assert.equal(await given_up, "given up")
 				const skipped = flow()
-					.add(
-						banner,
-						{ catch: (_, { skip }) => skip() }
-					)
+					.add(banner, { catch: (_, { skip }) => skip() })
 					.add(page, banner, { join: "any" })
 					.run()
 				assert.isUndefined(await skipped)
@@ -2226,53 +1745,25 @@ describe(
 				/** @type {string[]} */
 				const order = []
 				const failed = flow()
-					.add(
-						pay,
-						{ fallback: pay_later, retry: 2 }
-					)
+					.add(pay, { fallback: pay_later, retry: 2 })
 					.add(pay_later)
-					.add(
-						receipt,
-						pay,
-						pay_later,
-						{ join: "any" }
-					)
+					.add(receipt, pay, pay_later, { join: "any" })
 					.run()
 				assert.equal(await failed, "receipt later")
-				assert.deepEqual(
-					order,
-					[ "pay", "pay", "pay", "later" ]
-				)
-				assert.deepEqual(
-					failed.nodes,
-					{
-						pay: "skipped",
-						pay_later: "done",
-						receipt: "done"
-					}
-				)
-				assert.equal(
-					/** @type {Error} */(failed.errors["pay"])/**/.message,
-					"down"
-				)
+				assert.deepEqual(order, [ "pay", "pay", "pay", "later" ])
+				assert.deepEqual(failed.nodes, { pay: "skipped", pay_later: "done", receipt: "done" })
+				assert.equal(/** @type {Error} */(failed.errors["pay"])/**/.message, "down")
 				const succeeded = flow()
 					.add(card, { fallback: cash })
 					.add(cash)
 					.add(paid, card, cash, { join: "any" })
 					.run()
 				assert.equal(await succeeded, "card")
-				assert.equal(
-					succeeded.nodes["cash"],
-					"skipped"
-				)
+				assert.equal(succeeded.nodes["cash"], "skipped")
 				assert.equal(
 					await flow()
 						.add(reserve)
-						.add(
-							charge,
-							reserve,
-							{ fallback: release }
-						)
+						.add(charge, reserve, { fallback: release })
 						.add(release, reserve)
 						.run(),
 					"released R1"
@@ -2292,10 +1783,7 @@ describe(
 					.edge(off, next)
 					.run()
 				await chained
-				assert.deepEqual(
-					chained.nodes,
-					{ next: "skipped", off: "skipped" }
-				)
+				assert.deepEqual(chained.nodes, { next: "skipped", off: "skipped" })
 				/** @returns {string} */
 				function card() {
 					return "card"
@@ -2421,10 +1909,7 @@ describe(
 					.run()
 				const delay_error = await rejection(delayed)
 				assert.instanceOf(delay_error, FlowError)
-				assert.equal(
-					/** @type {Error} */(delay_error.cause)/**/.message,
-					"delay failed"
-				)
+				assert.equal(/** @type {Error} */(delay_error.cause)/**/.message, "delay failed")
 				/**
 				 * @param {undefined} value
 				 * @returns {string}
@@ -2469,29 +1954,13 @@ describe(
 				assert.equal(run.nodes["verify"], "idle")
 				run.send(code, "1234")
 				assert.equal(await run, "verified")
-				assert.deepEqual(
-					run.results,
-					{
-						code: "1234",
-						send_code: void 0,
-						verify: "verified"
-					}
-				)
+				assert.deepEqual(run.results, { code: "1234", send_code: void 0, verify: "verified" })
 				assert.deepEqual(sent, [ "code" ])
 				const early = signup.run()
 				early.send(code, "1234")
 				assert.equal(await early, "verified")
-				assert.throws(
-					() => early.send(
-						/** @type {never} */(verify)/**/,
-						1
-					),
-					"is not an input"
-				)
-				assert.throws(
-					() => early.send(flow.input("other"), 1),
-					"is not added to the flow"
-				)
+				assert.throws(() => early.send(/** @type {never} */(verify)/**/, 1), "is not an input")
+				assert.throws(() => early.send(flow.input("other"), 1), "is not added to the flow")
 				let checks = 0
 				/** @type {unknown[]} */
 				const shown = []
@@ -2570,9 +2039,7 @@ describe(
 				const before_crash = flow().add(pay)
 					.run()
 				before_crash.catch(() => {})
-				const persisted = JSON.parse(
-					JSON.stringify(before_crash.snapshot())
-				)
+				const persisted = JSON.parse(JSON.stringify(before_crash.snapshot()))
 				await pause(20)
 				before_crash.cancel()
 				const after_crash = flow().add(pay)
@@ -2641,18 +2108,10 @@ describe(
 				await pause(20)
 				waiting.cancel()
 				assert.isTrue(catch_signal?.aborted)
-				assert.isTrue(
-					isCancel(await rejection(waiting))
-				)
+				assert.isTrue(isCancel(await rejection(waiting)))
 				const code = flow.input("code")
 				const late = flow()
-					.add(
-						code,
-						{
-							catch: () => pause(20).then(() => "fallback"),
-							timeout: 5
-						}
-					)
+					.add(code, { catch: () => pause(20).then(() => "fallback"), timeout: 5 })
 					.run()
 				await pause(10)
 				late.send(code, "late")
@@ -2701,10 +2160,7 @@ describe(
 				const confirm = flow.input("confirm")
 				assert.isFalse(
 					await flow()
-						.add(
-							confirm,
-							{ catch: () => false, timeout: 10 }
-						)
+						.add(confirm, { catch: () => false, timeout: 10 })
 						.run()
 				)
 				const error = await rejection(
@@ -2723,24 +2179,11 @@ describe(
 				const cabbage = flow.input("cabbage")
 				const patty = flow.input("patty")
 				const run = flow()
-					.add(
-						burger,
-						flow.queue(bread),
-						flow.restart(patty),
-						flow.keep(cabbage)
-					)
+					.add(burger, flow.queue(bread), flow.restart(patty), flow.keep(cabbage))
 					.run()
 				run.catch(() => {})
 				await pause(1)
-				assert.deepEqual(
-					Object.keys(run.nodes),
-					[
-						"bread",
-						"patty",
-						"cabbage",
-						"burger"
-					]
-				)
+				assert.deepEqual(Object.keys(run.nodes), [ "bread", "patty", "cabbage", "burger" ])
 				run.send(patty, "p")
 				run.send(cabbage, "c")
 				run.send(bread, "b")
@@ -2748,21 +2191,10 @@ describe(
 				const code = flow.input("code")
 				const late = flow().add(quote)
 					.add(pay, quote, code)
-					.add(
-						code,
-						quote,
-						{ name: "otp", timeout: 1000 }
-					)
+					.add(code, quote, { name: "otp", timeout: 1000 })
 					.run()
 				await pause(1)
-				assert.deepEqual(
-					late.nodes,
-					{
-						otp: "waiting",
-						pay: "idle",
-						quote: "done"
-					}
-				)
+				assert.deepEqual(late.nodes, { otp: "waiting", pay: "idle", quote: "done" })
 				late.send(code, "1234")
 				assert.equal(await late, "1+1234")
 				assert.throws(
@@ -2773,14 +2205,8 @@ describe(
 				const shared = flow().add(quote)
 					.add(pay, quote, code)
 				const renamed = shared.add(code, { name: "pin" })
-				assert.deepEqual(
-					Object.keys(renamed.run().nodes),
-					[ "quote", "pin", "pay" ]
-				)
-				assert.deepEqual(
-					Object.keys(shared.run().nodes),
-					[ "quote", "code", "pay" ]
-				)
+				assert.deepEqual(Object.keys(renamed.run().nodes), [ "quote", "pin", "pay" ])
+				assert.deepEqual(Object.keys(shared.run().nodes), [ "quote", "code", "pay" ])
 				/**
 				 * @param {unknown} b
 				 * @param {unknown} p
@@ -2815,13 +2241,7 @@ describe(
 				const run = flow().add(bread)
 					.add(patty)
 					.add(cabbage)
-					.add(
-						burger,
-						bread,
-						patty,
-						cabbage,
-						{ overlap: "queue" }
-					)
+					.add(burger, bread, patty, cabbage, { overlap: "queue" })
 					.run()
 				run.catch(() => {})
 				await pause(1)
@@ -2836,10 +2256,7 @@ describe(
 				await pause(5)
 				run.send(bread, "b2")
 				await pause(5)
-				assert.deepEqual(
-					made,
-					[ "b1+p1+c1", "b1+p2+c1", "b2+p2+c1" ]
-				)
+				assert.deepEqual(made, [ "b1+p1+c1", "b1+p2+c1", "b2+p2+c1" ])
 				run.cancel()
 				/**
 				 * @param {unknown} a
@@ -2865,12 +2282,7 @@ describe(
 						.add(mid)
 						.add(target)
 						.add(other)
-						.add(
-							merge,
-							target,
-							other,
-							{ join: "any" }
-						)
+						.add(merge, target, other, { join: "any" })
 						.edge(slow, mid)
 						.edge(mid, target)
 						.edge(fast, [ target ], () => null)
@@ -2889,54 +2301,26 @@ describe(
 				await reloading
 				reloading.reload(b)
 				await reloading
-				assert.deepEqual(
-					[ starts, aborted ],
-					[ 1, false ]
-				)
+				assert.deepEqual([ starts, aborted ], [ 1, false ])
 				const pages = /** @type {import("async-lube").Flow<{ i: number, pages: number }>} */(flow())/**/
 					.add(init)
 					.add(fetch_page)
 					.add(save, fetch_page)
 					.add(more, save)
 					.add(report, init, save, { join: "any" })
-					.edge(
-						init,
-						[ fetch_page ],
-						ok => ok ? fetch_page : null
-					)
-					.edge(
-						more,
-						[ fetch_page ],
-						ok => ok ? fetch_page : null
-					)
-				assert.deepEqual(
-					await pages.run({ i: 0, pages: 2 }),
-					[ true, 1 ]
-				)
+					.edge(init, [ fetch_page ], ok => ok ? fetch_page : null)
+					.edge(more, [ fetch_page ], ok => ok ? fetch_page : null)
+				assert.deepEqual(await pages.run({ i: 0, pages: 2 }), [ true, 1 ])
 				const empty = pages.run({ i: 0, pages: 0 })
 				assert.deepEqual(await empty, [ false, void 0 ])
-				assert.equal(
-					empty.nodes["fetch_page"],
-					"skipped"
-				)
+				assert.equal(empty.nodes["fetch_page"], "skipped")
 				const prices = flow()
 					.add(get_cached)
-					.add(
-						get_prices,
-						{ fallback: get_cached }
-					)
-					.add(
-						render,
-						get_prices,
-						get_cached,
-						{ join: "any" }
-					)
+					.add(get_prices, { fallback: get_cached })
+					.add(render, get_prices, get_cached, { join: "any" })
 					.run()
 				assert.deepEqual(await prices, [ "P", void 0 ])
-				assert.equal(
-					prices.nodes["get_cached"],
-					"skipped"
-				)
+				assert.equal(prices.nodes["get_cached"], "skipped")
 				/** @returns {string} */
 				function a() {
 					return "a"
@@ -3043,18 +2427,9 @@ describe(
 		it(
 			"loop dependents",
 			async () => {
-				assert.deepEqual(
-					await count_to_five("restart", 0),
-					[ 1, 2, 3, 4, 5 ]
-				)
-				assert.deepEqual(
-					await count_to_five("restart", 200),
-					[ 5 ]
-				)
-				assert.deepEqual(
-					await count_to_five("queue", 30),
-					[ 1, 2, 3, 4, 5 ]
-				)
+				assert.deepEqual(await count_to_five("restart", 0), [ 1, 2, 3, 4, 5 ])
+				assert.deepEqual(await count_to_five("restart", 200), [ 5 ])
+				assert.deepEqual(await count_to_five("queue", 30), [ 1, 2, 3, 4, 5 ])
 				/**
 				 * @param {"queue" | "restart"} overlap
 				 * @param {number} ms
@@ -3067,11 +2442,7 @@ describe(
 					await flow()
 						.add(tick)
 						.add(after, tick, { overlap })
-						.edge(
-							tick,
-							[ tick ],
-							n => n < 5 ? tick : null
-						)
+						.edge(tick, [ tick ], n => n < 5 ? tick : null)
 						.run()
 					return seen
 					/**
@@ -3105,10 +2476,7 @@ describe(
 				assert.equal(
 					await flow().add(poll)
 						.add(save, poll)
-						.edge(
-							poll,
-							{ paid: save, pending: poll }
-						)
+						.edge(poll, { paid: save, pending: poll })
 						.run(),
 					"paid"
 				)
@@ -3117,16 +2485,9 @@ describe(
 				saved.length = 0
 				await flow().add(poll)
 					.add(save, poll)
-					.edge(
-						poll,
-						[ poll ],
-						status => status == "pending" ? poll : null
-					)
+					.edge(poll, [ poll ], status => status == "pending" ? poll : null)
 					.run()
-				assert.deepEqual(
-					saved,
-					[ "pending", "pending", "paid" ]
-				)
+				assert.deepEqual(saved, [ "pending", "pending", "paid" ])
 				/**
 				 * @param {Context} context
 				 * @returns {Promise<"paid" | "pending">}
@@ -3192,25 +2553,15 @@ describe(
 				const research_all = flow.each(research)
 				const agent = /** @type {import("async-lube").Flow<{ rounds: number }>} */(flow())/**/
 					.add(plan)
-					.add(
-						research_all,
-						plan,
-						{ name: "research" }
-					)
+					.add(research_all, plan, { name: "research" })
 					.add(judge, research_all)
 					.add(report, research_all)
-					.edge(
-						judge,
-						{ done: report, more: plan }
-					)
+					.edge(judge, { done: report, more: plan })
 				const first = agent.run({ rounds: 0 })
 				const first_error = await rejection(first)
 				assert.instanceOf(first_error, FlowError)
 				assert.equal(first_error.node, "research")
-				assert.equal(
-					first.nodes["research.1.summarize"],
-					"failed"
-				)
+				assert.equal(first.nodes["research.1.summarize"], "failed")
 				assert.deepEqual(
 					calls,
 					{
@@ -3224,19 +2575,11 @@ describe(
 						"summarize q1": 1
 					}
 				)
-				const saved = JSON.parse(
-					JSON.stringify(first.snapshot())
-				)
+				const saved = JSON.parse(JSON.stringify(first.snapshot()))
 				crash = false
 				const before_resume = { ...calls }
-				assert.equal(
-					await agent.run(first.state, { snapshot: saved }),
-					"q0:2 q1:2"
-				)
-				assert.deepEqual(
-					changes(before_resume),
-					{ "summarize q1": 1 }
-				)
+				assert.equal(await agent.run(first.state, { snapshot: saved }), "q0:2 q1:2")
+				assert.deepEqual(changes(before_resume), { "summarize q1": 1 })
 				crash = true
 				const second = agent.run({ rounds: 1 })
 				await rejection(second)
@@ -3244,10 +2587,7 @@ describe(
 				const before_retry = { ...calls }
 				second.retry()
 				assert.equal(await second, "q0:2 q1:2")
-				assert.deepEqual(
-					changes(before_retry),
-					{ "summarize q1": 1 }
-				)
+				assert.deepEqual(changes(before_retry), { "summarize q1": 1 })
 				let failures = 1
 				const before_group = { ...calls }
 				assert.equal(
@@ -3261,10 +2601,7 @@ describe(
 						.run(),
 					"ab"
 				)
-				assert.deepEqual(
-					changes(before_group),
-					{ a: 1, b: 2 }
-				)
+				assert.deepEqual(changes(before_group), { a: 1, b: 2 })
 				const approve = flow.input("approve")
 				const review = /** @type {import("async-lube").Flow<string>} */(flow())/**/
 					.add(draft)
@@ -3280,10 +2617,7 @@ describe(
 					)
 					.run()
 				await pause(0)
-				assert.equal(
-					top.nodes["docs.1.review.approve"],
-					"waiting"
-				)
+				assert.equal(top.nodes["docs.1.review.approve"], "waiting")
 				top.reload("docs.1.review.draft")
 				await pause(0)
 				assert.equal(calls["draft y"], 2)
@@ -3294,29 +2628,13 @@ describe(
 				const signals = []
 				const controller = new AbortController()
 				const deep = flow()
-					.add(
-						flow().add(
-							flow().add(hang),
-							{ name: "inner" }
-						),
-						{ name: "middle" }
-					)
-					.run(
-						void 0,
-						{ signal: controller.signal }
-					)
+					.add(flow().add(flow().add(hang), { name: "inner" }), { name: "middle" })
+					.run(void 0, { signal: controller.signal })
 				await pause(0)
-				assert.equal(
-					deep.nodes["middle.inner.hang"],
-					"running"
-				)
+				assert.equal(deep.nodes["middle.inner.hang"], "running")
 				controller.abort("shutdown")
-				assert.isTrue(
-					isCancel(await rejection(deep))
-				)
-				assert.isTrue(
-					signals.length == 1 && signals.every(signal => signal.aborted)
-				)
+				assert.isTrue(isCancel(await rejection(deep)))
+				assert.isTrue(signals.length == 1 && signals.every(signal => signal.aborted))
 				/**
 				 * @param {Record<string, number>} before
 				 * @returns {Record<string, number>}
@@ -3324,12 +2642,8 @@ describe(
 				function changes(before) {
 					return Object.fromEntries(
 						Object.entries(calls)
-							.filter(
-								([ key, value ]) => value != before[key]
-							)
-							.map(
-								([ key, value ]) => [ key, value - (before[key] ?? 0) ]
-							)
+							.filter(([ key, value ]) => value != before[key])
+							.map(([ key, value ]) => [ key, value - (before[key] ?? 0) ])
 					)
 				}
 				/**
@@ -3432,24 +2746,12 @@ describe(
 			async () => {
 				const confirm = flow.input("confirm")
 				const run = flow()
-					.add(
-						confirm,
-						{ optional: true, timeout: 5 }
-					)
+					.add(confirm, { optional: true, timeout: 5 })
 					.add(proceed, confirm)
 					.run()
 				assert.deepEqual(await run, [ void 0 ])
-				assert.deepEqual(
-					run.nodes,
-					{
-						confirm: "failed",
-						proceed: "done"
-					}
-				)
-				assert.instanceOf(
-					run.errors["confirm"],
-					TimeoutError
-				)
+				assert.deepEqual(run.nodes, { confirm: "failed", proceed: "done" })
+				assert.instanceOf(run.errors["confirm"], TimeoutError)
 				/**
 				 * @param {unknown} confirmed
 				 * @returns {unknown[]}
@@ -3462,39 +2764,17 @@ describe(
 		it(
 			"overlap",
 			async () => {
-				assert.deepEqual(
-					await update_while_running(void 0, void 0),
-					[ "ab3", 2, [ "3" ], [ "ab3" ] ]
-				)
-				assert.deepEqual(
-					await update_while_running("restart", void 0),
-					[ "ab3", 2, [ "3" ], [ "ab3" ] ]
-				)
-				assert.deepEqual(
-					await update_while_running("ignore", void 0),
-					[ "ab1", 2, [ "1" ], [ "ab1" ] ]
-				)
-				assert.deepEqual(
-					await update_while_running("rerun", void 0),
-					[ "ab3", 2, [ "1", "3" ], [ "ab3" ] ]
-				)
+				assert.deepEqual(await update_while_running(void 0, void 0), [ "ab3", 2, [ "3" ], [ "ab3" ] ])
+				assert.deepEqual(await update_while_running("restart", void 0), [ "ab3", 2, [ "3" ], [ "ab3" ] ])
+				assert.deepEqual(await update_while_running("ignore", void 0), [ "ab1", 2, [ "1" ], [ "ab1" ] ])
+				assert.deepEqual(await update_while_running("rerun", void 0), [ "ab3", 2, [ "1", "3" ], [ "ab3" ] ])
 				assert.deepEqual(
 					await update_while_running("queue", void 0),
-					[
-						"ab3",
-						2,
-						[ "1", "2", "3" ],
-						[ "ab3" ]
-					]
+					[ "ab3", 2, [ "1", "2", "3" ], [ "ab3" ] ]
 				)
 				assert.deepEqual(
 					await update_while_running("queue", "queue"),
-					[
-						"ab3",
-						2,
-						[ "1", "2", "3" ],
-						[ "ab1", "ab2", "ab3" ]
-					]
+					[ "ab3", 2, [ "1", "2", "3" ], [ "ab1", "ab2", "ab3" ] ]
 				)
 				const left = /** @type {import("async-lube").Flow<number>} */(flow())/**/.add(double)
 					.add(add_one, double)
@@ -3508,16 +2788,8 @@ describe(
 				const collected = []
 				const regions = flow()
 					.add(value)
-					.add(
-						region,
-						value,
-						{ name: "region", overlap: "queue" }
-					)
-					.add(
-						collect,
-						region,
-						{ overlap: "queue" }
-					)
+					.add(region, value, { name: "region", overlap: "queue" })
+					.add(collect, region, { overlap: "queue" })
 					.run()
 				regions.send(value, 1)
 				regions.send(value, 2)
@@ -3533,11 +2805,7 @@ describe(
 				const cancelled = flow.input("cancelled")
 				starts = 0
 				const cancelling = flow().add(cancelled)
-					.add(
-						cancelled_task,
-						cancelled,
-						{ overlap: "queue" }
-					)
+					.add(cancelled_task, cancelled, { overlap: "queue" })
 					.run()
 				cancelling.send(cancelled, 1)
 				await pause(2)
@@ -3556,28 +2824,17 @@ describe(
 				await pause(2)
 				writing.send(entry, 2)
 				writing.send(entry, 3)
-				const saved = JSON.parse(
-					JSON.stringify(writing.snapshot())
-				)
+				const saved = JSON.parse(JSON.stringify(writing.snapshot()))
 				writing.cancel()
 				await rejection(writing)
-				assert.equal(
-					await writer.run(void 0, { snapshot: saved }),
-					3
-				)
+				assert.equal(await writer.run(void 0, { snapshot: saved }), 3)
 				assert.deepEqual(written, [ 1, 2, 3 ])
 				assert.throws(
-					() => flow().add(
-						slow_task,
-						/** @type {never} */({ overlap: "switch" })/**/
-					),
+					() => flow().add(slow_task, /** @type {never} */({ overlap: "switch" })/**/),
 					"must be \"restart\", \"ignore\", \"rerun\" or \"queue\""
 				)
 				assert.throws(
-					() => flow().add(
-						flow.input("x"),
-						/** @type {never} */({ overlap: "queue" })/**/
-					),
+					() => flow().add(flow.input("x"), /** @type {never} */({ overlap: "queue" })/**/),
 					"Unknown option \"overlap\""
 				)
 				/**
@@ -3650,18 +2907,8 @@ describe(
 						.add(a)
 						.add(b)
 						.add(c)
-						.add(
-							d,
-							a,
-							b,
-							c,
-							d_overlap ? { overlap: d_overlap } : {}
-						)
-						.add(
-							e,
-							d,
-							e_overlap ? { overlap: e_overlap } : {}
-						)
+						.add(d, a, b, c, d_overlap ? { overlap: d_overlap } : {})
+						.add(e, d, e_overlap ? { overlap: e_overlap } : {})
 						.run()
 					run.send(c, 1)
 					await pause(5)
@@ -3723,18 +2970,9 @@ describe(
 		it(
 			"overlap after goto and fallback",
 			async () => {
-				assert.deepEqual(
-					await handle_all("queue", false),
-					[ 1, 2, 3 ]
-				)
-				assert.deepEqual(
-					await handle_all("queue", true),
-					[ 1, 2, 3 ]
-				)
-				assert.deepEqual(
-					await handle_all("rerun", false),
-					[ 1, 3 ]
-				)
+				assert.deepEqual(await handle_all("queue", false), [ 1, 2, 3 ])
+				assert.deepEqual(await handle_all("queue", true), [ 1, 2, 3 ])
+				assert.deepEqual(await handle_all("rerun", false), [ 1, 3 ])
 				/**
 				 * @param {"queue" | "rerun"} overlap
 				 * @param {boolean} throws
@@ -3747,11 +2985,7 @@ describe(
 					const run = flow()
 						.add(message)
 						.add(other)
-						.add(
-							handle,
-							message,
-							throws ? { fallback: other, overlap } : { overlap }
-						)
+						.add(handle, message, throws ? { fallback: other, overlap } : { overlap })
 						.edge(handle, other)
 						.run()
 					run.send(message, 1)
@@ -3790,11 +3024,7 @@ describe(
 				const handled = []
 				const tick = flow.input("tick")
 				const run = flow().add(tick)
-					.add(
-						work,
-						tick,
-						{ limit: 2, overlap: "queue" }
-					)
+					.add(work, tick, { limit: 2, overlap: "queue" })
 					.run()
 				await pause(1)
 				for (let i = 1; i <= 6; i++) {
@@ -3805,19 +3035,10 @@ describe(
 				assert.deepEqual(handled, [ 1, 5, 6 ])
 				assert.equal(run.pending(work), 0)
 				assert.throws(
-					() => flow().add(
-						() => 1,
-						/** @type {never} */({ limit: 2 })/**/
-					),
+					() => flow().add(() => 1, /** @type {never} */({ limit: 2 })/**/),
 					/applies only to overlap/
 				)
-				assert.throws(
-					() => flow().add(
-						() => 1,
-						{ limit: 0, overlap: "queue" }
-					),
-					/positive integer/
-				)
+				assert.throws(() => flow().add(() => 1, { limit: 0, overlap: "queue" }), /positive integer/)
 				/**
 				 * @param {unknown} value
 				 * @param {Context} context
@@ -3842,14 +3063,7 @@ describe(
 					.run()
 				run.send(ok, "yes")
 				assert.equal(await run, "yes")
-				assert.deepEqual(
-					run.nodes,
-					{
-						cancel: "skipped",
-						decide: "done",
-						ok: "done"
-					}
-				)
+				assert.deepEqual(run.nodes, { cancel: "skipped", decide: "done", ok: "done" })
 				/** @type {AbortSignal | undefined} */
 				let loser_signal
 				assert.equal(
@@ -3925,27 +3139,14 @@ describe(
 					.add(rider, charge)
 					.add(deliver, charge, rider)
 					.add(cancel)
-					.add(
-						outcome,
-						deliver,
-						cancel,
-						{ join: "race" }
-					)
-					.add(
-						refund,
-						outcome,
-						charge,
-						{ join: "any" }
-					)
+					.add(outcome, deliver, cancel, { join: "race" })
+					.add(refund, outcome, charge, { join: "any" })
 				const paid = checkout.run()
 				paid.send(accept, true)
 				await until(() => ledger.length == 1)
 				paid.send(cancel, "customer")
 				assert.equal(await paid, "refund pay_1")
-				assert.deepEqual(
-					ledger,
-					[ "sent", "answered false" ]
-				)
+				assert.deepEqual(ledger, [ "sent", "answered false" ])
 				assert.equal(paid.nodes["rider"], "skipped")
 				const early = checkout.run()
 				await pause(1)
@@ -3965,24 +3166,13 @@ describe(
 					.add(next_step)
 					.edge(charge, next_step)
 					.add(cancel)
-					.add(
-						outcome,
-						deliver,
-						cancel,
-						{ join: "race" }
-					)
+					.add(outcome, deliver, cancel, { join: "race" })
 				const alone = abandoned.run()
 				alone.send(accept, true)
 				await until(() => ledger.length == 1)
 				alone.send(cancel, "customer")
-				assert.equal(
-					await alone,
-					"cancelled: customer"
-				)
-				assert.deepEqual(
-					ledger,
-					[ "sent", "answered false" ]
-				)
+				assert.equal(await alone, "cancelled: customer")
+				assert.deepEqual(ledger, [ "sent", "answered false" ])
 				assert.equal(alone.get(charge), "pay_1")
 				assert.equal(alone.nodes["charge"], "done")
 				const cut = abandoned.run()
@@ -3991,48 +3181,25 @@ describe(
 				cut.send(cancel, "customer")
 				await pause(1)
 				const snapshot = JSON.parse(JSON.stringify(cut.snapshot()))
-				assert.isTrue(
-					snapshot.nodes.charge.abandoned
-				)
+				assert.isTrue(snapshot.nodes.charge.abandoned)
 				cut.cancel()
 				cut.catch(() => {})
 				const resumed = abandoned.run(void 0, { snapshot })
-				assert.equal(
-					await resumed,
-					"cancelled: customer"
-				)
+				assert.equal(await resumed, "cancelled: customer")
 				assert.equal(resumed.get(charge), "pay_1")
-				assert.equal(
-					resumed.nodes["next_step"],
-					"skipped"
-				)
+				assert.equal(resumed.nodes["next_step"], "skipped")
 				resumed.send(rider, "late")
-				assert.equal(
-					resumed.nodes["deliver"],
-					"skipped"
-				)
-				assert.equal(
-					alone.nodes["next_step"],
-					"skipped"
-				)
+				assert.equal(resumed.nodes["deliver"], "skipped")
+				assert.equal(alone.nodes["next_step"], "skipped")
 				assert.deepEqual(after, [])
 				charge_error = Error("declined")
 				const failing = abandoned.run()
 				failing.send(accept, true)
 				await pause(5)
 				failing.send(cancel, "customer")
-				assert.equal(
-					await failing,
-					"cancelled: customer"
-				)
-				assert.equal(
-					failing.nodes["charge"],
-					"skipped"
-				)
-				assert.equal(
-					failing.errors["charge"],
-					charge_error
-				)
+				assert.equal(await failing, "cancelled: customer")
+				assert.equal(failing.nodes["charge"], "skipped")
+				assert.equal(failing.errors["charge"], charge_error)
 				assert.deepEqual(after, [])
 				const rethrown = Error("rethrown")
 				/** @type {[(error: unknown, accepted: unknown, context: Context) => unknown, unknown][]} */
@@ -4055,42 +3222,24 @@ describe(
 				for (const [ handle, error ] of handlers) {
 					const caught = flow()
 						.add(accept)
-						.add(
-							charge,
-							accept,
-							{ catch: handle, finish: true }
-						)
+						.add(charge, accept, { catch: handle, finish: true })
 						.add(rider, charge)
 						.add(deliver, charge, rider)
 						.add(next_step)
 						.edge(charge, next_step)
 						.add(cancel)
-						.add(
-							outcome,
-							deliver,
-							cancel,
-							{ join: "race" }
-						)
+						.add(outcome, deliver, cancel, { join: "race" })
 						.run()
 					caught.send(accept, true)
 					await pause(5)
 					caught.send(cancel, "customer")
-					assert.equal(
-						await caught,
-						"cancelled: customer"
-					)
-					assert.equal(
-						caught.nodes["charge"],
-						"skipped"
-					)
+					assert.equal(await caught, "cancelled: customer")
+					assert.equal(caught.nodes["charge"], "skipped")
 					assert.equal(caught.errors["charge"], error)
 				}
 				assert.deepEqual(after, [])
 				assert.throws(
-					() => flow().add(
-						accept,
-						/** @type {never} */({ finish: true })/**/
-					),
+					() => flow().add(accept, /** @type {never} */({ finish: true })/**/),
 					/Unknown option "finish"/
 				)
 				/**
@@ -4148,155 +3297,68 @@ describe(
 				const rider = flow.input("rider")
 				const cancel = flow.input("cancel")
 				const checkout = flow()
-					.add(
-						charge,
-						{ finish: true, name: "charge" }
-					)
-					.add(
-						deliver,
-						charge,
-						rider,
-						{ name: "deliver" }
-					)
-					.add(
-						outcome,
-						deliver,
-						cancel,
-						{ join: "race", name: "outcome" }
-					)
-					.add(
-						refund,
-						outcome,
-						charge,
-						{ join: "any", name: "refund" }
-					)
+					.add(charge, { finish: true, name: "charge" })
+					.add(deliver, charge, rider, { name: "deliver" })
+					.add(outcome, deliver, cancel, { join: "race", name: "outcome" })
+					.add(refund, outcome, charge, { join: "any", name: "refund" })
 				const paid = checkout.run()
 				await vi.advanceTimersByTimeAsync(1)
 				paid.send(cancel, "customer")
 				await vi.advanceTimersByTimeAsync(1)
 				assert.equal(paid.nodes["charge"], "running")
-				assert.equal(
-					await settled(paid),
-					"refund pay_1"
-				)
+				assert.equal(await settled(paid), "refund pay_1")
 				assert.isFalse(signals[0]?.aborted)
 				charge_error = Error("declined")
 				const declined = checkout.run()
 				await vi.advanceTimersByTimeAsync(1)
 				declined.send(cancel, "customer")
-				assert.equal(
-					await settled(declined),
-					"refund nothing"
-				)
-				assert.equal(
-					declined.nodes["charge"],
-					"skipped"
-				)
-				assert.equal(
-					declined.errors["charge"],
-					charge_error
-				)
+				assert.equal(await settled(declined), "refund nothing")
+				assert.equal(declined.nodes["charge"], "skipped")
+				assert.equal(declined.errors["charge"], charge_error)
 				const saved = checkout.run()
 				await vi.advanceTimersByTimeAsync(1)
 				saved.send(cancel, "customer")
 				await vi.advanceTimersByTimeAsync(1)
-				const snapshot = JSON.parse(
-					JSON.stringify(saved.snapshot())
-				)
+				const snapshot = JSON.parse(JSON.stringify(saved.snapshot()))
 				saved.cancel()
 				saved.catch(() => {})
 				charge_error = null
 				const resumed = checkout.run(void 0, { snapshot })
-				assert.equal(
-					await settled(resumed),
-					"refund pay_1"
-				)
+				assert.equal(await settled(resumed), "refund pay_1")
 				charge_error = Error("declined")
 				const resumed_declined = checkout.run(void 0, { snapshot })
-				assert.equal(
-					await settled(resumed_declined),
-					"refund nothing"
-				)
-				assert.equal(
-					resumed_declined.errors["charge"],
-					charge_error
-				)
+				assert.equal(await settled(resumed_declined), "refund nothing")
+				assert.equal(resumed_declined.errors["charge"], charge_error)
 				const cancelled = checkout.run()
 				await vi.advanceTimersByTimeAsync(1)
 				cancelled.send(cancel, "customer")
 				await vi.advanceTimersByTimeAsync(1)
 				cancelled.cancel()
-				assert.instanceOf(
-					await rejection(cancelled),
-					CancelError
-				)
+				assert.instanceOf(await rejection(cancelled), CancelError)
 				assert.isTrue(signals.at(-1)?.aborted)
 				const mailed = flow()
-					.add(
-						charge,
-						{ finish: true, name: "charge" }
-					)
-					.add(
-						deliver,
-						charge,
-						rider,
-						{ name: "deliver" }
-					)
-					.add(
-						outcome,
-						deliver,
-						cancel,
-						{ join: "race", name: "outcome" }
-					)
-					.add(
-						receipt,
-						charge,
-						{ name: "receipt" }
-					)
+					.add(charge, { finish: true, name: "charge" })
+					.add(deliver, charge, rider, { name: "deliver" })
+					.add(outcome, deliver, cancel, { join: "race", name: "outcome" })
+					.add(receipt, charge, { name: "receipt" })
 					.run()
 				await vi.advanceTimersByTimeAsync(1)
 				mailed.send(cancel, "customer")
 				await vi.advanceTimersByTimeAsync(1)
 				const failure = await rejection(settled(mailed))
 				assert.instanceOf(failure, FlowError)
-				assert.equal(
-					mailed.errors["charge"],
-					charge_error
-				)
+				assert.equal(mailed.errors["charge"], charge_error)
 				charge_error = null
 				const mailed_ok = flow()
-					.add(
-						charge,
-						{ finish: true, name: "charge" }
-					)
-					.add(
-						deliver,
-						charge,
-						rider,
-						{ name: "deliver" }
-					)
-					.add(
-						outcome,
-						deliver,
-						cancel,
-						{ join: "race", name: "outcome" }
-					)
-					.add(
-						receipt,
-						charge,
-						{ name: "receipt" }
-					)
+					.add(charge, { finish: true, name: "charge" })
+					.add(deliver, charge, rider, { name: "deliver" })
+					.add(outcome, deliver, cancel, { join: "race", name: "outcome" })
+					.add(receipt, charge, { name: "receipt" })
 					.run()
 				await vi.advanceTimersByTimeAsync(1)
 				mailed_ok.send(cancel, "customer")
-				assert.equal(
-					await settled(mailed_ok),
-					"receipt pay_1"
-				)
-				assert.equal(
-					mailed_ok.nodes["outcome"],
-					"done"
-				)
+				assert.equal(await settled(mailed_ok), "receipt pay_1")
+				assert.equal(mailed_ok.nodes["outcome"], "done")
 				/**
 				 * @param {Context} context
 				 * @returns {Promise<string>}
@@ -4350,12 +3412,7 @@ describe(
 				const dialog = flow()
 					.add(confirm_button)
 					.add(close_button)
-					.add(
-						choose,
-						confirm_button,
-						close_button,
-						{ join: "race" }
-					)
+					.add(choose, confirm_button, close_button, { join: "race" })
 					.run()
 				dialog.send(confirm_button, true)
 				assert.equal(await dialog, "confirmed")
@@ -4364,14 +3421,7 @@ describe(
 				assert.equal(decisions, 1)
 				dialog.reload()
 				await dialog.idle()
-				assert.deepEqual(
-					dialog.nodes,
-					{
-						choose: "idle",
-						close: "waiting",
-						confirm: "waiting"
-					}
-				)
+				assert.deepEqual(dialog.nodes, { choose: "idle", close: "waiting", confirm: "waiting" })
 				/**
 				 * @param {unknown} confirmed
 				 * @returns {"confirmed" | "closed"}
@@ -4394,9 +3444,7 @@ describe(
 					.add(stop)
 					.add(end, work, stop, { join: "race" })
 					.run()
-				await until(
-					() => run.nodes["work"] == "running"
-				)
+				await until(() => run.nodes["work"] == "running")
 				run.send(stop, "stopped")
 				assert.equal(await run, "stopped")
 				await pause(1)
@@ -4413,9 +3461,7 @@ describe(
 					.add(stop)
 					.add(end, work, stop, { join: "race" })
 					.run()
-				await until(
-					() => shared.nodes["work"] == "running"
-				)
+				await until(() => shared.nodes["work"] == "running")
 				shared.send(stop, "stopped")
 				assert.equal(await shared, "stopped")
 				assert.deepEqual(log, [ "lock committed" ])
@@ -4426,9 +3472,7 @@ describe(
 					.add(stop)
 					.add(end, work, stop, { join: "race" })
 					.run()
-				await until(
-					() => finished.nodes["work"] == "running"
-				)
+				await until(() => finished.nodes["work"] == "running")
 				finished.send(stop, "stopped")
 				assert.equal(await finished, "stopped")
 				assert.equal(finished.get(work), "lock")
@@ -4440,9 +3484,7 @@ describe(
 					.add(stop)
 					.add(end, broken, stop, { join: "race" })
 					.run()
-				await until(
-					() => failed.nodes["broken"] == "running"
-				)
+				await until(() => failed.nodes["broken"] == "running")
 				failed.send(stop, "stopped")
 				assert.equal(await failed, "stopped")
 				assert.deepEqual(log, [ "lock failed" ])
@@ -4508,12 +3550,7 @@ describe(
 						.add(accept)
 						.add(charge, accept, { finish })
 						.add(deliver, charge)
-						.add(
-							outcome,
-							deliver,
-							cancel,
-							{ join: "race" }
-						)
+						.add(outcome, deliver, cancel, { join: "race" })
 						.add(receipt, charge)
 						.run()
 					run.send(cancel, "customer")
@@ -4522,10 +3559,7 @@ describe(
 					assert.equal(run.nodes["deliver"], "skipped")
 					run.send(accept, true)
 					assert.equal(await run, "receipt pay_1")
-					assert.equal(
-						run.get(outcome),
-						"cancelled: customer"
-					)
+					assert.equal(run.get(outcome), "cancelled: customer")
 					statuses.push(run.nodes)
 				}
 				assert.deepEqual(statuses[0], statuses[1])
@@ -4616,10 +3650,7 @@ describe(
 					.add(insert, tx)
 					.run()
 				assert.equal(await run, 1)
-				assert.deepEqual(
-					log,
-					[ "open 1", "insert 1", "commit 1" ]
-				)
+				assert.deepEqual(log, [ "open 1", "insert 1", "commit 1" ])
 				log.length = 0
 				let broken = true
 				const retried = flow().add(tx, { release })
@@ -4627,28 +3658,12 @@ describe(
 					.add(write, tx, read)
 					.run()
 				await rejection(retried)
-				assert.deepEqual(
-					log,
-					[
-						"open 2",
-						"read 2",
-						"write 2",
-						"rollback 2"
-					]
-				)
+				assert.deepEqual(log, [ "open 2", "read 2", "write 2", "rollback 2" ])
 				log.length = 0
 				broken = false
 				retried.retry()
 				assert.equal(await retried, 3)
-				assert.deepEqual(
-					log,
-					[
-						"open 3",
-						"read 3",
-						"write 3",
-						"commit 3"
-					]
-				)
+				assert.deepEqual(log, [ "open 3", "read 3", "write 3", "commit 3" ])
 				const strict = flow().add(
 					tx,
 					{
@@ -4674,23 +3689,12 @@ describe(
 				const last = await live
 				assert.deepEqual(
 					log,
-					[
-						`open ${last - 1} a`,
-						`rollback ${last - 1}`,
-						`open ${last} b`,
-						`commit ${last}`
-					]
+					[ `open ${last - 1} a`, `rollback ${last - 1}`, `open ${last} b`, `commit ${last}` ]
 				)
 				log.length = 0
 				live.send(who, "c")
 				assert.equal(await live, last + 1)
-				assert.deepEqual(
-					log,
-					[
-						`open ${last + 1} c`,
-						`commit ${last + 1}`
-					]
-				)
+				assert.deepEqual(log, [ `open ${last + 1} c`, `commit ${last + 1}` ])
 				log.length = 0
 				const hanging = flow().add(tx, { release })
 					.add(work, tx)
@@ -4699,48 +3703,22 @@ describe(
 				await pause(5)
 				hanging.cancel()
 				await pause(1)
-				assert.deepEqual(
-					log,
-					[
-						`open ${opened}`,
-						`rollback ${opened}`
-					]
-				)
+				assert.deepEqual(log, [ `open ${opened}`, `rollback ${opened}` ])
 				log.length = 0
 				const abandoned = flow().add(invalid)
 					.add(slow_open, { release })
 					.run()
 				await rejection(abandoned)
 				await pause(40)
-				assert.deepEqual(
-					log,
-					[
-						`open ${opened}`,
-						`rollback ${opened}`
-					]
-				)
+				assert.deepEqual(log, [ `open ${opened}`, `rollback ${opened}` ])
 				log.length = 0
-				const timed_out = flow().add(
-					slow_open,
-					{ release, timeout: 5 }
-				)
+				const timed_out = flow().add(slow_open, { release, timeout: 5 })
 					.run()
 				await rejection(timed_out)
 				await pause(40)
-				assert.deepEqual(
-					log,
-					[
-						`open ${opened}`,
-						`rollback ${opened}`
-					]
-				)
+				assert.deepEqual(log, [ `open ${opened}`, `rollback ${opened}` ])
 				assert.throws(
-					() => flow().add(
-						tx,
-						{
-							release: /** @type {never} */(1)/**/
-						}
-					),
+					() => flow().add(tx, { release: /** @type {never} */(1)/**/ }),
 					"must be a function"
 				)
 				/**
@@ -4769,9 +3747,7 @@ describe(
 				 * @returns {void}
 				 */
 				function release(value, failure) {
-					log.push(
-						`${failure ? "rollback" : "commit"} ${value.id}`
-					)
+					log.push(`${failure ? "rollback" : "commit"} ${value.id}`)
 				}
 				/**
 				 * @param {unknown} name
@@ -4784,9 +3760,7 @@ describe(
 				}
 				/** @returns {Promise<{ id: number; }>} */
 				async function slow_open() {
-					await new Promise(
-						resolve => setTimeout(resolve, 20)
-					)
+					await new Promise(resolve => setTimeout(resolve, 20))
 					const id = ++opened
 					log.push(`open ${id}`)
 					return { id }
@@ -4838,10 +3812,7 @@ describe(
 				run.reload()
 				assert.equal(await run, "chart 3")
 				assert.equal(run.get(config), "config")
-				assert.throws(
-					() => run.reload(() => 1),
-					"is not added to the flow"
-				)
+				assert.throws(() => run.reload(() => 1), "is not added to the flow")
 				const failed = flow()
 					.add(flaky)
 					.add(slow)
@@ -4849,10 +3820,7 @@ describe(
 					.run()
 				version = 0
 				await rejection(failed)
-				assert.equal(
-					failed.nodes["slow"],
-					"cancelled"
-				)
+				assert.equal(failed.nodes["slow"], "cancelled")
 				failed.reload(flaky)
 				assert.equal(await failed, "ok slow")
 				/**
@@ -4927,14 +3895,7 @@ describe(
 					const first = plans.run(state)
 					await first
 					const run = resume
-						? plans.run(
-							state,
-							{
-								snapshot: JSON.parse(
-									JSON.stringify(first.snapshot())
-								)
-							}
-						)
+						? plans.run(state, { snapshot: JSON.parse(JSON.stringify(first.snapshot())) })
 						: first
 					await run
 					if (!resume) {
@@ -4944,18 +3905,8 @@ describe(
 					state.plan = "basic"
 					run.reload(route)
 					await run
-					assert.deepEqual(
-						run.nodes,
-						{
-							basic: "done",
-							premium: "skipped",
-							route: "done"
-						}
-					)
-					assert.deepEqual(
-						log,
-						resume ? [ "premium", "basic" ] : [ "premium", "premium", "basic" ]
-					)
+					assert.deepEqual(run.nodes, { basic: "done", premium: "skipped", route: "done" })
+					assert.deepEqual(log, resume ? [ "premium", "basic" ] : [ "premium", "premium", "basic" ])
 				}
 			}
 		)
@@ -4982,10 +3933,7 @@ describe(
 				assert.deepEqual(log, [])
 				resumed.send(otp, "123")
 				assert.equal(await resumed, "123")
-				assert.deepEqual(
-					log,
-					[ "begin", "insert 1 123", "commit" ]
-				)
+				assert.deepEqual(log, [ "begin", "insert 1 123", "commit" ])
 				log.length = 0
 				const skipped = flow().add(valid, { when: () => false })
 					.add(begin, { release })
@@ -4993,10 +3941,7 @@ describe(
 					.run()
 				await skipped
 				assert.deepEqual(log, [])
-				assert.equal(
-					skipped.nodes["insert"],
-					"skipped"
-				)
+				assert.equal(skipped.nodes["insert"], "skipped")
 				assert.equal(skipped.nodes["begin"], "idle")
 				/** @returns {{ id: number; }} */
 				function begin() {
@@ -5009,9 +3954,7 @@ describe(
 				 * @returns {unknown}
 				 */
 				function insert(tx, code) {
-					log.push(
-						`insert ${tx.id} ${String(code)}`
-					)
+					log.push(`insert ${tx.id} ${String(code)}`)
 					return code
 				}
 				/**
@@ -5035,25 +3978,14 @@ describe(
 				const delays = []
 				assert.equal(
 					await flow()
-						.add(
-							flaky,
-							{
-								retry: {
-									count: 2,
-									delay: attempt => (delays.push(attempt), 1)
-								}
-							}
-						)
+						.add(flaky, { retry: { count: 2, delay: attempt => (delays.push(attempt), 1) } })
 						.run(),
 					3
 				)
 				assert.deepEqual(delays, [ 1, 2 ])
 				assert.equal(
 					await flow()
-						.add(
-							hang_once,
-							{ retry: 1, timeout: 10 }
-						)
+						.add(hang_once, { retry: 1, timeout: 10 })
 						.run(),
 					"second"
 				)
@@ -5102,12 +4034,7 @@ describe(
 								retry: {
 									count: 5,
 									delay: (attempt, reason) => {
-										delays.push(
-											[
-												attempt,
-												/** @type {Error} */(reason)/**/.message
-											]
-										)
+										delays.push([ attempt, /** @type {Error} */(reason)/**/.message ])
 										return 0
 									},
 									when: reason => !(reason instanceof Invalid)
@@ -5119,10 +4046,7 @@ describe(
 				assert.equal(calls, 2)
 				assert.deepEqual(delays, [ [ 1, "busy" ] ])
 				assert.instanceOf(error, FlowError)
-				assert.equal(
-					/** @type {Error} */(error.cause)/**/.message,
-					"bad"
-				)
+				assert.equal(/** @type {Error} */(error.cause)/**/.message, "bad")
 				/** @returns {void} */
 				function save() {
 					calls++
@@ -5151,17 +4075,10 @@ describe(
 				const fetched = []
 				const batch = flow()
 					.add(ids)
-					.add(
-						flow.each(fetch_item),
-						ids,
-						{ optional: true }
-					)
+					.add(flow.each(fetch_item), ids, { optional: true })
 					.run()
 				assert.deepEqual(await batch, [ 10, void 0, 30 ])
-				assert.deepEqual(
-					Object.keys(batch.errors),
-					[ "fetch_item.1" ]
-				)
+				assert.deepEqual(Object.keys(batch.errors), [ "fetch_item.1" ])
 				bad = false
 				batch.retry()
 				assert.deepEqual(await batch, [ 10, 20, 30 ])
@@ -5215,46 +4132,23 @@ describe(
 					}
 				)
 				const batch = /** @type {import("async-lube").Flow<string[]>} */(flow())/**/.add(items)
-					.add(
-						upload,
-						items,
-						{ name: "upload", optional: true }
-					)
+					.add(upload, items, { name: "upload", optional: true })
 				const batches = flow().add(lists)
-					.add(
-						flow.each(batch),
-						lists,
-						{ name: "batches" }
-					)
+					.add(flow.each(batch), lists, { name: "batches" })
 				const run = batches.run()
-				assert.deepEqual(
-					await run,
-					[ [ "F1", void 0 ], [ "F3" ] ]
-				)
-				assert.deepEqual(
-					Object.keys(run.errors),
-					[ "batches.0.upload.1" ]
-				)
+				assert.deepEqual(await run, [ [ "F1", void 0 ], [ "F3" ] ])
+				assert.deepEqual(Object.keys(run.errors), [ "batches.0.upload.1" ])
 				const saved = JSON.parse(JSON.stringify(run.snapshot()))
-				assert.equal(
-					saved.nodes.batches.subs["0"].errors["upload.1"].message,
-					"f2 down"
-				)
+				assert.equal(saved.nodes.batches.subs["0"].errors["upload.1"].message, "f2 down")
 				down = false
 				run.retry()
-				assert.deepEqual(
-					await run,
-					[ [ "F1", "F2" ], [ "F3" ] ]
-				)
+				assert.deepEqual(await run, [ [ "F1", "F2" ], [ "F3" ] ])
 				assert.deepEqual(calls, { f1: 1, f2: 2, f3: 1 })
 				assert.deepEqual(run.errors, {})
 				const resumed = batches.run(void 0, { snapshot: saved })
 				await resumed
 				resumed.retry()
-				assert.deepEqual(
-					await resumed,
-					[ [ "F1", "F2" ], [ "F3" ] ]
-				)
+				assert.deepEqual(await resumed, [ [ "F1", "F2" ], [ "F3" ] ])
 				assert.deepEqual(calls, { f1: 1, f2: 3, f3: 1 })
 				/**
 				 * @param {Context<string[]>} context
@@ -5278,9 +4172,7 @@ describe(
 					.add(fail)
 					.run()
 					.catch(
-						error => log.push(
-							/** @type {Error} */(/** @type {FlowError} */(error)/**/.cause)/**/.message
-						)
+						error => log.push(/** @type {Error} */(/** @type {FlowError} */(error)/**/.cause)/**/.message)
 					)
 					.finally(() => log.push("finally"))
 				assert.deepEqual(log, [ "down", "finally" ])
@@ -5288,14 +4180,8 @@ describe(
 					.add(() => "ok")
 					.run()
 					.finally(() => log.push("run finally"))
-				assert.deepEqual(
-					log,
-					[ "down", "finally", "run finally" ]
-				)
-				const url = new URL(
-					"../../packages/async-lube/src/index.js",
-					import.meta.url
-				).href
+				assert.deepEqual(log, [ "down", "finally", "run finally" ])
+				const url = new URL("../../packages/async-lube/src/index.js", import.meta.url).href
 				const script = [
 					`import { flow } from ${JSON.stringify(url)}`,
 					"process.on(\"unhandledRejection\", error => console.log(\"unhandled\", error.name))",
@@ -5303,19 +4189,8 @@ describe(
 					"flow().add(() => new Promise(() => {})).run().cancel()",
 					"setTimeout(() => console.log(\"end\"), 20)"
 				].join("\n")
-				const output = execFileSync(
-					process.execPath,
-					[
-						"--input-type=module",
-						"-e",
-						script
-					],
-					{ encoding: "utf8" }
-				)
-				assert.equal(
-					output.replace(/\r/g, "").trim(),
-					"unhandled FlowError\nend"
-				)
+				const output = execFileSync(process.execPath, [ "--input-type=module", "-e", script ], { encoding: "utf8" })
+				assert.equal(output.replace(/\r/g, "").trim(), "unhandled FlowError\nend")
 				/** @returns {void} */
 				function fail() {
 					throw Error("down")
@@ -5330,21 +4205,12 @@ describe(
 				for (let i = 0; i < 5; i++) {
 					await flow()
 						.add(() => i)
-						.run(
-							void 0,
-							{ signal: controller.signal }
-						)
+						.run(void 0, { signal: controller.signal })
 				}
-				assert.equal(
-					getEventListeners(controller.signal, "abort").length,
-					0
-				)
+				assert.equal(getEventListeners(controller.signal, "abort").length, 0)
 				const run = flow()
 					.add(() => 1)
-					.run(
-						void 0,
-						{ signal: controller.signal }
-					)
+					.run(void 0, { signal: controller.signal })
 				await run
 				controller.abort()
 				run.cancel()
@@ -5359,21 +4225,10 @@ describe(
 				assert.equal(await run, "order-1:read_key:1")
 				assert.equal(run.snapshot().id, "order-1")
 				/** @type {import("async-lube").FlowSnapshot} */
-				const saved = {
-					errors: {},
-					id: "order-1",
-					nodes: {},
-					version: 1
-				}
+				const saved = { errors: {}, id: "order-1", nodes: {}, version: 1 }
 				const resumed = flow().add(read_key)
-					.run(
-						void 0,
-						{ id: "order-1", snapshot: saved }
-					)
-				assert.equal(
-					await resumed,
-					"order-1:read_key:1"
-				)
+					.run(void 0, { id: "order-1", snapshot: saved })
+				assert.equal(await resumed, "order-1:read_key:1")
 				assert.equal(
 					await flow().add(read_key)
 						.run(void 0, { snapshot: saved }),
@@ -5381,38 +4236,22 @@ describe(
 				)
 				assert.throws(
 					() => flow().add(read_key)
-						.run(
-							void 0,
-							{ id: "order-2", snapshot: saved }
-						),
+						.run(void 0, { id: "order-2", snapshot: saved }),
 					"The id \"order-2\" of the run is not the id \"order-1\" of its snapshot"
 				)
 				assert.throws(
 					() => flow().add(read_key)
-						.run(
-							void 0,
-							{
-								snapshot: /** @type {never} */({ ...saved, version: 2 })/**/
-							}
-						),
+						.run(void 0, { snapshot: /** @type {never} */({ ...saved, version: 2 })/**/ }),
 					"Unknown flow snapshot version 2"
 				)
 				assert.throws(
 					() => flow().add(read_key)
-						.run(
-							void 0,
-							{
-								snapshot: /** @type {never} */({ errors: {}, nodes: {} })/**/
-							}
-						),
+						.run(void 0, { snapshot: /** @type {never} */({ errors: {}, nodes: {} })/**/ }),
 					"Unknown flow snapshot version undefined"
 				)
 				assert.throws(
 					() => flow().add(read_key)
-						.run(
-							void 0,
-							/** @type {never} */({ ids: "order-1" })/**/
-						),
+						.run(void 0, /** @type {never} */({ ids: "order-1" })/**/),
 					"Unknown run option \"ids\""
 				)
 				assert.throws(
@@ -5434,55 +4273,23 @@ describe(
 			async () => {
 				const page = /** @type {import("async-lube").Flow<{ plan: string }>} */(flow())/**/
 					.add(user)
-					.add(
-						premium,
-						user,
-						{
-							when: value => value.plan == "premium"
-						}
-					)
-					.add(
-						basic,
-						user,
-						{
-							when: value => value.plan != "premium"
-						}
-					)
+					.add(premium, user, { when: value => value.plan == "premium" })
+					.add(basic, user, { when: value => value.plan != "premium" })
 					.add(shipping, basic)
-					.add(
-						home,
-						premium,
-						basic,
-						{ join: "any" }
-					)
+					.add(home, premium, basic, { join: "any" })
 				const premium_run = page.run({ plan: "premium" })
 				assert.equal(await premium_run, "premium")
-				assert.equal(
-					premium_run.nodes["shipping"],
-					"skipped"
-				)
+				assert.equal(premium_run.nodes["shipping"], "skipped")
 				const basic_run = page.run({ plan: "basic" })
 				assert.equal(await basic_run, "basic")
-				assert.equal(
-					basic_run.nodes["premium"],
-					"skipped"
-				)
-				assert.equal(
-					basic_run.get(shipping),
-					"shipping"
-				)
+				assert.equal(basic_run.nodes["premium"], "skipped")
+				assert.equal(basic_run.get(shipping), "shipping")
 				const skipped = flow()
 					.add(maybe)
 					.add(after, maybe)
 					.run()
 				assert.isUndefined(await skipped)
-				assert.deepEqual(
-					skipped.nodes,
-					{
-						after: "skipped",
-						maybe: "skipped"
-					}
-				)
+				assert.deepEqual(skipped.nodes, { after: "skipped", maybe: "skipped" })
 				/** @returns {string} */
 				function after() {
 					return "after"
@@ -5538,24 +4345,13 @@ describe(
 				const first = job.run()
 				first.send(approval, true)
 				await rejection(first)
-				const saved = JSON.parse(
-					JSON.stringify(first.snapshot())
-				)
-				assert.equal(
-					saved.nodes.approval.status,
-					"done"
-				)
-				assert.deepEqual(
-					saved.nodes.handle.items,
-					[ { value: 0 }, null ]
-				)
+				const saved = JSON.parse(JSON.stringify(first.snapshot()))
+				assert.equal(saved.nodes.approval.status, "done")
+				assert.deepEqual(saved.nodes.handle.items, [ { value: 0 }, null ])
 				crash = false
 				const second = job.run(void 0, { snapshot: saved })
 				assert.deepEqual(await second, [ 0, 100 ])
-				assert.deepEqual(
-					calls,
-					[ "load", "item 0", "item 1", "item 1" ]
-				)
+				assert.deepEqual(calls, [ "load", "item 0", "item 1", "item 1" ])
 				assert.throws(
 					() => flow().add(load, { name: "other" })
 						.run(void 0, { snapshot: saved }),
@@ -5570,16 +4366,11 @@ describe(
 				)
 				const waiting = app.run()
 				await pause(0)
-				const saved_app = JSON.parse(
-					JSON.stringify(waiting.snapshot())
-				)
+				const saved_app = JSON.parse(JSON.stringify(waiting.snapshot()))
 				waiting.cancel()
 				const resumed = app.run(void 0, { snapshot: saved_app })
 				await pause(0)
-				assert.equal(
-					resumed.nodes["auth.otp"],
-					"waiting"
-				)
+				assert.equal(resumed.nodes["auth.otp"], "waiting")
 				resumed.send("auth.otp", "42")
 				assert.equal(await resumed, "verified 42")
 				/**
@@ -5627,14 +4418,7 @@ describe(
 				broken = false
 				const resumed = flow()
 					.add(a)
-					.run(
-						void 0,
-						{
-							snapshot: JSON.parse(
-								JSON.stringify(first.snapshot())
-							)
-						}
-					)
+					.run(void 0, { snapshot: JSON.parse(JSON.stringify(first.snapshot())) })
 				assert.equal(await resumed, 1)
 				assert.deepEqual(resumed.errors, {})
 				let bad = true
@@ -5651,29 +4435,15 @@ describe(
 				strict.retry()
 				assert.deepEqual(await strict, [ 10, 20, 30 ])
 				const caught = flow()
-					.add(
-						flow.each(odd),
-						{ catch: () => -1, name: "odd" }
-					)
+					.add(flow.each(odd), { catch: () => -1, name: "odd" })
 					.run([ 0, 1 ])
 				assert.deepEqual(await caught, [ 0, -1 ])
-				const caught_snapshot = JSON.parse(
-					JSON.stringify(caught.snapshot())
-				)
-				assert.deepEqual(
-					Object.keys(caught_snapshot.errors),
-					[ "odd.1" ]
-				)
+				const caught_snapshot = JSON.parse(JSON.stringify(caught.snapshot()))
+				assert.deepEqual(Object.keys(caught_snapshot.errors), [ "odd.1" ])
 				assert.deepEqual(
 					Object.keys(
-						flow().add(
-							flow.each(odd),
-							{ catch: () => -1, name: "odd" }
-						)
-							.run(
-								[ 0, 1 ],
-								{ snapshot: caught_snapshot }
-							)
+						flow().add(flow.each(odd), { catch: () => -1, name: "odd" })
+							.run([ 0, 1 ], { snapshot: caught_snapshot })
 							.errors
 					),
 					[ "odd.1" ]
@@ -5775,17 +4545,7 @@ describe(
 				await pause(0)
 				const saved = JSON.parse(JSON.stringify(run.snapshot()))
 				run.cancel()
-				assert.deepEqual(
-					Object.keys(saved.nodes),
-					[
-						"list",
-						"cart",
-						"total",
-						"numbers",
-						"auth",
-						"input"
-					]
-				)
+				assert.deepEqual(Object.keys(saved.nodes), [ "list", "cart", "total", "numbers", "auth", "input" ])
 				/** @returns {string} */
 				function cart() {
 					return "cart"
@@ -5815,22 +4575,13 @@ describe(
 					.add(verify, code)
 					.run()
 				assert.equal(run.status, "waiting")
-				assert.deepEqual(
-					run.nodes,
-					{ code: "waiting", verify: "idle" }
-				)
+				assert.deepEqual(run.nodes, { code: "waiting", verify: "idle" })
 				run.send(code, "1234")
-				assert.deepEqual(
-					run.nodes,
-					{ code: "done", verify: "running" }
-				)
+				assert.deepEqual(run.nodes, { code: "done", verify: "running" })
 				assert.equal(run.status, "running")
 				await run
 				assert.equal(run.status, "done")
-				assert.deepEqual(
-					run.results,
-					{ code: "1234", verify: true }
-				)
+				assert.deepEqual(run.results, { code: "1234", verify: true })
 				/**
 				 * @param {unknown} value
 				 * @returns {boolean}
@@ -5892,22 +4643,12 @@ describe(
 					.add(approve, flaky)
 				const run = flow()
 					.add(list)
-					.add(
-						flow.each(review),
-						list,
-						{
-							name: "review",
-							retry: { count: 1, delay: 100 }
-						}
-					)
+					.add(flow.each(review), list, { name: "review", retry: { count: 1, delay: 100 } })
 					.run()
 				await pause(20)
 				assert.equal(run.status, "running")
 				run.cancel()
-				assert.instanceOf(
-					await rejection(run),
-					CancelError
-				)
+				assert.instanceOf(await rejection(run), CancelError)
 				/**
 				 * @param {Context<number>} context
 				 * @returns {number}
@@ -5947,19 +4688,11 @@ describe(
 				run.send(tick, 3)
 				await pause(20)
 				assert.deepEqual(seen, [ 2, 4, 6 ])
-				assert.strictEqual(
-					run.stream(double),
-					run.stream(double)
-				)
+				assert.strictEqual(run.stream(double), run.stream(double))
 				run.cancel()
 				await pause(5)
 				assert.isTrue(ended)
-				assert.throws(
-					() => run.stream(
-						/** @type {never} */("missing")/**/
-					),
-					"is not added"
-				)
+				assert.throws(() => run.stream(/** @type {never} */("missing")/**/), "is not added")
 				/**
 				 * @param {unknown} value
 				 * @returns {number}
@@ -5982,23 +4715,10 @@ describe(
 				const made = []
 				breads.send("early")
 				const run = flow()
-					.add(
-						burger,
-						flow.queue(breads),
-						flow.restart(patties),
-						flow.keep(cabbages)
-					)
+					.add(burger, flow.queue(breads), flow.restart(patties), flow.keep(cabbages))
 					.run()
 				run.catch(() => {})
-				assert.deepEqual(
-					Object.keys(run.nodes),
-					[
-						"stream",
-						"stream_2",
-						"stream_3",
-						"burger"
-					]
-				)
+				assert.deepEqual(Object.keys(run.nodes), [ "stream", "stream_2", "stream_3", "burger" ])
 				patties.send("p")
 				cabbages.send("c")
 				breads.send("b1")
@@ -6016,19 +4736,10 @@ describe(
 					.add(triple, numbers)
 				const one = shared.run()
 				const two = shared.run()
-				assert.deepEqual(
-					Object.keys(one.nodes),
-					[ "stream", "double", "triple" ]
-				)
+				assert.deepEqual(Object.keys(one.nodes), [ "stream", "double", "triple" ])
 				numbers.send(2)
-				assert.deepEqual(
-					await Promise.all([ one, two ]),
-					[ 6, 6 ]
-				)
-				assert.deepEqual(
-					one.results,
-					{ double: 4, stream: 2, triple: 6 }
-				)
+				assert.deepEqual(await Promise.all([ one, two ]), [ 6, 6 ])
+				assert.deepEqual(one.results, { double: 4, stream: 2, triple: 6 })
 				one.cancel()
 				numbers.send(3)
 				await pause(5)
@@ -6090,10 +4801,7 @@ describe(
 					.run()
 				numbers.send(0)
 				await pause(1)
-				assert.equal(
-					outer.nodes["flow.stream"],
-					"waiting"
-				)
+				assert.equal(outer.nodes["flow.stream"], "waiting")
 				numbers.send(3)
 				assert.equal(await outer, 6)
 				numbers.send(4)
@@ -6166,13 +4874,7 @@ describe(
 					.run()
 				empty.close()
 				assert.equal(await skipped, void 0)
-				assert.deepEqual(
-					skipped.nodes,
-					{
-						double: "skipped",
-						stream: "skipped"
-					}
-				)
+				assert.deepEqual(skipped.nodes, { double: "skipped", stream: "skipped" })
 				/** @type {import("async-lube").Channel<number>} */
 				const once = channel()
 				const kept = flow().add(double, once)
@@ -6187,17 +4889,11 @@ describe(
 				assert.equal(kept.nodes["stream"], "skipped")
 				const failure = Error("down")
 				const feed = broken()
-				const caught = flow().add(
-					feed,
-					{ catch: () => 1, name: "feed" }
-				)
+				const caught = flow().add(feed, { catch: () => 1, name: "feed" })
 					.add(double, feed)
 					.run()
 				assert.equal(await caught, 2)
-				const optional = flow().add(
-					broken(),
-					{ name: "feed", optional: true }
-				)
+				const optional = flow().add(broken(), { name: "feed", optional: true })
 					.run()
 				assert.equal(await optional, void 0)
 				const failed = flow().add(double, broken())
@@ -6205,32 +4901,19 @@ describe(
 				const error = /** @type {FlowError} */(await rejection(failed))/**/
 				assert.instanceOf(error, FlowError)
 				assert.equal(error.cause, failure)
-				assert.deepEqual(
-					failed.nodes,
-					{ double: "idle", stream: "failed" }
-				)
+				assert.deepEqual(failed.nodes, { double: "idle", stream: "failed" })
 				const unreadable = {
 					[Symbol.asyncIterator]() {
 						throw failure
 					}
 				}
-				const early = flow().add(
-					unreadable,
-					{
-						catch: reason => reason,
-						name: "feed"
-					}
-				)
+				const early = flow().add(unreadable, { catch: reason => reason, name: "feed" })
 					.run()
 				assert.equal(await early, failure)
 				const gate = flow.input("gate")
 				const feed_later = broken()
 				const late = flow().add(gate)
-					.add(
-						feed_later,
-						gate,
-						{ catch: () => 3, name: "feed" }
-					)
+					.add(feed_later, gate, { catch: () => 3, name: "feed" })
 					.add(double, feed_later)
 					.run()
 				await pause(5)
@@ -6239,14 +4922,7 @@ describe(
 				assert.equal(await late, 6)
 				/** @type {import("async-lube").Channel<number>} */
 				const slow = channel()
-				const timed = flow().add(
-					slow,
-					{
-						catch: () => 0,
-						name: "slow",
-						timeout: 10
-					}
-				)
+				const timed = flow().add(slow, { catch: () => 0, name: "slow", timeout: 10 })
 					.run()
 				assert.equal(await timed, 0)
 				timed.cancel()
@@ -6273,16 +4949,10 @@ describe(
 				/** @type {FlowError} */
 				const late_error = await late_failure
 				assert.equal(late_error.cause, failure)
-				assert.deepEqual(
-					watched.nodes,
-					{ double: "idle", stream: "failed" }
-				)
+				assert.deepEqual(watched.nodes, { double: "idle", stream: "failed" })
 				/** @type {import("async-lube").Channel<number>} */
 				const backup = channel()
-				const recovered = flow().add(
-					backup,
-					{ catch: () => 0, name: "feed" }
-				)
+				const recovered = flow().add(backup, { catch: () => 0, name: "feed" })
 					.add(double, backup)
 					.run()
 				backup.send(5)
@@ -6327,51 +4997,29 @@ describe(
 				let produced = 0
 				/** @type {number[]} */
 				const handled = []
-				const queued = flow().add(
-					handle,
-					flow.queue(numbers()),
-					{ limit: 2, overflow: "wait" }
-				)
+				const queued = flow().add(handle, flow.queue(numbers()), { limit: 2, overflow: "wait" })
 					.run()
 				await pause(2)
 				assert.isAtMost(produced, 4)
 				await until(() => handled.length == 12)
-				assert.deepEqual(
-					handled,
-					[ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ]
-				)
+				assert.deepEqual(handled, [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ])
 				queued.cancel()
 				let closed = false
-				const halted = flow().add(
-					handle,
-					flow.queue(endless()),
-					{ limit: 1, overflow: "wait" }
-				)
+				const halted = flow().add(handle, flow.queue(endless()), { limit: 1, overflow: "wait" })
 					.run()
 				await pause(2)
 				halted.cancel()
 				await pause(20)
 				assert.isTrue(closed)
 				assert.throws(
-					() => flow().add(
-						handle,
-						numbers(),
-						{
-							overflow: "wait",
-							overlap: "queue"
-						}
-					),
+					() => flow().add(handle, numbers(), { overflow: "wait", overlap: "queue" }),
 					"needs a limit"
 				)
 				assert.throws(
 					() => flow().add(
 						handle,
 						numbers(),
-						{
-							limit: 2,
-							overflow: /** @type {never} */("block")/**/,
-							overlap: "queue"
-						}
+						{ limit: 2, overflow: /** @type {never} */("block")/**/, overlap: "queue" }
 					),
 					"must be \"drop\" or \"wait\""
 				)
@@ -6412,11 +5060,7 @@ describe(
 				const questions = channel()
 				/** @type {string[]} */
 				const answered = []
-				const chat = flow().add(
-					answer,
-					flow.queue(questions),
-					flow.keep(models)
-				)
+				const chat = flow().add(answer, flow.queue(questions), flow.keep(models))
 				const run = chat.run()
 				await pause(1)
 				assert.equal(run.nodes["stream_2"], "done")
@@ -6464,23 +5108,13 @@ describe(
 					.add(pay, otp)
 				const checkout = flow()
 					.add(amount)
-					.add(
-						payment,
-						amount,
-						{ name: "payment" }
-					)
+					.add(payment, amount, { name: "payment" })
 					.add(receipt, payment)
 				const run = checkout.run()
 				await pause(0)
 				assert.equal(run.status, "waiting")
-				assert.equal(
-					run.nodes["payment.otp"],
-					"waiting"
-				)
-				assert.throws(
-					() => run.send("receipt.otp", 1),
-					"Flow node \"receipt\" is not a flow"
-				)
+				assert.equal(run.nodes["payment.otp"], "waiting")
+				assert.throws(() => run.send("receipt.otp", 1), "Flow node \"receipt\" is not a flow")
 				run.send("payment.otp", "777")
 				assert.equal(await run, "receipt 5/777")
 				/** @returns {{ amount: number; }} */
@@ -6509,21 +5143,12 @@ describe(
 			async () => {
 				let count = 0
 				const run = flow()
-					.add(
-						flow().add(step),
-						{
-							name: "group",
-							retry: { count: 1, delay: 30 }
-						}
-					)
+					.add(flow().add(step), { name: "group", retry: { count: 1, delay: 30 } })
 					.run()
 				await pause(20)
 				run.reload("group.step")
 				assert.equal(run.pending("group.step"), 0)
-				assert.throws(
-					() => run.reload("group.missing"),
-					"\"missing\" is not added to the flow"
-				)
+				assert.throws(() => run.reload("group.missing"), "\"missing\" is not added to the flow")
 				assert.equal(await run, 2)
 				assert.equal(count, 2)
 				run.reload("group.step")
@@ -6549,41 +5174,24 @@ describe(
 				const approvals = flow()
 					.add(hr_a, { name: "hr_a" })
 					.add(hr_b, { name: "hr_b" })
-					.add(
-						pick,
-						hr_a,
-						hr_b,
-						{ join: "race", name: "pick" }
-					)
+					.add(pick, hr_a, hr_b, { join: "race", name: "pick" })
 				const run = approvals.run(void 0, { id: "approvals" })
 				await pause(1)
-				assert.equal(
-					run.nodes["hr_a.decision"],
-					"waiting"
-				)
+				assert.equal(run.nodes["hr_a.decision"], "waiting")
 				run.send("hr_b.decision", "b")
 				await pause(1)
 				run.send("hr_a.decision", "a")
 				assert.equal(await run, "b")
 				run.send("hr_a.decision", "a")
-				assert.deepEqual(
-					Object.keys(run.nodes).sort(),
-					[ "hr_a", "hr_b", "pick" ]
-				)
-				assert.throws(
-					() => run.send("hr_c.decision", "c"),
-					"\"hr_c\" is not added to the flow"
-				)
+				assert.deepEqual(Object.keys(run.nodes).sort(), [ "hr_a", "hr_b", "pick" ])
+				assert.throws(() => run.send("hr_c.decision", "c"), "\"hr_c\" is not added to the flow")
 				run.send("hr_b.decision", "c")
 				assert.equal(await run, "b")
 				assert.equal(run.status, "done")
 				const snapshot = JSON.parse(JSON.stringify(run.snapshot()))
 				const resumed = approvals.run(void 0, { snapshot })
 				resumed.send("hr_a.decision", "a")
-				assert.throws(
-					() => resumed.send("hr_a.missing", "a"),
-					"\"missing\" is not added to the flow"
-				)
+				assert.throws(() => resumed.send("hr_a.missing", "a"), "\"missing\" is not added to the flow")
 				assert.equal(await resumed, "b")
 				/**
 				 * @param {unknown} a
@@ -6605,10 +5213,7 @@ describe(
 				await run.idle()
 				assert.equal(run.status, "waiting")
 				assert.equal(run.nodes["review"], "waiting")
-				assert.equal(
-					run.nodes["review.approve"],
-					"waiting"
-				)
+				assert.equal(run.nodes["review.approve"], "waiting")
 				run.send("review.approve", true)
 				assert.equal(await run, true)
 				assert.equal(run.nodes["review"], "done")
@@ -6654,11 +5259,7 @@ describe(
 				const seen = []
 				const stop = run.subscribe(
 					() => seen.push(
-						[
-							run.status,
-							run.nodes["inner.first"] ?? "-",
-							run.nodes["inner.second"] ?? "-"
-						].join(" ")
+						[ run.status, run.nodes["inner.first"] ?? "-", run.nodes["inner.second"] ?? "-" ].join(" ")
 					)
 				)
 				assert.strictEqual(run.nodes, run.nodes)
@@ -6669,13 +5270,7 @@ describe(
 				await pause(2)
 				stop()
 				assert.notStrictEqual(run.nodes, before)
-				assert.includeMembers(
-					seen,
-					[
-						"running done running",
-						"running done done"
-					]
-				)
+				assert.includeMembers(seen, [ "running done running", "running done done" ])
 				const after = seen.length
 				run.reload()
 				await run
@@ -6726,10 +5321,7 @@ describe(
 						.run(),
 					"okok"
 				)
-				assert.deepEqual(
-					attempts,
-					{ rejects: 3, throws: 3 }
-				)
+				assert.deepEqual(attempts, { rejects: 3, throws: 3 })
 				const parse = flow.each(
 					(/** @type {number} */ x) => {
 						if (x == 1) {
@@ -6744,9 +5336,7 @@ describe(
 					.run()
 				assert.deepEqual(await run, [ void 0, void 0 ])
 				assert.deepEqual(
-					Object.values(run.errors).map(
-						error => /** @type {Error} */(error)/**/.message
-					),
+					Object.values(run.errors).map(error => /** @type {Error} */(error)/**/.message),
 					[ "sync item", "async item" ]
 				)
 				/**
@@ -6785,71 +5375,40 @@ describe(
 					.run()
 				paused.catch(() => {})
 				await pause(150)
-				const saved = JSON.parse(
-					JSON.stringify(paused.snapshot())
-				)
+				const saved = JSON.parse(JSON.stringify(paused.snapshot()))
 				paused.cancel()
 				assert.equal(saved.nodes.slow.status, "idle")
-				assert.lengthOf(
-					saved.nodes.slow.runs[""].waits,
-					1
-				)
+				assert.lengthOf(saved.nodes.slow.runs[""].waits, 1)
 				const started = Date.now()
 				const resumed = flow().add(slow)
 					.run(void 0, { snapshot: saved })
 				assert.equal(await resumed, seen[0]?.[0])
 				assert.isBelow(Date.now() - started, 250)
 				let failures = 1
-				const retrying = flow().add(
-					flaky,
-					{
-						retry: { count: 2, delay: 300 }
-					}
-				)
+				const retrying = flow().add(flaky, { retry: { count: 2, delay: 300 } })
 					.run()
 				retrying.catch(() => {})
 				await pause(150)
-				const delayed = JSON.parse(
-					JSON.stringify(retrying.snapshot())
-				)
+				const delayed = JSON.parse(JSON.stringify(retrying.snapshot()))
 				retrying.cancel()
 				const restarted = Date.now()
 				assert.equal(
-					await flow().add(
-						flaky,
-						{
-							retry: { count: 2, delay: 300 }
-						}
-					)
+					await flow().add(flaky, { retry: { count: 2, delay: 300 } })
 						.run(void 0, { snapshot: delayed }),
 					2
 				)
 				assert.isBelow(Date.now() - restarted, 250)
 				assert.isAtLeast(Date.now() - restarted, 50)
 				const approve = flow.input("approve")
-				const approval = flow().add(
-					approve,
-					{
-						catch: () => "expired",
-						timeout: 300
-					}
-				)
+				const approval = flow().add(approve, { catch: () => "expired", timeout: 300 })
 				const asked = approval.run()
 				asked.catch(() => {})
 				await pause(150)
-				const waiting = JSON.parse(
-					JSON.stringify(asked.snapshot())
-				)
+				const waiting = JSON.parse(JSON.stringify(asked.snapshot()))
 				asked.cancel()
-				assert.typeOf(
-					waiting.nodes.approve.deadline,
-					"number"
-				)
+				assert.typeOf(waiting.nodes.approve.deadline, "number")
 				const reopened = Date.now()
-				assert.equal(
-					await approval.run(void 0, { snapshot: waiting }),
-					"expired"
-				)
+				assert.equal(await approval.run(void 0, { snapshot: waiting }), "expired")
 				assert.isBelow(Date.now() - reopened, 250)
 				/**
 				 * @param {Context} context
@@ -6878,18 +5437,9 @@ describe(
 				/** @type {import("async-lube").TraceEvent[]} */
 				const events = []
 				let failures = 1
-				const sub = flow().add(
-					(
-						/** @type {Context} */ { state }
-					) => state,
-					{ name: "inner" }
-				)
+				const sub = flow().add((/** @type {Context} */ { state }) => state, { name: "inner" })
 				const run = flow().add(flaky, { retry: 1 })
-					.add(
-						flow.each(double),
-						flaky,
-						{ name: "items" }
-					)
+					.add(flow.each(double), flaky, { name: "items" })
 					.add(never)
 					.add(sub, flaky, { name: "sub" })
 					.run(
@@ -6919,36 +5469,15 @@ describe(
 					]
 				)
 				const fail = events.find(event => event.type == "fail")
-				assert.isTrue(
-					fail?.type == "fail" && fail.retry
-				)
+				assert.isTrue(fail?.type == "fail" && fail.retry)
 				assert.equal(fail?.attempt, 1)
-				assert.equal(
-					events.find(
-						event => event.type == "done" && event.node == "flaky"
-					)?.attempt,
-					2
-				)
-				assert.isTrue(
-					events.every(
-						event => !("duration" in event) || event.duration >= 0
-					)
-				)
+				assert.equal(events.find(event => event.type == "done" && event.node == "flaky")?.attempt, 2)
+				assert.isTrue(events.every(event => !("duration" in event) || event.duration >= 0))
 				assert.typeOf(events[0]?.time, "number")
 				/** @type {string[]} */
 				const cancelled = []
-				const slow = flow().add(
-					async (
-						/** @type {Context} */ { sleep }
-					) => sleep(1000),
-					{ name: "slow" }
-				)
-					.run(
-						void 0,
-						{
-							trace: event => void cancelled.push(event.type)
-						}
-					)
+				const slow = flow().add(async (/** @type {Context} */ { sleep }) => sleep(1000), { name: "slow" })
+					.run(void 0, { trace: event => void cancelled.push(event.type) })
 				slow.catch(() => {})
 				await pause(5)
 				slow.cancel()
@@ -6961,33 +5490,14 @@ describe(
 					await flow().add(late)
 						.add(quick)
 						.add(confirm)
-						.add(
-							winner,
-							late,
-							confirm,
-							quick,
-							{ join: "race" }
-						)
-						.run(
-							void 0,
-							{
-								trace: event => void raced.push(`${event.type} ${event.node}`)
-							}
-						),
+						.add(winner, late, confirm, quick, { join: "race" })
+						.run(void 0, { trace: event => void raced.push(`${event.type} ${event.node}`) }),
 					"quick"
 				)
 				await pause(1)
 				assert.sameMembers(
-					raced.filter(
-						event => !event.endsWith("winner")
-					),
-					[
-						"start late",
-						"cancel late",
-						"start quick",
-						"done quick",
-						"skip confirm"
-					]
+					raced.filter(event => !event.endsWith("winner")),
+					[ "start late", "cancel late", "start quick", "done quick", "skip confirm" ]
 				)
 				/**
 				 * @param {number} value
@@ -7046,9 +5556,7 @@ describe(
 						{
 							trace: event => {
 								if (event.type != "done") {
-									events.push(
-										`${event.type} ${event.node}#${event.index}`
-									)
+									events.push(`${event.type} ${event.node}#${event.index}`)
 								}
 							}
 						}
@@ -7075,98 +5583,45 @@ describe(
 		it(
 			"validation",
 			async () => {
+				assert.throws(() => flow({ concurrency: 0 }), "positive integer")
+				assert.throws(() => flow({ maxSteps: -1 }), "positive integer")
+				assert.throws(() => flow().add(flow.each(a), a, { concurrency: 0.5 }), "positive integer")
 				assert.throws(
-					() => flow({ concurrency: 0 }),
-					"positive integer"
-				)
-				assert.throws(
-					() => flow({ maxSteps: -1 }),
-					"positive integer"
-				)
-				assert.throws(
-					() => flow().add(
-						flow.each(a),
-						a,
-						{ concurrency: 0.5 }
-					),
-					"positive integer"
-				)
-				assert.throws(
-					() => flow().add(
-						a,
-						/** @type {never} */({ catch: () => 0, optional: true })/**/
-					),
+					() => flow().add(a, /** @type {never} */({ catch: () => 0, optional: true })/**/),
 					"cannot be optional with catch or fallback"
 				)
 				assert.throws(
-					() => flow().add(
-						a,
-						/** @type {never} */({ fallback: a, optional: true })/**/
-					),
+					() => flow().add(a, /** @type {never} */({ fallback: a, optional: true })/**/),
 					"cannot be optional with catch or fallback"
 				)
+				assert.throws(() => flow().add(a, { fallback: a }), "cannot be the node itself")
+				assert.throws(() => flow().add(a, { join: "any" }), "needs dependencies")
+				assert.throws(() => flow().add(a, /** @type {never} */({ retry: "2" })/**/), "must be a count")
 				assert.throws(
-					() => flow().add(a, { fallback: a }),
-					"cannot be the node itself"
-				)
-				assert.throws(
-					() => flow().add(a, { join: "any" }),
-					"needs dependencies"
-				)
-				assert.throws(
-					() => flow().add(
-						a,
-						/** @type {never} */({ retry: "2" })/**/
-					),
+					() => flow().add(a, /** @type {never} */({ retry: { delay: 1 } })/**/),
 					"must be a count"
 				)
 				assert.throws(
-					() => flow().add(
-						a,
-						/** @type {never} */({ retry: { delay: 1 } })/**/
-					),
-					"must be a count"
-				)
-				assert.throws(
-					() => flow().add(
-						a,
-						/** @type {never} */({ timeout: "1" })/**/
-					),
+					() => flow().add(a, /** @type {never} */({ timeout: "1" })/**/),
 					"must be a positive number of milliseconds"
 				)
 				for (const key of [ "finish", "optional" ]) {
 					assert.throws(
-						() => flow().add(
-							a,
-							/** @type {never} */({ [key]: "yes" })/**/
-						),
+						() => flow().add(a, /** @type {never} */({ [key]: "yes" })/**/),
 						`The ${key} of flow node "a" must be a boolean`
 					)
 				}
 				assert.throws(
-					() => flow().add(
-						a,
-						/** @type {never} */({ when: true })/**/
-					),
+					() => flow().add(a, /** @type {never} */({ when: true })/**/),
 					"The when of flow node \"a\" must be a function"
 				)
 				const rows = channel()
 				assert.throws(
 					() => flow().add(a)
-						.add(
-							number,
-							flow.queue(a),
-							{ limit: 1, overflow: "wait" }
-						),
+						.add(number, flow.queue(a), { limit: 1, overflow: "wait" }),
 					"The overflow \"wait\" of flow node \"number\" needs a stream dependency to stop reading"
 				)
-				assert.doesNotThrow(
-					() => flow().add(
-						number,
-						flow.queue(rows),
-						{ limit: 1, overflow: "wait" }
-					)
-				)
+				assert.doesNotThrow(() => flow().add(number, flow.queue(rows), { limit: 1, overflow: "wait" }))
 				assert.throws(
 					() => flow().edge(/** @type {never} */(1)/**/, a),
 					"An edge must start from a function, an input, a flow or a stream"
@@ -7178,52 +5633,26 @@ describe(
 				const each_error = await rejection(
 					flow()
 						.add(number)
-						.add(
-							/** @type {never} */(flow.each(a))/**/,
-							/** @type {never} */(number)/**/
-						)
+						.add(/** @type {never} */(flow.each(a))/**/, /** @type {never} */(number)/**/)
 						.run()
 				)
 				assert.instanceOf(each_error, FlowError)
 				assert.instanceOf(each_error.cause, TypeError)
+				assert.throws(() => flow().add(constructor, { name: "__proto__" }), "other than \"__proto__\"")
 				assert.throws(
-					() => flow().add(
-						constructor,
-						{ name: "__proto__" }
-					),
-					"other than \"__proto__\""
-				)
-				assert.throws(
-					() => flow().add(
-						constructor,
-						/** @type {never} */({ retries: 2 })/**/
-					),
+					() => flow().add(constructor, /** @type {never} */({ retries: 2 })/**/),
 					"Unknown option \"retries\""
 				)
 				assert.throws(
-					() => flow().add(
-						constructor,
-						/** @type {never} */([ skipped ])/**/
-					),
+					() => flow().add(constructor, /** @type {never} */([ skipped ])/**/),
 					"not as an array"
 				)
 				const run = flow()
 					.add(skipped, { name: "constructor" })
-					.add(
-						constructor,
-						{ name: "toString" }
-					)
-					.add(
-						pick,
-						skipped,
-						constructor,
-						{ join: "any" }
-					)
+					.add(constructor, { name: "toString" })
+					.add(pick, skipped, constructor, { join: "any" })
 					.run()
-				assert.deepEqual(
-					await run,
-					[ "undefined", "value" ]
-				)
+				assert.deepEqual(await run, [ "undefined", "value" ])
 				/** @returns {number[]} */
 				function a() {
 					return [ 1 ]
@@ -7300,9 +5729,7 @@ describe(
 					const day = 86400000
 					let woke = false
 					const run = flow().add(
-						async (
-							/** @type {Context} */ { sleep }
-						) => {
+						async (/** @type {Context} */ { sleep }) => {
 							await sleep(30 * day)
 							woke = true
 						}
@@ -7329,23 +5756,11 @@ describe(
 						.run()
 				)
 				assert.instanceOf(plain, FlowError)
-				assert.equal(
-					/** @type {FlowError} */(plain)/**/.node,
-					"work"
-				)
-				assert.equal(
-					/** @type {FlowError} */(plain)/**/.cause,
-					broken
-				)
+				assert.equal(/** @type {FlowError} */(plain)/**/.node, "work")
+				assert.equal(/** @type {FlowError} */(plain)/**/.cause, broken)
 				assert.equal(runs, 0)
 				throws = 1
-				const caught = flow().add(
-					work,
-					{
-						catch: error => error == broken ? "caught" : "other",
-						when
-					}
-				)
+				const caught = flow().add(work, { catch: error => error == broken ? "caught" : "other", when })
 					.run()
 				assert.equal(await caught, "caught")
 				assert.equal(caught.errors["work"], broken)
@@ -7359,10 +5774,7 @@ describe(
 				const optional = flow().add(work, { optional: true, when })
 					.add(after, work)
 					.run()
-				assert.deepEqual(
-					await optional,
-					[ "after", void 0 ]
-				)
+				assert.deepEqual(await optional, [ "after", void 0 ])
 				assert.equal(optional.nodes["work"], "failed")
 				assert.equal(runs, 0)
 				throws = 1
@@ -7374,10 +5786,7 @@ describe(
 					flow().add(work, { retry: 1, when })
 						.run()
 				)
-				assert.equal(
-					/** @type {FlowError} */(exhausted)/**/.cause,
-					broken
-				)
+				assert.equal(/** @type {FlowError} */(exhausted)/**/.cause, broken)
 				let answer = false
 				throws = 1
 				const skipped = flow().add(
@@ -7396,48 +5805,26 @@ describe(
 					.run()
 				assert.isUndefined(await skipped)
 				assert.equal(skipped.nodes["work"], "skipped")
-				assert.equal(
-					skipped.nodes["after"],
-					"skipped"
-				)
+				assert.equal(skipped.nodes["after"], "skipped")
 				assert.equal(runs, 1)
 				answer = true
-				const each = flow.each(
-					(/** @type {number} */ item) => item * 2
-				)
+				const each = flow.each((/** @type {number} */ item) => item * 2)
 				throws = 1
 				const optional_each = flow().add(items)
-					.add(
-						each,
-						items,
-						{ optional: true, when }
-					)
+					.add(each, items, { optional: true, when })
 					.run()
 				assert.isUndefined(await optional_each)
-				assert.equal(
-					optional_each.nodes["node"],
-					"failed"
-				)
-				assert.equal(
-					optional_each.errors["node"],
-					broken
-				)
+				assert.equal(optional_each.nodes["node"], "failed")
+				assert.equal(optional_each.errors["node"], broken)
 				const code = flow.input("code")
 				throws = 1
 				const input = flow().add(items)
-					.add(
-						code,
-						items,
-						{ catch: () => "no code", when }
-					)
+					.add(code, items, { catch: () => "no code", when })
 					.run()
 				assert.equal(await input, "no code")
 				const sub = flow().add(work, { name: "work" })
 				throws = 1
-				const retried_sub = flow().add(
-					sub,
-					{ name: "sub", retry: 1, when }
-				)
+				const retried_sub = flow().add(sub, { name: "sub", retry: 1, when })
 					.run()
 				assert.equal(await retried_sub, 2)
 				/**
@@ -7480,9 +5867,7 @@ describe(
 		 * @returns {Promise<void>}
 		 */
 		function pause(ms) {
-			return new Promise(
-				resolve => setTimeout(resolve, ms)
-			)
+			return new Promise(resolve => setTimeout(resolve, ms))
 		}
 		/**
 		 * @param {PromiseLike<unknown>} promise
@@ -7490,10 +5875,7 @@ describe(
 		 */
 		function rejection(promise) {
 			return Promise.resolve(promise)
-				.then(
-					() => assert.fail("No error occurred"),
-					error => error
-				)
+				.then(() => assert.fail("No error occurred"), error => error)
 		}
 		/**
 		 * @template T

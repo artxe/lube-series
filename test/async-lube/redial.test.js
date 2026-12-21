@@ -1,12 +1,5 @@
 import { redial } from "async-lube"
-import {
-	afterEach,
-	assert,
-	beforeEach,
-	describe,
-	it,
-	vi
-} from "vitest"
+import { afterEach, assert, beforeEach, describe, it, vi } from "vitest"
 describe(
 	"redial",
 	() => {
@@ -32,11 +25,7 @@ describe(
 						}
 						return Promise.reject(Error("refused"))
 					},
-					{
-						base: 100,
-						most: 1000,
-						signal: stop.signal
-					}
+					{ base: 100, most: 1000, signal: stop.signal }
 				)
 				await vi.advanceTimersByTimeAsync(800)
 				assert.deepEqual(times, [ 0, 100, 300, 700 ])
@@ -59,17 +48,10 @@ describe(
 						}
 						close()
 					},
-					{
-						base: 100,
-						most: 10000,
-						signal: stop.signal
-					}
+					{ base: 100, most: 10000, signal: stop.signal }
 				)
 				await vi.advanceTimersByTimeAsync(700)
-				assert.deepEqual(
-					times,
-					[ 0, 100, 300, 400, 500, 700 ]
-				)
+				assert.deepEqual(times, [ 0, 100, 300, 400, 500, 700 ])
 				stop.abort()
 				await stopped
 			}
@@ -86,17 +68,10 @@ describe(
 						times.push(Date.now() - start)
 						close()
 					},
-					{
-						base: 100,
-						most: 500,
-						signal: stop.signal
-					}
+					{ base: 100, most: 500, signal: stop.signal }
 				)
 				await vi.advanceTimersByTimeAsync(2000)
-				assert.deepEqual(
-					times,
-					[ 0, 100, 300, 700, 1200, 1700 ]
-				)
+				assert.deepEqual(times, [ 0, 100, 300, 700, 1200, 1700 ])
 				stop.abort()
 				await stopped
 			}
@@ -112,11 +87,7 @@ describe(
 						attempts.push(attempt)
 						close()
 					},
-					{
-						base: 1,
-						most: 1,
-						signal: stop.signal
-					}
+					{ base: 1, most: 1, signal: stop.signal }
 				)
 				await vi.advanceTimersByTimeAsync(3)
 				assert.deepEqual(attempts, [ 1, 2, 3, 4 ])
@@ -139,11 +110,7 @@ describe(
 							context.close()
 						}
 					},
-					{
-						base: 100,
-						most: 1000,
-						signal: stop.signal
-					}
+					{ base: 100, most: 1000, signal: stop.signal }
 				)
 				await vi.advanceTimersByTimeAsync(100)
 				assert.equal(calls, 2)
@@ -234,45 +201,13 @@ describe(
 			"rejects bad options with a TypeError",
 			() => {
 				const signal = new AbortController().signal
+				assert.throws(() => redial(connect, /** @type {never} */({})/**/), TypeError, "signal")
+				assert.throws(() => redial(connect, /** @type {never} */(void 0)/**/), TypeError, "signal")
+				assert.throws(() => redial(connect, { base: 0, signal }), TypeError, "base")
+				assert.throws(() => redial(connect, { most: -1, signal }), TypeError, "most")
+				assert.throws(() => redial(connect, { base: 10, most: 5, signal }), TypeError, "most")
 				assert.throws(
-					() => redial(
-						connect,
-						/** @type {never} */({})/**/
-					),
-					TypeError,
-					"signal"
-				)
-				assert.throws(
-					() => redial(
-						connect,
-						/** @type {never} */(void 0)/**/
-					),
-					TypeError,
-					"signal"
-				)
-				assert.throws(
-					() => redial(connect, { base: 0, signal }),
-					TypeError,
-					"base"
-				)
-				assert.throws(
-					() => redial(connect, { most: -1, signal }),
-					TypeError,
-					"most"
-				)
-				assert.throws(
-					() => redial(
-						connect,
-						{ base: 10, most: 5, signal }
-					),
-					TypeError,
-					"most"
-				)
-				assert.throws(
-					() => redial(
-						connect,
-						/** @type {never} */({ signal, wait: 1 })/**/
-					),
+					() => redial(connect, /** @type {never} */({ signal, wait: 1 })/**/),
 					TypeError,
 					"wait"
 				)

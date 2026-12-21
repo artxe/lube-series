@@ -59,14 +59,7 @@ export function memory() {
 			if (rows.get(key)?.version !== expected) {
 				return false
 			}
-			rows.set(
-				key,
-				{
-					data: encode(saved),
-					due: dueAt(saved),
-					version: saved.version
-				}
-			)
+			rows.set(key, { data: encode(saved), due: dueAt(saved), version: saved.version })
 			return true
 		}
 	}
@@ -79,9 +72,7 @@ export function memory() {
  */
 export function sqlite(db, table = "durable_runs") {
 	if (!/^[a-z_]\w*$/i.test(table)) {
-		throw TypeError(
-			`The table name must be an identifier: ${table}`
-		)
+		throw TypeError(`The table name must be an identifier: ${table}`)
 	}
 	db.exec(
 		`create table if not exists ${table} (key text primary key, version integer not null, due integer, data text not null)`
@@ -89,12 +80,8 @@ export function sqlite(db, table = "durable_runs") {
 	db.exec(
 		`create index if not exists ${table}_due on ${table} (due) where due is not null`
 	)
-	const select = db.prepare(
-		`select data from ${table} where key = ?`
-	)
-	const insert = db.prepare(
-		`insert or ignore into ${table} (key, version, due, data) values (?, ?, ?, ?)`
-	)
+	const select = db.prepare(`select data from ${table} where key = ?`)
+	const insert = db.prepare(`insert or ignore into ${table} (key, version, due, data) values (?, ?, ?, ?)`)
 	const update = db.prepare(
 		`update ${table} set version = ?, due = ?, data = ? where key = ? and version = ?`
 	)
@@ -112,13 +99,7 @@ export function sqlite(db, table = "durable_runs") {
 			const due = dueAt(saved) ?? null
 			const { changes } = expected === void 0
 				? insert.run(key, saved.version, due, data)
-				: update.run(
-					saved.version,
-					due,
-					data,
-					key,
-					expected
-				)
+				: update.run(saved.version, due, data, key, expected)
 			return Number(changes) == 1
 		}
 	}

@@ -8,13 +8,7 @@ const token_regex = /[A-Za-z_$][\w$]*|\*/g
  * @returns {string[]}
  */
 function loose_in(type) {
-	const clean = type.replace(
-		string_regex,
-		match => " ".repeat(match.length)
-	).replace(
-		line_star_regex,
-		match => " ".repeat(match.length)
-	)
+	const clean = type.replace(string_regex, match => " ".repeat(match.length)).replace(line_star_regex, match => " ".repeat(match.length))
 	/** @type {string[]} */
 	const found = []
 	for (const match of clean.matchAll(token_regex)) {
@@ -60,9 +54,7 @@ export default {
 								break
 							}
 						}
-						for (const type of loose_in(
-							comment.value.slice(open + 1, close)
-						)) {
+						for (const type of loose_in(comment.value.slice(open + 1, close))) {
 							context.report(
 								{
 									data: { type },
@@ -77,38 +69,14 @@ export default {
 					}
 				}
 			},
-			TSAnyKeyword(
-				/** @type {import("estree").Node} */ node
-			) {
-				context.report(
-					{
-						data: { type: "any" },
-						messageId: "loose",
-						node
-					}
-				)
+			TSAnyKeyword(/** @type {import("estree").Node} */ node) {
+				context.report({ data: { type: "any" }, messageId: "loose", node })
 			},
-			TSObjectKeyword(
-				/** @type {import("estree").Node} */ node
-			) {
-				context.report(
-					{
-						data: { type: "object" },
-						messageId: "loose",
-						node
-					}
-				)
+			TSObjectKeyword(/** @type {import("estree").Node} */ node) {
+				context.report({ data: { type: "object" }, messageId: "loose", node })
 			},
-			"TSTypeReference[typeName.name='Object']"(
-				/** @type {import("estree").Node} */ node
-			) {
-				context.report(
-					{
-						data: { type: "Object" },
-						messageId: "loose",
-						node
-					}
-				)
+			"TSTypeReference[typeName.name='Object']"(/** @type {import("estree").Node} */ node) {
+				context.report({ data: { type: "Object" }, messageId: "loose", node })
 			}
 		}
 	},

@@ -3,20 +3,11 @@ import lube from "eslint-plugin-lube"
 /** @type {import("eslint").Linter.Config[]} */
 export default [
 	{
-		ignores: [
-			".claude/settings*.json",
-			".claude/scripts/**",
-			".tmp/**",
-			"packages/*/types/**"
-		]
+		ignores: [ ".claude/settings*.json", ".claude/scripts/**", ".tmp/**", "packages/*/types/**" ]
 	},
 	{
 		files: [ "**/*.js", "**/*.json", "**/*.ts" ],
-		languageOptions: {
-			ecmaVersion: "latest",
-			parser,
-			sourceType: "module"
-		},
+		languageOptions: { ecmaVersion: "latest", parser, sourceType: "module" },
 		plugins: lube.configs.strict.plugins,
 		rules: { ...lube.configs.strict.rules }
 	},
@@ -24,9 +15,7 @@ export default [
 		files: [ "**/*.js" ],
 		languageOptions: {
 			parserOptions: {
-				projectService: {
-					allowDefaultProject: [ "vitest.config.js" ]
-				},
+				projectService: { allowDefaultProject: [ "vitest.config.js" ] },
 				tsconfigRootDir: import.meta.dirname
 			}
 		}

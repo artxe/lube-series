@@ -23,8 +23,6 @@ import letters_of from "./letters_of.js"
 export default function(text) {
 	const letters = letters_of(text)
 	const last = letters.length - 1
-	return letters.map(
-		(letter, index) => get_letter_range(letter, () => "", index == last)
-	)
+	return letters.map((letter, index) => get_letter_range(letter, () => "", index == last))
 		.join("")
 }

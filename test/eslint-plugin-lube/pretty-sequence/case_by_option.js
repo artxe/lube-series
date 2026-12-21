@@ -13,12 +13,7 @@ export function cases(valid, invalid) {
 			a,b,c
 			`,
 			options: [
-				{
-					checkArray: false,
-					checkCall: false,
-					checkObject: false,
-					checkSequence: false
-				}
+				{ checkArray: false, checkCall: false, checkObject: false, checkSequence: false }
 			]
 		},
 		{
@@ -30,17 +25,9 @@ export function cases(valid, invalid) {
 			new C(a,b)
 			var {a,b} = c
 			`,
-			options: [
-				{
-					checkArray: false,
-					checkCall: false,
-					checkObject: false
-				}
-			]
+			options: [ { checkArray: false, checkCall: false, checkObject: false } ]
 		},
-		{
-			code: "var value = `${`${[a,b,c]}`}`"
-		},
+		{ code: "var value = `${`${[a,b,c]}`}`" },
 		{
 			code: `
 			var value = {
@@ -128,9 +115,7 @@ export function cases(valid, invalid) {
 			var value = \`\${[a,b,c]}\`
 			`,
 			errors: [ { messageId: "single_line" } ],
-			options: [
-				{ ignoreTemplateLiteral: false }
-			],
+			options: [ { ignoreTemplateLiteral: false } ],
 			output: `
 			var value = \`\${[ a, b, c ]}\`
 			`

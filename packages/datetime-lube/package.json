@@ -1,22 +1,10 @@
 {
 	"author": "artxe",
-	"bugs": {
-		"url": "https://github.com/artxe/lube-series/issues"
-	},
+	"bugs": { "url": "https://github.com/artxe/lube-series/issues" },
 	"description": "Simplify Date Manipulation with Time Zones in JavaScript",
 	"engines": { "node": ">=18" },
-	"exports": {
-		".": {
-			"types": "./types/index.d.ts",
-			"default": "./src/index.js"
-		}
-	},
-	"files": [
-		"CHANGELOG.md",
-		"public.d.ts",
-		"src",
-		"types"
-	],
+	"exports": { ".": { "types": "./types/index.d.ts", "default": "./src/index.js" } },
+	"files": [ "CHANGELOG.md", "public.d.ts", "src", "types" ],
 	"homepage": "https://github.com/artxe/lube-series/tree/master/packages/datetime-lube#readme",
 	"keywords": [
 		"date",
@@ -50,8 +38,6 @@
 	"sideEffects": false,
 	"type": "module",
 	"types": "types/index.d.ts",
-	"typesVersions": {
-		"*": { "*": [ "types/index.d.ts" ] }
-	},
+	"typesVersions": { "*": { "*": [ "types/index.d.ts" ] } },
 	"version": "1.0.1"
 }

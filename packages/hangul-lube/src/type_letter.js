@@ -17,11 +17,7 @@ import {
 function moved_final(head, parts, medial) {
 	const final = /** @type {string} */(final_letters[parts.final - 1])/**/
 	const [ keep, move ] = compound_consonant_letters[final] ?? [ "", final ]
-	return head + syllable(parts.initial, parts.medial, keep) + syllable(
-		initial_letters.indexOf(move),
-		medial,
-		""
-	)
+	return head + syllable(parts.initial, parts.medial, keep) + syllable(initial_letters.indexOf(move), medial, "")
 }
 /**
  * Types one key on a two-set (dubeolsik) Korean keyboard: returns the text with the key composed into
@@ -55,19 +51,11 @@ export default function(text, letter) {
 	const medial = single ? medial_letters.indexOf(letter) : -1
 	if (medial >= 0 && last) {
 		if (initial_letters.includes(last)) {
-			return head + syllable(
-				initial_letters.indexOf(last),
-				medial,
-				""
-			)
+			return head + syllable(initial_letters.indexOf(last), medial, "")
 		}
 		const pair = compound_consonant_letters[last]
 		if (pair) {
-			return head + pair[0] + syllable(
-				initial_letters.indexOf(pair[1]),
-				medial,
-				""
-			)
+			return head + pair[0] + syllable(initial_letters.indexOf(pair[1]), medial, "")
 		}
 		if (parts && parts.final > 0) {
 			return moved_final(head, parts, medial)
@@ -75,11 +63,7 @@ export default function(text, letter) {
 		const joined = joined_vowels[(parts ? medial_letters.charAt(parts.medial) : last) + letter]
 		if (joined) {
 			return head + (parts
-				? syllable(
-					parts.initial,
-					medial_letters.indexOf(joined),
-					""
-				)
+				? syllable(parts.initial, medial_letters.indexOf(joined), "")
 				: joined)
 		}
 	} else if (single && initial_letters.includes(letter) && last) {

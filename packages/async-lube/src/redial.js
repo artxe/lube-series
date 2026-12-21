@@ -27,23 +27,15 @@ import { clamp_delay, on_abort } from "./signal.js"
  * @returns {Promise<void>}
  */
 export function redial(connect, options) {
-	check_options(
-		options,
-		[ "base", "most", "signal" ],
-		"redial"
-	)
+	check_options(options, [ "base", "most", "signal" ], "redial")
 	const signal = options?.signal
 	if (!(signal instanceof AbortSignal)) {
-		throw TypeError(
-			"The signal of redial() must be an AbortSignal"
-		)
+		throw TypeError("The signal of redial() must be an AbortSignal")
 	}
 	const base = options.base ?? 1000
 	const most = options.most ?? 30000
 	if (!(typeof base == "number" && base > 0)) {
-		throw TypeError(
-			"The base of redial() must be a positive number of milliseconds"
-		)
+		throw TypeError("The base of redial() must be a positive number of milliseconds")
 	}
 	if (!(typeof most == "number" && most >= base)) {
 		throw TypeError(
@@ -81,16 +73,7 @@ export function redial(connect, options) {
 				current = controller
 				count++
 				try {
-					Promise.resolve(
-						connect(
-							{
-								attempt: count,
-								close,
-								open,
-								signal: controller.signal
-							}
-						)
-					).catch(close)
+					Promise.resolve(connect({ attempt: count, close, open, signal: controller.signal })).catch(close)
 				} catch {
 					close()
 				}
@@ -107,15 +90,7 @@ export function redial(connect, options) {
 						return
 					}
 					failures = opened ? 0 : failures + 1
-					timer = setTimeout(
-						start,
-						clamp_delay(
-							Math.min(
-								base * 2 ** Math.max(failures - 1, 0),
-								most
-							)
-						)
-					)
+					timer = setTimeout(start, clamp_delay(Math.min(base * 2 ** Math.max(failures - 1, 0), most)))
 				}
 				/** @returns {void} */
 				function open() {

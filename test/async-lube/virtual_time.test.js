@@ -1,13 +1,4 @@
-import {
-	TimeoutError,
-	channel,
-	debounce,
-	every,
-	flow,
-	http,
-	throttle,
-	until
-} from "async-lube"
+import { TimeoutError, channel, debounce, every, flow, http, throttle, until } from "async-lube"
 import { afterEach, assert, describe, it, vi } from "vitest"
 describe(
 	"virtual time",
@@ -23,15 +14,10 @@ describe(
 				const started = Date.now()
 				const controller = new AbortController()
 				const polling = (async () => {
-					for await (const tick of every(
-						1000,
-						{ signal: controller.signal }
-					)) {
+					for await (const tick of every(1000, { signal: controller.signal })) {
 						ticks.push([ tick, Date.now() - started ])
 						if (tick == 2) {
-							await new Promise(
-								resolve => setTimeout(resolve, 2500)
-							)
+							await new Promise(resolve => setTimeout(resolve, 2500))
 						}
 					}
 				})()
@@ -39,10 +25,7 @@ describe(
 				assert.deepEqual(ticks, [])
 				await vi.advanceTimersByTimeAsync(1)
 				await vi.advanceTimersByTimeAsync(1000)
-				assert.deepEqual(
-					ticks,
-					[ [ 1, 1000 ], [ 2, 2000 ] ]
-				)
+				assert.deepEqual(ticks, [ [ 1, 1000 ], [ 2, 2000 ] ])
 				await vi.advanceTimersByTimeAsync(2500)
 				assert.deepEqual(ticks.at(-1), [ 3, 4500 ])
 				await vi.advanceTimersByTimeAsync(1000)
@@ -55,10 +38,7 @@ describe(
 				/** @type {number[]} */
 				const quick = []
 				const bounded = (async () => {
-					for await (const tick of until(
-						every(1000, { immediate: true }),
-						stop
-					)) {
+					for await (const tick of until(every(1000, { immediate: true }), stop)) {
 						quick.push(tick)
 					}
 				})()
@@ -78,20 +58,8 @@ describe(
 				vi.useFakeTimers()
 				let calls = 0
 				const approve = flow.input("approve")
-				const run = flow().add(
-					poll,
-					{
-						retry: { count: 5, delay: day }
-					}
-				)
-					.add(
-						approve,
-						poll,
-						{
-							catch: () => "expired",
-							timeout: 7 * day
-						}
-					)
+				const run = flow().add(poll, { retry: { count: 5, delay: day } })
+					.add(approve, poll, { catch: () => "expired", timeout: 7 * day })
 					.run()
 				await vi.advanceTimersByTimeAsync(2 * day)
 				assert.equal(calls, 3)
@@ -101,19 +69,13 @@ describe(
 				const approval = flow().add(
 					approve,
 					{
-						catch: (
-							_error,
-							/** @type {import("async-lube").NodeContext} */ { key }
-						) => `expired ${JSON.stringify(key)}`,
+						catch: (_error, /** @type {import("async-lube").NodeContext} */ { key }) => `expired ${JSON.stringify(key)}`,
 						timeout: 40 * day
 					}
 				)
 					.run()
 				await vi.advanceTimersByTimeAsync(30 * day)
-				assert.equal(
-					approval.nodes["approve"],
-					"waiting"
-				)
+				assert.equal(approval.nodes["approve"], "waiting")
 				await vi.advanceTimersByTimeAsync(10 * day)
 				assert.equal(await approval, "expired \"\"")
 				/** @returns {number} */
@@ -134,21 +96,10 @@ describe(
 				const api = http(
 					{
 						base: "https://api.test",
-						fetch: async () => new Response(
-							String(++sent),
-							{
-								headers: {
-									"Content-Type": "application/json"
-								}
-							}
-						)
+						fetch: async () => new Response(String(++sent), { headers: { "Content-Type": "application/json" } })
 					}
 				)
-				const request = api.get(
-					"/search",
-					{ q: "a" },
-					{ debounce: 300 }
-				)
+				const request = api.get("/search", { q: "a" }, { debounce: 300 })
 				await vi.advanceTimersByTimeAsync(299)
 				assert.equal(sent, 0)
 				await vi.advanceTimersByTimeAsync(1)
@@ -157,10 +108,7 @@ describe(
 					{
 						base: "https://api.test",
 						fetch: (_, init) => new Promise(
-							(_resolve, reject) => init?.signal?.addEventListener(
-								"abort",
-								() => reject(init.signal?.reason)
-							)
+							(_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason))
 						),
 						timeout: 5000
 					}

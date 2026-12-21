@@ -61,12 +61,7 @@ function append_query(pairs, key, value) {
  * @param {((params: import("../../public.js").QueryParams) => string)=} serialize
  * @returns {string}
  */
-export function build_url(
-	base,
-	path,
-	params,
-	serialize = serialize_query
-) {
+export function build_url(base, path, params, serialize = serialize_query) {
 	const source = params ?? {}
 	/** @type {Record<string, import("../../public.js").QueryValue>} */
 	const rest = { ...source }
@@ -75,9 +70,7 @@ export function build_url(
 	let url = fill(path)
 	if (base && !absolute_regex.test(url)) {
 		const split_index = base.search(/[?#]/)
-		const base_path = fill(
-			split_index < 0 ? base : base.slice(0, split_index)
-		)
+		const base_path = fill(split_index < 0 ? base : base.slice(0, split_index))
 		const base_query = split_index < 0 || base[split_index] != "?"
 			? ""
 			: /** @type {string} */(base.slice(split_index + 1).split("#")[0])/**/
@@ -106,14 +99,10 @@ export function build_url(
 						? value.toISOString()
 						: String(value)
 				if (!value_text) {
-					throw TypeError(
-						`Missing path parameter "${name}" for ${text}`
-					)
+					throw TypeError(`Missing path parameter "${name}" for ${text}`)
 				}
 				if (dot_segment_regex.test(value_text)) {
-					throw TypeError(
-						`Path parameter "${name}" cannot be "${value_text}"`
-					)
+					throw TypeError(`Path parameter "${name}" cannot be "${value_text}"`)
 				}
 				used.push(name)
 				return "/" + encodeURIComponent(value_text)
@@ -132,8 +121,6 @@ export function serialize_query(params) {
 	for (const key of Object.keys(params)) {
 		append_query(pairs, key, params[key])
 	}
-	return pairs.map(
-		([ key, value ]) => encodeURIComponent(key) + "=" + encodeURIComponent(value)
-	)
+	return pairs.map(([ key, value ]) => encodeURIComponent(key) + "=" + encodeURIComponent(value))
 		.join("&")
 }

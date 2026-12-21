@@ -2,12 +2,7 @@
 /** @import { DurableContext } from "../../public.js" */
 import { check_options } from "../options.js"
 import { clamp_delay, noop, sleep_until } from "../signal.js"
-import {
-	error_from,
-	saved_error,
-	store_error,
-	timeout_error
-} from "./error.js"
+import { error_from, saved_error, store_error, timeout_error } from "./error.js"
 import { entry_of, fail, unblock } from "./journal.js"
 import { copy, json_problem } from "./json.js"
 import { SUSPENDED, lose, refuse } from "./lease.js"
@@ -30,13 +25,9 @@ function check_idle(d, execution) {
 			if (!execution.blocked.length || execution.flights || execution.lost || execution.finished) {
 				return
 			}
-			const wakes = execution.blocked.flatMap(
-				item => item.wake == null ? [] : [ item.wake ]
-			)
+			const wakes = execution.blocked.flatMap(item => item.wake == null ? [] : [ item.wake ])
 			const { saved } = execution
-			saved.status = execution.blocked.some(
-				item => item.status == "waiting"
-			)
+			saved.status = execution.blocked.some(item => item.status == "waiting")
 				? "waiting"
 				: "sleeping"
 			unclaim(saved)
@@ -48,10 +39,7 @@ function check_idle(d, execution) {
 			void persist(d, execution).then(
 				written => {
 					if (!written) {
-						lose(
-							execution,
-							store_error(execution.fault)
-						)
+						lose(execution, store_error(execution.fault))
 						return
 					}
 					execution.interrupt(SUSPENDED)
@@ -77,11 +65,7 @@ export function context_of(d, execution) {
 		signal,
 		sleep(name, ms) {
 			if (!(Number.isFinite(ms) && ms >= 0)) {
-				return Promise.reject(
-					TypeError(
-						"The ms of sleep() must be a non-negative number of milliseconds"
-					)
-				)
+				return Promise.reject(TypeError("The ms of sleep() must be a non-negative number of milliseconds"))
 			}
 			const refused = refuse(execution)
 			if (refused) {
@@ -124,33 +108,18 @@ export function context_of(d, execution) {
 			const entry = entry_of(execution, name, "step")
 			if (entry.done) {
 				return entry.error
-					? fail(
-						execution,
-						entry,
-						error_from(entry.error)
-					)
-					: Promise.resolve(
-						/** @type {never} */(copy(entry.value))/**/
-					)
+					? fail(execution, entry, error_from(entry.error))
+					: Promise.resolve(/** @type {never} */(copy(entry.value))/**/)
 			}
 			execution.flights++
 			return Promise.resolve()
-				.then(
-					() => refuse(execution) ?? work(
-						{
-							key: `${key}:${index + 1}:${name}`,
-							signal
-						}
-					)
-				)
+				.then(() => refuse(execution) ?? work({ key: `${key}:${index + 1}:${name}`, signal }))
 				.then(
 					value => {
 						const problem = json_problem(value)
 						if (problem) {
 							return failed(
-								TypeError(
-									`The result of step "${name}" of run "${key}" is not a JSON value: ${problem}`
-								)
+								TypeError(`The result of step "${name}" of run "${key}" is not a JSON value: ${problem}`)
 							)
 						}
 						entry.done = true
@@ -182,21 +151,13 @@ export function context_of(d, execution) {
 		},
 		wait(name, wait_options = {}) {
 			try {
-				check_options(
-					wait_options,
-					[ "timeout", "until" ],
-					"wait"
-				)
+				check_options(wait_options, [ "timeout", "until" ], "wait")
 				const { timeout, until } = wait_options
 				if (!(timeout == null || Number.isFinite(timeout) && timeout >= 0)) {
-					throw TypeError(
-						"The timeout of wait() must be a non-negative number of milliseconds"
-					)
+					throw TypeError("The timeout of wait() must be a non-negative number of milliseconds")
 				}
 				if (!(until == null || Math.abs(until) <= 8640000000000000)) {
-					throw TypeError(
-						"The until of wait() must be a time in milliseconds since the epoch"
-					)
+					throw TypeError("The until of wait() must be a time in milliseconds since the epoch")
 				}
 			} catch (error) {
 				return Promise.reject(error)
@@ -209,14 +170,8 @@ export function context_of(d, execution) {
 			const { timeout } = wait_options
 			if (entry.done) {
 				return entry.timed_out
-					? fail(
-						execution,
-						entry,
-						timeout_error(entry, wait_options)
-					)
-					: Promise.resolve(
-						/** @type {never} */(copy(entry.value))/**/
-					)
+					? fail(execution, entry, timeout_error(entry, wait_options))
+					: Promise.resolve(/** @type {never} */(copy(entry.value))/**/)
 			}
 			const fresh = entry.until == null
 			if (fresh) {
@@ -224,10 +179,7 @@ export function context_of(d, execution) {
 					entry.until = Date.now() + timeout
 				}
 				if (wait_options.until != null) {
-					entry.until = Math.min(
-						entry.until ?? Infinity,
-						wait_options.until
-					)
+					entry.until = Math.min(entry.until ?? Infinity, wait_options.until)
 				}
 			}
 			const event = execution.saved.events?.[name]?.[0]
@@ -236,9 +188,7 @@ export function context_of(d, execution) {
 				entry.done = true
 				entry.value = event.value
 				void persist(d, execution)
-				return Promise.resolve(
-					/** @type {never} */(copy(event.value))/**/
-				)
+				return Promise.resolve(/** @type {never} */(copy(event.value))/**/)
 			}
 			if (fresh && entry.until != null) {
 				void persist(d, execution)
@@ -267,12 +217,7 @@ export function context_of(d, execution) {
 					} else {
 						timer = setTimeout(
 							expire,
-							clamp_delay(
-								Math.min(
-									d.idle_ms,
-									until == null ? Infinity : until - Date.now()
-								)
-							)
+							clamp_delay(Math.min(d.idle_ms, until == null ? Infinity : until - Date.now()))
 						)
 					}
 					waiter.clear = () => clearTimeout(timer)
@@ -306,10 +251,7 @@ export function context_of(d, execution) {
 							check_idle(d, execution)
 						}
 						if (until != null) {
-							timer = setTimeout(
-								expire,
-								clamp_delay(until - Date.now())
-							)
+							timer = setTimeout(expire, clamp_delay(until - Date.now()))
 						}
 					}
 					/**
@@ -323,10 +265,7 @@ export function context_of(d, execution) {
 						entry.timed_out = true
 						void persist(d, execution)
 						const error = timeout_error(entry, wait_options)
-						execution.failures.set(
-							error,
-							{ entry, reached: execution.cursor }
-						)
+						execution.failures.set(error, { entry, reached: execution.cursor })
 						reject(error)
 					}
 				}

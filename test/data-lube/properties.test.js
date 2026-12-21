@@ -1,11 +1,4 @@
-import {
-	deepCopy,
-	deepDiff,
-	deepEqual,
-	deepFreeze,
-	deepPatch,
-	deepUpdate
-} from "data-lube"
+import { deepCopy, deepDiff, deepEqual, deepFreeze, deepPatch, deepUpdate } from "data-lube"
 import { types } from "node:util"
 import { assert, describe, it } from "vitest"
 describe(
@@ -30,49 +23,18 @@ describe(
 					const after = { root: make(random, 0) }
 					const snapshot = deepCopy(before)
 					const changes = deepDiff(before, after)
-					assert.isTrue(
-						deepEqual(
-							deepPatch(before, changes),
-							after
-						),
-						`seed ${seed}`
-					)
-					assert.isTrue(
-						deepEqual(before, snapshot),
-						`seed ${seed}`
-					)
-					assert.deepEqual(
-						deepDiff(after, deepCopy(after)),
-						[],
-						`seed ${seed}`
-					)
+					assert.isTrue(deepEqual(deepPatch(before, changes), after), `seed ${seed}`)
+					assert.isTrue(deepEqual(before, snapshot), `seed ${seed}`)
+					assert.deepEqual(deepDiff(after, deepCopy(after)), [], `seed ${seed}`)
 					const frozen = deepFreeze(deepCopy(before))
-					assert.isTrue(
-						deepEqual(
-							deepPatch(frozen, deepDiff(frozen, after)),
-							after
-						),
-						`seed ${seed}`
-					)
-					assert.isFalse(
-						has_frozen(after),
-						`seed ${seed}`
-					)
+					assert.isTrue(deepEqual(deepPatch(frozen, deepDiff(frozen, after)), after), `seed ${seed}`)
+					assert.isFalse(has_frozen(after), `seed ${seed}`)
 					const source = make(random, 0)
 					const target = make(random, 0, true)
 					const frozen_source = deepFreeze(deepCopy(source))
-					const applied = deepPatch(
-						frozen_source,
-						deepDiff(frozen_source, target)
-					)
-					assert.isTrue(
-						deepEqual(applied, target),
-						`seed ${seed}`
-					)
-					assert.isFalse(
-						has_broken_member(applied),
-						`seed ${seed}`
-					)
+					const applied = deepPatch(frozen_source, deepDiff(frozen_source, target))
+					assert.isTrue(deepEqual(applied, target), `seed ${seed}`)
+					assert.isFalse(has_broken_member(applied), `seed ${seed}`)
 					const shared = new Set()
 					has_object(
 						target,
@@ -90,18 +52,12 @@ describe(
 						}
 					)
 					assert.isFalse(
-						has_object(
-							target,
-							item => Object.isFrozen(item) && !shared.has(item)
-						),
+						has_object(target, item => Object.isFrozen(item) && !shared.has(item)),
 						`seed ${seed}`
 					)
 					if (applied && typeof applied == "object" && frozen_source && typeof frozen_source == "object" && !(frozen_source instanceof Date)) {
 						assert.isFalse(
-							has_object(
-								applied,
-								item => !Object.isFrozen(item) && !ArrayBuffer.isView(item)
-							),
+							has_object(applied, item => !Object.isFrozen(item) && !ArrayBuffer.isView(item)),
 							`seed ${seed}`
 						)
 					}
@@ -125,12 +81,7 @@ describe(
 						const steps = 1 + (seed + round) % 4
 						const reference_random = create_random(seed * 7919 + round)
 						for (let i = 0; i < steps; i++) {
-							mutate(
-								expected,
-								reference_random,
-								0,
-								expected
-							)
+							mutate(expected, reference_random, 0, expected)
 						}
 						const draft_random = create_random(seed * 7919 + round)
 						/**
@@ -141,24 +92,11 @@ describe(
 							for (let i = 0; i < steps; i++) {
 								mutate(draft, draft_random, 0, draft)
 							}
-							assert.isTrue(
-								deepEqual(draft, expected),
-								`seed ${seed} round ${round}`
-							)
+							assert.isTrue(deepEqual(draft, expected), `seed ${seed} round ${round}`)
 							const current = deepCopy(draft)
-							assert.isFalse(
-								has_proxy(current),
-								`seed ${seed} round ${round}`
-							)
-							assert.isTrue(
-								same_shape(current, expected),
-								`seed ${seed} round ${round}`
-							)
-							assert.deepEqual(
-								deepDiff(expected, draft),
-								[],
-								`seed ${seed} round ${round}`
-							)
+							assert.isFalse(has_proxy(current), `seed ${seed} round ${round}`)
+							assert.isTrue(same_shape(current, expected), `seed ${seed} round ${round}`)
+							assert.deepEqual(deepDiff(expected, draft), [], `seed ${seed} round ${round}`)
 						}
 						next = round == 1
 							? await deepUpdate(
@@ -169,42 +107,20 @@ describe(
 								},
 								{ graph: next === input }
 							)
-							: deepUpdate(
-								/** @type {typeof base} */(next)/**/,
-								recipe,
-								{ graph: next === input }
-							)
-						assert.isTrue(
-							deepEqual(next, expected),
-							`seed ${seed} round ${round}`
-						)
-						assert.isTrue(
-							same_shape(next, expected),
-							`seed ${seed} round ${round}`
-						)
-						assert.isFalse(
-							has_proxy(next),
-							`seed ${seed} round ${round}`
-						)
+							: deepUpdate(/** @type {typeof base} */(next)/**/, recipe, { graph: next === input })
+						assert.isTrue(deepEqual(next, expected), `seed ${seed} round ${round}`)
+						assert.isTrue(same_shape(next, expected), `seed ${seed} round ${round}`)
+						assert.isFalse(has_proxy(next), `seed ${seed} round ${round}`)
 						if (frozen) {
 							assert.isFalse(
-								has_object(
-									next,
-									item => !Object.isFrozen(item) && !ArrayBuffer.isView(item)
-								),
+								has_object(next, item => !Object.isFrozen(item) && !ArrayBuffer.isView(item)),
 								`seed ${seed} round ${round}`
 							)
 						}
 						expected = deepCopy(expected)
 					}
-					assert.isTrue(
-						deepEqual(input, snapshot),
-						`seed ${seed}`
-					)
-					assert.isTrue(
-						same_shape(input, snapshot),
-						`seed ${seed}`
-					)
+					assert.isTrue(deepEqual(input, snapshot), `seed ${seed}`)
+					assert.isTrue(same_shape(input, snapshot), `seed ${seed}`)
 				}
 			}
 		)
@@ -213,30 +129,15 @@ describe(
 			() => {
 				for (let seed = 0; seed < 200; seed++) {
 					const { root } = make_graph(create_random(seed))
-					const list = Array.from(
-						{ length: seed % 80 },
-						(_, id) => ({ id })
-					)
-					const base = {
-						list,
-						root,
-						tail: {
-							first: list[seed % 50] ?? { id: -1 },
-							root
-						}
-					}
+					const list = Array.from({ length: seed % 80 }, (_, id) => ({ id }))
+					const base = { list, root, tail: { first: list[seed % 50] ?? { id: -1 }, root } }
 					const snapshot = deepCopy(base)
 					const expected = deepCopy(base)
 					Object.assign(expected.tail.first, { seed })
 					const steps = 1 + seed % 4
 					const reference_random = create_random(seed * 7919)
 					for (let i = 0; i < steps; i++) {
-						mutate(
-							expected,
-							reference_random,
-							0,
-							expected
-						)
+						mutate(expected, reference_random, 0, expected)
 					}
 					const draft_random = create_random(seed * 7919)
 					const next = deepUpdate(
@@ -265,18 +166,9 @@ describe(
 							}
 						}
 					)
-					assert.isTrue(
-						deepEqual(next, expected),
-						`seed ${seed}`
-					)
-					assert.isTrue(
-						same_shape(next, expected),
-						`seed ${seed}`
-					)
-					assert.isTrue(
-						same_shape(base, snapshot),
-						`seed ${seed}`
-					)
+					assert.isTrue(deepEqual(next, expected), `seed ${seed}`)
+					assert.isTrue(same_shape(next, expected), `seed ${seed}`)
+					assert.isTrue(same_shape(base, snapshot), `seed ${seed}`)
 				}
 			}
 		)
@@ -367,9 +259,7 @@ describe(
 		 * @returns {boolean | Date | Map<string | { id: number }, unknown> | number | unknown[] | { [key: string]: ReturnType<typeof make> } | Set<number | { id: number, value: ReturnType<typeof make> }> | string | null | undefined}
 		 */
 		function make(random, depth, instances = false) {
-			const pick = Math.floor(
-				random() * (depth > 3 ? 5 : 10)
-			)
+			const pick = Math.floor(random() * (depth > 3 ? 5 : 10))
 			const size = Math.floor(random() * 4)
 			switch (pick) {
 			case 0:
@@ -386,23 +276,14 @@ describe(
 			case 5:
 			case 6: {
 				const fields = Object.fromEntries(
-					Array.from(
-						{ length: size },
-						(_, i) => [
-							`k${i}`,
-							make(random, depth + 1, instances)
-						]
-					)
+					Array.from({ length: size }, (_, i) => [ `k${i}`, make(random, depth + 1, instances) ])
 				)
 				return instances && random() < 0.3
 					? /** @type {Record<string, ReturnType<typeof make>>} */(/** @type {unknown} */(new Member(fields)))/**/
 					: fields
 			}
 			case 7:
-				return Array.from(
-					{ length: size },
-					() => make(random, depth + 1, instances)
-				)
+				return Array.from({ length: size }, () => make(random, depth + 1, instances))
 			case 8:
 				return new Map(
 					Array.from(
@@ -421,10 +302,7 @@ describe(
 						{ length: size },
 						(_, i) => random() < 0.5
 							? i
-							: {
-								id: i,
-								value: make(random, depth + 2, instances)
-							}
+							: { id: i, value: make(random, depth + 2, instances) }
 					)
 				)
 			}
@@ -490,15 +368,10 @@ describe(
 		 */
 		function members_of(value) {
 			return value instanceof Map
-				? [
-					...value.keys(),
-					...value.values()
-				]
+				? [ ...value.keys(), ...value.values() ]
 				: value instanceof Set || Array.isArray(value)
 					? [ ...value ]
-					: Object.values(
-						/** @type {Record<string, unknown>} */(value)/**/
-					)
+					: Object.values(/** @type {Record<string, unknown>} */(value)/**/)
 		}
 		/**
 		 * @param {ReturnType<typeof make>} target
@@ -525,30 +398,17 @@ describe(
 				} else if (choice < 0.6) {
 					target[index] = reach(root, random)
 				} else if (index < target.length && target[index] && typeof target[index] == "object") {
-					mutate(
-						/** @type {ReturnType<typeof make>} */(target[index])/**/,
-						random,
-						depth + 1,
-						root
-					)
+					mutate(/** @type {ReturnType<typeof make>} */(target[index])/**/, random, depth + 1, root)
 				}
 			} else if (target instanceof Map) {
 				const keys = [ ...target.keys() ]
 				const key = keys[Math.floor(random() * keys.length)]
 				if (choice < 0.2 && keys.length) {
-					target.delete(
-						/** @type {NonNullable<typeof key>} */(key)/**/
-					)
+					target.delete(/** @type {NonNullable<typeof key>} */(key)/**/)
 				} else if (choice < 0.35) {
-					target.set(
-						`n${Math.floor(random() * 4)}`,
-						make(random, depth)
-					)
+					target.set(`n${Math.floor(random() * 4)}`, make(random, depth))
 				} else if (choice < 0.4) {
-					target.set(
-						`n${Math.floor(random() * 4)}`,
-						reach(root, random)
-					)
+					target.set(`n${Math.floor(random() * 4)}`, reach(root, random))
 				} else if (choice < 0.5) {
 					target.clear()
 				} else if (choice < 0.6) {
@@ -561,44 +421,24 @@ describe(
 						if (action < 0.3) {
 							target.delete(item)
 						} else if (action < 0.5) {
-							target.set(
-								`n${Math.floor(random() * 4)}`,
-								make(random, depth)
-							)
+							target.set(`n${Math.floor(random() * 4)}`, make(random, depth))
 						} else if (value && typeof value == "object") {
-							mutate(
-								/** @type {ReturnType<typeof make>} */(value)/**/,
-								random,
-								depth + 1,
-								root
-							)
+							mutate(/** @type {ReturnType<typeof make>} */(value)/**/, random, depth + 1, root)
 						}
 					}
 				} else if (keys.length) {
-					const value = target.get(
-						/** @type {NonNullable<typeof key>} */(key)/**/
-					)
+					const value = target.get(/** @type {NonNullable<typeof key>} */(key)/**/)
 					if (value && typeof value == "object") {
-						mutate(
-							/** @type {ReturnType<typeof make>} */(value)/**/,
-							random,
-							depth + 1,
-							root
-						)
+						mutate(/** @type {ReturnType<typeof make>} */(value)/**/, random, depth + 1, root)
 					} else {
-						target.set(
-							/** @type {NonNullable<typeof key>} */(key)/**/,
-							make(random, depth)
-						)
+						target.set(/** @type {NonNullable<typeof key>} */(key)/**/, make(random, depth))
 					}
 				}
 			} else if (target instanceof Set) {
 				const values = [ ...target ]
 				const value = values[Math.floor(random() * values.length)]
 				if (choice < 0.3 && values.length) {
-					target.delete(
-						/** @type {NonNullable<typeof value>} */(value)/**/
-					)
+					target.delete(/** @type {NonNullable<typeof value>} */(value)/**/)
 				} else if (choice < 0.5) {
 					target.add(Math.floor(random() * 6))
 				} else if (choice < 0.6) {
@@ -694,12 +534,8 @@ describe(
 						stack.push(left[i], right[i])
 					}
 				} else {
-					const keys = Object.keys(
-						/** @type {Record<string, unknown>} */(x)/**/
-					).sort()
-					if (keys.join() != Object.keys(
-						/** @type {Record<string, unknown>} */(y)/**/
-					).sort()
+					const keys = Object.keys(/** @type {Record<string, unknown>} */(x)/**/).sort()
+					if (keys.join() != Object.keys(/** @type {Record<string, unknown>} */(y)/**/).sort()
 						.join()) {
 						return false
 					}

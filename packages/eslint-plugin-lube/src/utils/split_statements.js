@@ -36,15 +36,11 @@ function split_statements(rule) {
 								const start = statements.indexOf(node)
 								for (let index = start; index < statements.length; index++) {
 									const statement = /** @type {import("../../private.js").AstNode} */(statements[index])/**/
-									const token = /** @type {import("eslint").AST.Token} */(source_code.getTokenBefore(
-										/** @type {import("estree").Node} */(statement)/**/
-									))/**/
+									const token = /** @type {import("eslint").AST.Token} */(source_code.getTokenBefore(/** @type {import("estree").Node} */(statement)/**/))/**/
 									if (statement != node) {
 										const last = /** @type {import("eslint").AST.Token} */(source_code.getLastToken(
 											/** @type {import("estree").Node} */(previous)/**/,
-											{
-												filter: item => item.type != "Punctuator" || item.value != ";"
-											}
+											{ filter: item => item.type != "Punctuator" || item.value != ";" }
 										))/**/
 										if (
 											/** @type {import("eslint").AST.SourceLocation} */(statement.loc)/**/.start.line != last.loc.end.line
@@ -56,19 +52,12 @@ function split_statements(rule) {
 									}
 									if ((index - start) % max == 0) {
 										const after = /** @type {import("eslint").AST.Token} */(source_code.getTokenAfter(token, { includeComments: true }))/**/
-										gaps.push(
-											[ token.range[1], after.range[0] ]
-										)
+										gaps.push([ token.range[1], after.range[0] ])
 									}
 									previous = statement
 								}
 								for (const gap of gaps) {
-									context.report(
-										{
-											...descriptor,
-											fix: fixer => fixer.replaceTextRange(gap, "\n" + indent)
-										}
-									)
+									context.report({ ...descriptor, fix: fixer => fixer.replaceTextRange(gap, "\n" + indent) })
 								}
 							}
 						}

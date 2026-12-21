@@ -13,6 +13,8 @@ const strict_config = {
 	rules: {
 		...lube.configs.strict.rules,
 		"lube/no-ambiguous-start": "off",
+		"lube/pretty-imports": [ "error", { maxLength: 30 } ],
+		"lube/pretty-sequence": [ "error", { maxLength: 30 } ],
 		"lube/require-returns": "off"
 	}
 }
@@ -64,50 +66,30 @@ new RuleTester().run(
 		invalid: [
 			{
 				code: "if (a) b()",
-				errors: [
-					{
-						messageId: "missingCurlyAfterCondition"
-					}
-				],
+				errors: [ { messageId: "missingCurlyAfterCondition" } ],
 				options: curly_options,
 				output: "if (a) {b()}"
 			},
 			{
 				code: "if (a) /** @type {A} */(b).c = 1\nelse /* d */ e()",
-				errors: [
-					{
-						messageId: "missingCurlyAfterCondition"
-					},
-					{ messageId: "missingCurlyAfter" }
-				],
+				errors: [ { messageId: "missingCurlyAfterCondition" }, { messageId: "missingCurlyAfter" } ],
 				options: curly_options,
 				output: "if (a) {/** @type {A} */(b).c = 1}\nelse {/* d */ e()}"
 			},
 			{
 				code: "for (const a of b) // c\n\t/** @type {A} */(a).d = 1",
-				errors: [
-					{ messageId: "missingCurlyAfter" }
-				],
+				errors: [ { messageId: "missingCurlyAfter" } ],
 				options: curly_options,
 				output: "for (const a of b) {// c\n\t/** @type {A} */(a).d = 1}"
 			},
 			{
 				code: "if (a) { /* b */ c() }",
-				errors: [
-					{
-						messageId: "unexpectedCurlyAfterCondition"
-					}
-				],
+				errors: [ { messageId: "unexpectedCurlyAfterCondition" } ],
 				options: [ "multi" ],
 				output: "if (a)  /* b */ c() "
 			}
 		],
-		valid: [
-			{
-				code: "if (a) { /** @type {A} */(b).c = 1 }",
-				options: curly_options
-			}
-		]
+		valid: [ { code: "if (a) { /** @type {A} */(b).c = 1 }", options: curly_options } ]
 	}
 )
 describe(
@@ -117,22 +99,14 @@ describe(
 		it(
 			"allows a separate import of types from a module",
 			() => {
-				const config = [
-					strict_config,
-					{
-						files: [ "**/*.ts" ],
-						languageOptions: { parser: ts_parser }
-					}
-				]
+				const config = [ strict_config, { files: [ "**/*.ts" ], languageOptions: { parser: ts_parser } } ]
 				const result = linter.verify(
 					"import type { A } from \"m\"\nimport { b } from \"m\"\nimport { c } from \"m\"\nexport const d: A = b + c",
 					config,
 					"a.ts"
 				)
 				assert.deepStrictEqual(
-					result.map(
-						message => message.ruleId + ":" + message.line
-					),
+					result.map(message => message.ruleId + ":" + message.line),
 					[ "no-duplicate-imports:3" ]
 				)
 			}
@@ -140,19 +114,14 @@ describe(
 		it(
 			"applies a lube fix and a stylistic fix next to it in the same pass",
 			() => {
-				assert.strictEqual(
-					count_passes("var o = { b: 1, a: 2, c:3 }"),
-					1
-				)
+				assert.strictEqual(count_passes("var o = { b: 1, a: 2, c:3 }"), 1)
 			}
 		)
 		it(
 			"breaks a nested ternary inside reformatted arguments",
 			() => {
 				assert.strictEqual(
-					fix(
-						"function f() {\n\treturn call(a,b ? c : d ? e : g)\n}"
-					),
+					fix("function f() {\n\treturn call(a,b ? c : d ? e : g)\n}"),
 					"function f() {\n\treturn call(\n\t\ta,\n\t\tb\n\t\t\t? c\n\t\t\t: d\n\t\t\t\t? e\n\t\t\t\t: g\n\t)\n}"
 				)
 			}
@@ -171,10 +140,7 @@ describe(
 			() => {
 				const config = [
 					strict_config,
-					{
-						files: [ "**/*.svelte" ],
-						languageOptions: { parser: svelte_parser }
-					}
+					{ files: [ "**/*.svelte" ], languageOptions: { parser: svelte_parser } }
 				]
 				const result = linter.verifyAndFix(
 					"<div>\n\t{await new Promise(r => { setTimeout(r, 10) })}\n</div>",
@@ -185,10 +151,7 @@ describe(
 					result.output,
 					"<div>\n\t{await new Promise(\n\t\tr => {\n\t\t\tsetTimeout(r, 10)\n\t\t}\n\t)}\n</div>"
 				)
-				assert.deepStrictEqual(
-					result.messages.filter(message => message.fix),
-					[]
-				)
+				assert.deepStrictEqual(result.messages.filter(message => message.fix), [])
 			}
 		)
 		it(
@@ -196,10 +159,7 @@ describe(
 			() => {
 				const config = [
 					strict_config,
-					{
-						files: [ "**/*.svelte" ],
-						languageOptions: { parser: svelte_parser }
-					}
+					{ files: [ "**/*.svelte" ], languageOptions: { parser: svelte_parser } }
 				]
 				const result = linter.verifyAndFix(
 					"<script>\n\tconst a = f(aaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)\n\tg(a)\n</script>",
@@ -210,10 +170,7 @@ describe(
 					result.output,
 					"<script>\n\tconst a = f(\n\t\taaaaaaaaaaaaaaaaaaaaaaaa,\n\t\tbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\t)\n\tg(a)\n</script>"
 				)
-				assert.deepStrictEqual(
-					result.messages.filter(message => message.fix),
-					[]
-				)
+				assert.deepStrictEqual(result.messages.filter(message => message.fix), [])
 			}
 		)
 		it(
@@ -229,10 +186,7 @@ describe(
 			"ends a file without a line break whatever its line breaks",
 			() => {
 				for (const eol of [ "\n", "\r\n", "\r" ]) {
-					assert_converges(
-						`const a = 1${eol}const b = 2${eol}${eol}`,
-						`const a = 1${eol}const b = 2`
-					)
+					assert_converges(`const a = 1${eol}const b = 2${eol}${eol}`, `const a = 1${eol}const b = 2`)
 				}
 			}
 		)
@@ -240,9 +194,7 @@ describe(
 			"indents a flat ternary chain one level per ternary",
 			() => {
 				assert.strictEqual(
-					fix(
-						"var value = a\n? b\n: c\n? d\n: e"
-					),
+					fix("var value = a\n? b\n: c\n? d\n: e"),
 					"var value = a\n\t? b\n\t: c\n\t\t? d\n\t\t: e"
 				)
 			}
@@ -271,10 +223,7 @@ describe(
 					"function f() {\n\tconst x = aaaa\n\t\t\t\t+ bbbb\n}",
 					"function f() {\n\tconst x = aaaa\n\t\t+ bbbb\n}"
 				)
-				assert_converges(
-					"function f() {\n\taaaa\n&& bbbb()\n}",
-					"function f() {\n\taaaa\n\t\t&& bbbb()\n}"
-				)
+				assert_converges("function f() {\n\taaaa\n&& bbbb()\n}", "function f() {\n\taaaa\n\t\t&& bbbb()\n}")
 			}
 		)
 		it(
@@ -389,10 +338,7 @@ describe(
 		it(
 			"keeps a comment between statements",
 			() => {
-				assert.strictEqual(
-					fix("a(); /* c */ b(); c()"),
-					"a()\n/* c */ b()\nc()"
-				)
+				assert.strictEqual(fix("a(); /* c */ b(); c()"), "a()\n/* c */ b()\nc()")
 			}
 		)
 		it(
@@ -402,10 +348,7 @@ describe(
 					"if (a) /** @type {A} */(b).c = 1\nelse /** @type {A} */(b).d = 2",
 					"if (a) {\n\t/** @type {A} */(b)/**/.c = 1\n} else {\n\t/** @type {A} */(b)/**/.d = 2\n}"
 				)
-				assert_converges(
-					"while (a) // b\n\tc()",
-					"while (a) { // b\n\tc()\n}"
-				)
+				assert_converges("while (a) // b\n\tc()", "while (a) { // b\n\tc()\n}")
 			}
 		)
 		it(
@@ -453,15 +396,11 @@ describe(
 			"keeps an operator on its side of a comment",
 			() => {
 				assert.strictEqual(
-					fix(
-						"var x = a &&\n\t/** @type {A} */(b)/**/.c\nvar y = d ||\n\t/* note */ e"
-					),
+					fix("var x = a &&\n\t/** @type {A} */(b)/**/.c\nvar y = d ||\n\t/* note */ e"),
 					"var x = a\n\t&& /** @type {A} */(b)/**/.c\nvar y = d\n\t|| /* note */ e"
 				)
 				assert.strictEqual(
-					fix(
-						"var z = f\n\t// note\n\t+ g\nvar w = h +\n\ti"
-					),
+					fix("var z = f\n\t// note\n\t+ g\nvar w = h +\n\ti"),
 					"var z = f\n\t// note\n\t+ g\nvar w = h\n\t+ i"
 				)
 			}
@@ -492,29 +431,16 @@ describe(
 					"a(); b(); c(); d(); e()",
 					[
 						strict_config,
-						{
-							rules: {
-								"@stylistic/max-statements-per-line": [ "error", { max: 2 } ]
-							}
-						}
+						{ rules: { "@stylistic/max-statements-per-line": [ "error", { max: 2 } ] } }
 					]
 				)
-				assert.strictEqual(
-					result.output,
-					"a(); b()\nc(); d()\ne()"
-				)
+				assert.strictEqual(result.output, "a(); b()\nc(); d()\ne()")
 			}
 		)
 		it(
 			"keeps the question mark of an optional destructured parameter next to its brace",
 			() => {
-				const config = [
-					strict_config,
-					{
-						files: [ "**/*.ts" ],
-						languageOptions: { parser: ts_parser }
-					}
-				]
+				const config = [ strict_config, { files: [ "**/*.ts" ], languageOptions: { parser: ts_parser } } ]
 				const result = linter.verifyAndFix(
 					"function f({a}?: A) {}\nfunction g({\n\taaaaaaaaaaaaaaaaaa,\n\tbbbbbbbbbbbbbbbbbbbbbbbbbb\n}?: A) {}",
 					config,
@@ -524,10 +450,7 @@ describe(
 					result.output,
 					"function f({ a }?: A) {}\nfunction g(\n\t{\n\t\taaaaaaaaaaaaaaaaaa,\n\t\tbbbbbbbbbbbbbbbbbbbbbbbbbb\n\t}?: A\n) {}"
 				)
-				assert.deepStrictEqual(
-					result.messages.filter(message => message.fix),
-					[]
-				)
+				assert.deepStrictEqual(result.messages.filter(message => message.fix), [])
 			}
 		)
 		it(
@@ -554,14 +477,8 @@ describe(
 				const code = "function f() {\n\tvar x = 1\n\t;function a() {}\n\t;(x)\n\treturn a\n}\n"
 				const output = "function f() {\n\tvar x = 1\n\t;(x)\n\treturn a\n\tfunction a() {}\n}"
 				for (const eol of [ "\n", "\r\n" ]) {
-					const result = linter.verifyAndFix(
-						code.replaceAll("\n", eol),
-						[ strict_config ]
-					)
-					assert.strictEqual(
-						result.output,
-						output.replaceAll("\n", eol)
-					)
+					const result = linter.verifyAndFix(code.replaceAll("\n", eol), [ strict_config ])
+					assert.strictEqual(result.output, output.replaceAll("\n", eol))
 					assert.deepStrictEqual(result.messages, [])
 				}
 			}
@@ -584,10 +501,7 @@ describe(
 			() => {
 				const config = [
 					strict_config,
-					{
-						files: [ "**/*.svelte" ],
-						languageOptions: { parser: svelte_parser }
-					}
+					{ files: [ "**/*.svelte" ], languageOptions: { parser: svelte_parser } }
 				]
 				const result = linter.verifyAndFix(
 					"<script>\n\tconst userName = writable(\"a\")\n</script>\n<p>{$userName}</p>\n<Comp {userName} />",
@@ -598,10 +512,7 @@ describe(
 					result.output,
 					"<script>\n\tconst user_name = writable(\"a\")\n</script>\n<p>{$user_name}</p>\n<Comp userName={user_name} />"
 				)
-				assert.deepStrictEqual(
-					result.messages.filter(message => message.fix),
-					[]
-				)
+				assert.deepStrictEqual(result.messages.filter(message => message.fix), [])
 			}
 		)
 		it(
@@ -617,9 +528,7 @@ describe(
 			"renames a parameter that shadows an import in a reformatted declaration",
 			() => {
 				assert.strictEqual(
-					fix(
-						"import { fooBar } from \"m\"\nfunction f(a,fooBar) {}"
-					),
+					fix("import { fooBar } from \"m\"\nfunction f(a,fooBar) {}"),
 					"import { fooBar } from \"m\"\nfunction f(a, foo_bar) {}"
 				)
 			}
@@ -651,10 +560,7 @@ describe(
 					"<script>\n\tlet clickCount = 0\n\t$: doubleCount = clickCount * 2\n</script>\n<button on:click={() => clickCount++}>{clickCount} {doubleCount}</button>",
 					[
 						strict_config,
-						{
-							files: [ "**/*.svelte" ],
-							languageOptions: { parser: svelte_parser }
-						}
+						{ files: [ "**/*.svelte" ], languageOptions: { parser: svelte_parser } }
 					],
 					"a.svelte"
 				)
@@ -668,9 +574,7 @@ describe(
 			"renames a usage inside a reformatted sequence with its declaration",
 			() => {
 				assert.strictEqual(
-					fix(
-						"function fooBar() {}\ncall(a,fooBar)"
-					),
+					fix("function fooBar() {}\ncall(a,fooBar)"),
 					"function foo_bar() {}\ncall(a, foo_bar)"
 				)
 			}
@@ -679,9 +583,7 @@ describe(
 			"renames an exported declaration and its export specifier together",
 			() => {
 				assert.strictEqual(
-					fix(
-						"var fooBar = [a,b]\nexport { fooBar }"
-					),
+					fix("var fooBar = [a,b]\nexport { fooBar }"),
 					"var foo_bar = [ a, b ]\nexport { foo_bar as fooBar }"
 				)
 			}
@@ -702,12 +604,7 @@ describe(
 					"kappaTen",
 					"lambdaEleven"
 				]
-				const snake_names = names.map(
-					name => name.replace(
-						/[A-Z]/g,
-						letter => "_" + letter.toLowerCase()
-					)
-				)
+				const snake_names = names.map(name => name.replace(/[A-Z]/g, letter => "_" + letter.toLowerCase()))
 				assert_converges(
 					`function first(${names.join(", ")}) {\nfunction helper() { return alphaOne }\nvar a = 1;var b = 2;var c = 3\nreturn helper() + a + b + c + ${names.join(" + ")}\n}\nfunction last(${names.join(", ")}) {\nreturn ${names.join(" * ")}\n}\nexport { first, last }\n`,
 					`function first(\n\t${snake_names.join(",\n\t")}\n) {\n\tvar a = 1\n\tvar b = 2\n\tvar c = 3\n\treturn helper() + a + b + c + ${snake_names.join(" + ")}\n\tfunction helper() {\n\t\treturn alpha_one\n\t}\n}\nfunction last(\n\t${snake_names.join(",\n\t")}\n) {\n\treturn ${snake_names.join(" * ")}\n}\nexport { first, last }`
@@ -718,10 +615,7 @@ describe(
 			"splits a line of many statements in few passes",
 			() => {
 				const code = "a(); b(); c(); d(); e(); f(); g(); h(); i(); j(); k(); l()"
-				assert_converges(
-					code,
-					"a()\nb()\nc()\nd()\ne()\nf()\ng()\nh()\ni()\nj()\nk()\nl()"
-				)
+				assert_converges(code, "a()\nb()\nc()\nd()\ne()\nf()\ng()\nh()\ni()\nj()\nk()\nl()")
 				assert.ok(count_passes(code) <= 2)
 			}
 		)
@@ -743,9 +637,7 @@ describe(
 					nest(3),
 					"p1()\nif (x1) {\n\tp2()\n\tif (x2) {\n\t\tp3()\n\t\tif (x3) {\n\t\t\ta()\n\t\t\tb()\n\t\t}\n\t\tq3()\n\t}\n\tq2()\n}\nq1()"
 				)
-				assert.ok(
-					count_passes(nest(6)) <= count_passes(nest(1))
-				)
+				assert.ok(count_passes(nest(6)) <= count_passes(nest(1)))
 				/**
 				 * @param {number} depth
 				 * @returns {string}
@@ -769,19 +661,14 @@ describe(
 					"const x = 1\nconst y = 2\nfunction f() {\n\tconst a = 1\n\tconst b = [ 1 ]\n\tlet c\n\treturn a + b + c\n}"
 				)
 				assert.deepStrictEqual(result.messages, [])
-				assert.strictEqual(
-					fix("const x = 1, y = 2\r\nf()"),
-					"const x = 1\r\nconst y = 2\r\nf()"
-				)
+				assert.strictEqual(fix("const x = 1, y = 2\r\nf()"), "const x = 1\r\nconst y = 2\r\nf()")
 			}
 		)
 		it(
 			"splits mixed statements and keeps the indent",
 			() => {
 				assert.strictEqual(
-					fix(
-						"function f() {\n\tlet a = 1; if (a) {} g(a); return a\n}"
-					),
+					fix("function f() {\n\tlet a = 1; if (a) {} g(a); return a\n}"),
 					"function f() {\n\tconst a = 1\n\tif (a) {}\n\tg(a)\n\treturn a\n}"
 				)
 			}
@@ -789,10 +676,7 @@ describe(
 		it(
 			"still removes the space after a unary operator",
 			() => {
-				assert.strictEqual(
-					fix("var a = ! b\nvar c = - d"),
-					"var a = !b\nvar c = -d"
-				)
+				assert.strictEqual(fix("var a = ! b\nvar c = - d"), "var a = !b\nvar c = -d")
 			}
 		)
 		/**
@@ -803,18 +687,11 @@ describe(
 		function assert_converges(code, output) {
 			const config = [
 				strict_config,
-				{
-					languageOptions: {
-						parserOptions: { ecmaFeatures: { jsx: true } }
-					}
-				}
+				{ languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } }
 			]
 			const result = linter.verifyAndFix(code, config)
 			assert.strictEqual(result.output, output)
-			assert.deepStrictEqual(
-				result.messages.filter(message => message.fix),
-				[]
-			)
+			assert.deepStrictEqual(result.messages.filter(message => message.fix), [])
 		}
 		/**
 		 * @param {string} code
@@ -824,12 +701,8 @@ describe(
 			let text = code
 			let passes = 0
 			for (; passes < 10; passes++) {
-				const fixes = linter.verify(text, [ strict_config ]).flatMap(
-					message => message.fix ? [ message.fix ] : []
-				)
-					.sort(
-						(a, b) => a.range[0] - b.range[0] || a.range[1] - b.range[1]
-					)
+				const fixes = linter.verify(text, [ strict_config ]).flatMap(message => message.fix ? [ message.fix ] : [])
+					.sort((a, b) => a.range[0] - b.range[0] || a.range[1] - b.range[1])
 				let output = ""
 				let last_end = Number.NEGATIVE_INFINITY
 				let position = 0

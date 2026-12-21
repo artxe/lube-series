@@ -24,15 +24,9 @@ const recorder = {
 		text
 	),
 	insertTextBeforeRange: (range, text) => fix_of([ range[0], range[0] ], text),
-	remove: node => fix_of(
-		/** @type {import("eslint").AST.Range} */(node.range)/**/,
-		""
-	),
+	remove: node => fix_of(/** @type {import("eslint").AST.Range} */(node.range)/**/, ""),
 	removeRange: range => fix_of(range, ""),
-	replaceText: (node, text) => fix_of(
-		/** @type {import("eslint").AST.Range} */(node.range)/**/,
-		text
-	),
+	replaceText: (node, text) => fix_of(/** @type {import("eslint").AST.Range} */(node.range)/**/, text),
 	replaceTextRange: (range, text) => fix_of(range, text)
 }
 /**

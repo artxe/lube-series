@@ -139,10 +139,7 @@ function build_model(source_code, settings) {
 			&& at(case_heads, next) >= 0
 			&& !punctuator(next, "}")
 			&& physical_at(comment.range[0]) == indent_of(next)
-			&& !text.slice(
-				comment.range[1],
-				at(starts, next)
-			).split(line_break_regex)
+			&& !text.slice(comment.range[1], at(starts, next)).split(line_break_regex)
 				.slice(1, -1)
 				.some(line => !line.trim())
 	}
@@ -167,13 +164,7 @@ function build_model(source_code, settings) {
 		let previous = elements[0]
 		for (const element of elements.slice(1)) {
 			if (element && previous && list_end_line(previous) > at(end_lines, open)) {
-				span(
-					last_of(previous) + 1,
-					last_of(element),
-					first_with_parens(previous, open),
-					0,
-					0
-				)
+				span(last_of(previous) + 1, last_of(element), first_with_parens(previous, open), 0, 0)
 			}
 			previous = element
 		}
@@ -233,9 +224,7 @@ function build_model(source_code, settings) {
 		while (index > 0 && (text[index - 1] == " " || text[index - 1] == "\t")) {
 			index--
 		}
-		return index == 0 || "\n\r\u2028\u2029".includes(
-			/** @type {string} */(text[index - 1])/**/
-		)
+		return index == 0 || "\n\r\u2028\u2029".includes(/** @type {string} */(text[index - 1])/**/)
 	}
 	/**
 	 * @param {import("../../private.js").IndentEntry} entry
@@ -248,9 +237,7 @@ function build_model(source_code, settings) {
 		}
 		const type = node.type
 		if (type == "Program") {
-			if (/** @type {import("../../private.js").IndentNode[]} */(node.body)/**/.some(
-				item => item.type.startsWith("Svelte")
-			)) {
+			if (/** @type {import("../../private.js").IndentNode[]} */(node.body)/**/.some(item => item.type.startsWith("Svelte"))) {
 				return
 			}
 			set(first, -1, 0, 0)
@@ -259,13 +246,7 @@ function build_model(source_code, settings) {
 			apply_script(node)
 			return
 		}
-		span(
-			Math.max(first, entry.inner) + 1,
-			last,
-			first,
-			0,
-			0
-		)
+		span(Math.max(first, entry.inner) + 1, last, first, 0, 0)
 		if (block_types.has(type)) {
 			const open = type == "StaticBlock" ? first + 1 : first
 			const parent = entries[entry.parent]
@@ -304,11 +285,7 @@ function build_model(source_code, settings) {
 	function apply_binary(entry, left, value) {
 		apply_operator(
 			entry,
-			scan(
-				last_of(left) + 1,
-				entry.last,
-				index => token_value(index) == value
-			),
+			scan(last_of(left) + 1, entry.last, index => token_value(index) == value),
 			settings.operator
 		)
 	}
@@ -324,11 +301,7 @@ function build_model(source_code, settings) {
 			start--
 			end++
 		}
-		const parent = scan(
-			start - 1,
-			-1,
-			index => !punctuator(index, "(")
-		)
+		const parent = scan(start - 1, -1, index => !punctuator(index, "("))
 		span(start, end, parent, 1, 0)
 	}
 	/**
@@ -349,11 +322,7 @@ function build_model(source_code, settings) {
 		const callee = /** @type {import("../../private.js").IndentNode} */(node.callee)/**/
 		const before = node.typeArguments ?? callee
 		const open = node.arguments?.length
-			? scan(
-				last_of(before) + 1,
-				last,
-				index => punctuator(index, "(")
-			)
+			? scan(last_of(before) + 1, last, index => punctuator(index, "("))
 			: last - 1
 		if (open < 0 || !punctuator(open, "(") || !punctuator(last, ")")) {
 			return
@@ -361,11 +330,7 @@ function build_model(source_code, settings) {
 		add_flag(open, flag_param)
 		add_flag(last, flag_param)
 		if (node.optional) {
-			const dot = scan(
-				last_of(callee) + 1,
-				open,
-				index => punctuator(index, "?.")
-			)
+			const dot = scan(last_of(callee) + 1, open, index => punctuator(index, "?."))
 			if (dot >= 0) {
 				const parens = dot - last_of(callee) - 1
 				const callee_first = first_of(callee) - parens
@@ -378,12 +343,7 @@ function build_model(source_code, settings) {
 				)
 			}
 		}
-		set(
-			open,
-			node.typeArguments ? first_of(node.typeArguments) - 1 : open - 1,
-			0,
-			0
-		)
+		set(open, node.typeArguments ? first_of(node.typeArguments) - 1 : open - 1, 0, 0)
 		add_list(open, last, node.arguments ?? [], 1)
 	}
 	/**
@@ -396,16 +356,8 @@ function build_model(source_code, settings) {
 		const key = /** @type {import("../../private.js").IndentNode} */(node.key)/**/
 		let key_last = first_of(key)
 		if (node.computed) {
-			const open = scan(
-				first_of(key) - 1,
-				first - 1,
-				index => punctuator(index, "[")
-			)
-			const close = scan(
-				last_of(key) + 1,
-				last + 1,
-				index => punctuator(index, "]")
-			)
+			const open = scan(first_of(key) - 1, first - 1, index => punctuator(index, "["))
+			const close = scan(last_of(key) + 1, last + 1, index => punctuator(index, "]"))
 			if (open != first) {
 				set(open, first, 0, 0)
 			}
@@ -417,11 +369,7 @@ function build_model(source_code, settings) {
 		}
 		const semicolon = punctuator(last, ";")
 		if (node.value) {
-			const operator = scan(
-				first_of(node.value) - 1,
-				first,
-				index => punctuator(index, "=")
-			)
+			const operator = scan(first_of(node.value) - 1, first, index => punctuator(index, "="))
 			apply_assignment(operator)
 			if (semicolon) {
 				set(last, operator, 1, 0)
@@ -450,11 +398,7 @@ function build_model(source_code, settings) {
 		}
 		const attributes = node.attributes ?? []
 		if (source && attributes.length) {
-			const open = scan(
-				last_of(source) + 1,
-				end + 1,
-				index => punctuator(index, "{")
-			)
+			const open = scan(last_of(source) + 1, end + 1, index => punctuator(index, "{"))
 			if (from < 0) {
 				span(open - 1, end, first, 1, 0)
 			}
@@ -471,17 +415,11 @@ function build_model(source_code, settings) {
 		const params = node.params ?? []
 		const after = node.returnType ?? (Array.isArray(node.body) ? null : node.body)
 		const limit = after ? first_of(after) - 1 : last
-		const close = scan(
-			limit,
-			first - 1,
-			index => punctuator(index, ")")
-		)
+		const close = scan(limit, first - 1, index => punctuator(index, ")"))
 		const first_param = params[0]
 		const open = first_param
 			? scan(
-				first_of(
-					first_param.decorators?.[0] ?? first_param
-				) - 1,
+				first_of(first_param.decorators?.[0] ?? first_param) - 1,
 				first - 1,
 				index => punctuator(index, "(")
 			)
@@ -492,20 +430,11 @@ function build_model(source_code, settings) {
 			add_flag(close, flag_param)
 			add_list(open, close, params, 1)
 			if (node.returnType && !is_arrow) {
-				span(
-					first_of(node.returnType),
-					last_of(node.returnType),
-					close,
-					1,
-					0
-				)
+				span(first_of(node.returnType), last_of(node.returnType), close, 1, 0)
 			}
 		}
 		if (is_arrow && node.body && !Array.isArray(node.body)) {
-			apply_blockless(
-				first_of(node.body),
-				last_of(node.body)
-			)
+			apply_blockless(first_of(node.body), last_of(node.body))
 		}
 	}
 	/**
@@ -517,11 +446,7 @@ function build_model(source_code, settings) {
 	 */
 	function apply_member(entry, object, property, computed) {
 		const object_last_token = last_of(object)
-		const first_non_object = scan(
-			object_last_token + 1,
-			entry.last + 1,
-			index => !punctuator(index, ")")
-		)
+		const first_non_object = scan(object_last_token + 1, entry.last + 1, index => !punctuator(index, ")"))
 		if (first_non_object < 0) {
 			return
 		}
@@ -532,24 +457,13 @@ function build_model(source_code, settings) {
 		const first_property = computed ? first_non_object : second
 		if (computed) {
 			set(entry.last, first_non_object, 0, 0)
-			span(
-				first_of(property),
-				last_of(property),
-				first_non_object,
-				1,
-				0
-			)
+			span(first_of(property), last_of(property), first_non_object, 1, 0)
 		}
 		const base = at(end_lines, last_object) == at(start_lines, first_property)
 			? last_object
 			: first_object
 		set(first_non_object, base, 1, 0)
-		set(
-			second,
-			computed ? first_non_object : base,
-			1,
-			0
-		)
+		set(second, computed ? first_non_object : base, 1, 0)
 	}
 	/**
 	 * @param {import("../../private.js").IndentEntry} entry
@@ -581,11 +495,7 @@ function build_model(source_code, settings) {
 		case "TSTupleType": {
 			const elements = node.elementTypes ?? node.elements ?? []
 			const tail = elements.findLast(element => element)
-			const close = scan(
-				tail ? last_of(tail) + 1 : first + 1,
-				last + 1,
-				index => punctuator(index, "]")
-			)
+			const close = scan(tail ? last_of(tail) + 1 : first + 1, last + 1, index => punctuator(index, "]"))
 			add_list(first, close, elements, 1)
 			break
 		}
@@ -593,13 +503,7 @@ function build_model(source_code, settings) {
 		case "AssignmentPattern": {
 			const left = /** @type {import("../../private.js").IndentNode} */(node.left)/**/
 			const value = node.type == "AssignmentPattern" ? "=" : /** @type {string} */(node.operator)/**/
-			apply_assignment(
-				scan(
-					last_of(left) + 1,
-					last,
-					index => token_value(index) == value
-				)
-			)
+			apply_assignment(scan(last_of(left) + 1, last, index => token_value(index) == value))
 			break
 		}
 		case "BinaryExpression":
@@ -621,16 +525,10 @@ function build_model(source_code, settings) {
 		case "TSInterfaceDeclaration": {
 			const heritage = node.superClass ?? node.extends?.[0]
 			if (heritage) {
-				const keyword = scan(
-					first_of(heritage) - 1,
-					first,
-					index => !punctuator(index, "(")
-				)
+				const keyword = scan(first_of(heritage) - 1, first, index => !punctuator(index, "("))
 				span(
 					keyword,
-					first_of(
-						/** @type {import("../../private.js").IndentNode} */(node.body)/**/
-					) - 1,
+					first_of(/** @type {import("../../private.js").IndentNode} */(node.body)/**/) - 1,
 					first,
 					1,
 					0
@@ -657,29 +555,12 @@ function build_model(source_code, settings) {
 			break
 		case "ExportNamedDeclaration":
 			if (!node.declaration) {
-				const open = scan(
-					first + 1,
-					last + 1,
-					index => punctuator(index, "{")
-				)
+				const open = scan(first + 1, last + 1, index => punctuator(index, "{"))
 				const close = node.source
-					? scan(
-						first_of(node.source) - 1,
-						first,
-						index => punctuator(index, "}")
-					)
-					: scan(
-						last,
-						first,
-						index => punctuator(index, "}")
-					)
+					? scan(first_of(node.source) - 1, first, index => punctuator(index, "}"))
+					: scan(last, first, index => punctuator(index, "}"))
 				if (open >= 0 && close > open) {
-					add_list(
-						open,
-						close,
-						node.specifiers ?? [],
-						1
-					)
+					add_list(open, close, node.specifiers ?? [], 1)
 				}
 				if (node.source) {
 					apply_from(first, close + 1, last, node)
@@ -690,13 +571,7 @@ function build_model(source_code, settings) {
 			const open = first + 1
 			for (const part of [ node.init, node.test, node.update ]) {
 				if (part) {
-					span(
-						first_of(part),
-						last_of(part),
-						open,
-						1,
-						0
-					)
+					span(first_of(part), last_of(part), open, 1, 0)
 				}
 			}
 			apply_body(node.body)
@@ -708,31 +583,18 @@ function build_model(source_code, settings) {
 			break
 		case "ImportDeclaration": {
 			const all = node.specifiers ?? []
-			const specifiers = all.filter(
-				specifier => specifier.type == "ImportSpecifier"
-			)
+			const specifiers = all.filter(specifier => specifier.type == "ImportSpecifier")
 			if (specifiers.length) {
-				const open = scan(
-					first + 1,
-					last + 1,
-					index => punctuator(index, "{")
-				)
+				const open = scan(first + 1, last + 1, index => punctuator(index, "{"))
 				const close = scan(
-					first_of(
-						/** @type {import("../../private.js").IndentNode} */(node.source)/**/
-					) - 1,
+					first_of(/** @type {import("../../private.js").IndentNode} */(node.source)/**/) - 1,
 					first,
 					index => punctuator(index, "}")
 				)
 				add_list(open, close, specifiers, 1)
 			}
 			const tail = all[all.length - 1]
-			apply_from(
-				first,
-				tail ? last_of(tail) + 1 : first + 1,
-				last,
-				node
-			)
+			apply_from(first, tail ? last_of(tail) + 1 : first + 1, last, node)
 			break
 		}
 		case "ImportExpression": {
@@ -747,9 +609,7 @@ function build_model(source_code, settings) {
 			if (node.value) {
 				apply_assignment(
 					scan(
-						last_of(
-							/** @type {import("../../private.js").IndentNode} */(node.name)/**/
-						) + 1,
+						last_of(/** @type {import("../../private.js").IndentNode} */(node.name)/**/) + 1,
 						last,
 						index => punctuator(index, "=")
 					)
@@ -757,21 +617,13 @@ function build_model(source_code, settings) {
 			}
 			break
 		case "JSXClosingElement":
-			span_node(
-				/** @type {import("../../private.js").IndentNode} */(node.name)/**/,
-				first,
-				1
-			)
+			span_node(/** @type {import("../../private.js").IndentNode} */(node.name)/**/, first, 1)
 			break
 		case "JSXClosingFragment":
 		case "JSXOpeningFragment": {
 			span(first + 1, last, first, 1, 0)
 			const slash = node.type == "JSXClosingFragment"
-				? scan(
-					last,
-					first,
-					index => punctuator(index, "/")
-				)
+				? scan(last, first, index => punctuator(index, "/"))
 				: -1
 			copy(
 				first,
@@ -784,12 +636,7 @@ function build_model(source_code, settings) {
 			const opening = /** @type {import("../../private.js").IndentNode} */(node.openingElement ?? node.openingFragment)/**/
 			const closing = node.closingElement ?? node.closingFragment
 			if (closing) {
-				add_list(
-					first_of(opening),
-					first_of(closing),
-					node.children ?? [],
-					1
-				)
+				add_list(first_of(opening), first_of(closing), node.children ?? [], 1)
 			}
 			break
 		}
@@ -815,17 +662,8 @@ function build_model(source_code, settings) {
 			if (node.selfClosing) {
 				set(last, close, 0, 0)
 			}
-			span_node(
-				/** @type {import("../../private.js").IndentNode} */(node.name)/**/,
-				first,
-				0
-			)
-			add_list(
-				first,
-				close,
-				node.attributes ?? [],
-				1
-			)
+			span_node(/** @type {import("../../private.js").IndentNode} */(node.name)/**/, first, 0)
+			add_list(first, close, node.attributes ?? [], 1)
 			break
 		}
 		case "JSXText": {
@@ -842,21 +680,13 @@ function build_model(source_code, settings) {
 			const tail = items[items.length - 1]
 			const close = node.type == "TSTypeLiteral"
 				? last
-				: scan(
-					tail ? last_of(tail) + 1 : first + 1,
-					last + 1,
-					index => punctuator(index, "}")
-				)
+				: scan(tail ? last_of(tail) + 1 : first + 1, last + 1, index => punctuator(index, "}"))
 			add_list(first, close, items, 1)
 			break
 		}
 		case "Property":
 			if (!node.shorthand && !node.method && node.kind == "init" && node.value) {
-				const colon = scan(
-					first_of(node.value) - 1,
-					first,
-					index => punctuator(index, ":")
-				)
+				const colon = scan(first_of(node.value) - 1, first, index => punctuator(index, ":"))
 				set(colon + 1, first, 1, 0)
 			}
 			break
@@ -870,20 +700,12 @@ function build_model(source_code, settings) {
 		}
 		case "SwitchStatement": {
 			const open = scan(
-				last_of(
-					/** @type {import("../../private.js").IndentNode} */(node.discriminant)/**/
-				) + 1,
+				last_of(/** @type {import("../../private.js").IndentNode} */(node.discriminant)/**/) + 1,
 				last,
 				index => punctuator(index, "{")
 			)
 			body_opens[open] = 1
-			span(
-				open + 1,
-				last - 1,
-				open,
-				settings.switch_case,
-				0
-			)
+			span(open + 1, last - 1, open, settings.switch_case, 0)
 			break
 		}
 		case "TSAsExpression":
@@ -908,11 +730,7 @@ function build_model(source_code, settings) {
 		case "VariableDeclarator": {
 			const value = node.initializer ?? node.moduleReference ?? node.typeAnnotation ?? node.default ?? node.init
 			if (value && (node.type != "TSTypeParameter" || node.default)) {
-				const operator = scan(
-					first_of(value) - 1,
-					first,
-					index => !punctuator(index, "(")
-				)
+				const operator = scan(first_of(value) - 1, first, index => !punctuator(index, "("))
 				if (punctuator(operator, "=")) {
 					apply_assignment(operator)
 				}
@@ -923,11 +741,7 @@ function build_model(source_code, settings) {
 			break
 		}
 		case "TSMappedType": {
-			const open = scan(
-				first,
-				last,
-				index => punctuator(index, "{")
-			)
+			const open = scan(first, last, index => punctuator(index, "{"))
 			span(open + 1, last - 1, open, 1, 0)
 			set(last, open, 0, 0)
 			break
@@ -937,11 +751,7 @@ function build_model(source_code, settings) {
 			for (const item of (node.types ?? []).slice(1)) {
 				const operator = first_with_parens(item, first) - 1
 				if (operator > first) {
-					apply_operator(
-						entry,
-						operator,
-						aligned(entry) ? 0 : settings.operator
-					)
+					apply_operator(entry, operator, aligned(entry) ? 0 : settings.operator)
 				}
 			}
 			break
@@ -954,9 +764,7 @@ function build_model(source_code, settings) {
 		case "TemplateLiteral": {
 			const quasis = node.quasis ?? []
 			for (const [ index, quasi ] of quasis.slice(1).entries()) {
-				const open = first_of(
-					/** @type {import("../../private.js").IndentNode} */(quasis[index])/**/
-				)
+				const open = first_of(/** @type {import("../../private.js").IndentNode} */(quasis[index])/**/)
 				const close = first_of(quasi)
 				span(open + 1, close - 1, open, 1, 0)
 				set(close, open, 0, 0)
@@ -968,13 +776,7 @@ function build_model(source_code, settings) {
 			const tail = declarations[declarations.length - 1]
 			if (tail) {
 				const force = at(start_lines, first_of(tail)) > at(start_lines, first)
-				span(
-					first + 1,
-					last,
-					first,
-					1,
-					force ? flag_force : 0
-				)
+				span(first + 1, last, first, 1, force ? flag_force : 0)
 				if (punctuator(last, ";")) {
 					add_flag(last, flag_keep)
 				}
@@ -1008,16 +810,8 @@ function build_model(source_code, settings) {
 	 */
 	function apply_ternary(entry, test, consequent) {
 		const first = entry.first
-		const question = scan(
-			last_of(test) + 1,
-			entry.last,
-			index => punctuator(index, "?")
-		)
-		const colon = scan(
-			last_of(consequent) + 1,
-			entry.last,
-			index => punctuator(index, ":")
-		)
+		const question = scan(last_of(test) + 1, entry.last, index => punctuator(index, "?"))
+		const colon = scan(last_of(consequent) + 1, entry.last, index => punctuator(index, ":"))
 		if (question < 0 || colon < 0) {
 			return
 		}
@@ -1083,9 +877,7 @@ function build_model(source_code, settings) {
 				if (item < 0) {
 					comment_expected[-item - 1] = value
 				}
-				result.push(
-					{ end, expected: value, line, start }
-				)
+				result.push({ end, expected: value, line, start })
 			}
 		}
 		return result
@@ -1131,11 +923,7 @@ function build_model(source_code, settings) {
 	 * @returns {number}
 	 */
 	function first_of(node) {
-		return lower_bound(
-			starts,
-			start => start,
-			node.range[0]
-		)
+		return lower_bound(starts, start => start, node.range[0])
 	}
 	/**
 	 * @param {import("../../private.js").IndentNode} node
@@ -1232,12 +1020,7 @@ function build_model(source_code, settings) {
 		if (tokens[item]?.type != "JSXText" || parent < 0) {
 			return null
 		}
-		return {
-			end,
-			expected: indent_of(at(heads, parent)) + unit,
-			line,
-			start
-		}
+		return { end, expected: indent_of(at(heads, parent)) + unit, line, start }
 	}
 	/**
 	 * @param {number} item
@@ -1262,11 +1045,7 @@ function build_model(source_code, settings) {
 	 * @returns {number}
 	 */
 	function last_of(node) {
-		return lower_bound(
-			starts,
-			start => start,
-			node.range[1]
-		) - 1
+		return lower_bound(starts, start => start, node.range[1]) - 1
 	}
 	/**
 	 * @param {import("../../private.js").IndentNode} node
@@ -1286,9 +1065,7 @@ function build_model(source_code, settings) {
 	 * @returns {boolean}
 	 */
 	function managed(token) {
-		return Boolean(
-			at(flags, token) & flag_managed
-		)
+		return Boolean(at(flags, token) & flag_managed)
 	}
 	/** @returns {void} */
 	function mark_firsts() {
@@ -1305,10 +1082,7 @@ function build_model(source_code, settings) {
 			if (loc.start.line > taken && !is_comment) {
 				token_firsts[token] = 1
 			}
-			const end_line = loc.end.line > loc.start.line && !text.slice(
-				at(line_starts, loc.end.line - 1),
-				item_end(item)
-			).trim()
+			const end_line = loc.end.line > loc.start.line && !text.slice(at(line_starts, loc.end.line - 1), item_end(item)).trim()
 				? loc.end.line - 1
 				: loc.end.line
 			taken = Math.max(taken, end_line)
@@ -1432,10 +1206,7 @@ function build_model(source_code, settings) {
 		let index = Math.max(from, 0)
 		while (index <= to && index < count) {
 			set(index, base, level, flag)
-			index = Math.max(
-				Math.min(at(skips, index), to),
-				index
-			) + 1
+			index = Math.max(Math.min(at(skips, index), to), index) + 1
 		}
 	}
 	/**
@@ -1445,13 +1216,7 @@ function build_model(source_code, settings) {
 	 * @returns {void}
 	 */
 	function span_node(node, base, level) {
-		span(
-			first_of(node),
-			last_of(node),
-			base,
-			level,
-			0
-		)
+		span(first_of(node), last_of(node), base, level, 0)
 	}
 	/**
 	 * @param {number} index
@@ -1464,9 +1229,7 @@ function build_model(source_code, settings) {
 		}
 		const comment = /** @type {import("../../private.js").Comment} */(comments[index])/**/
 		const value = comment.value.split(line_break_regex).slice(1)
-			.every(
-				line => /^[ \t]*(?:\*|$)/.test(line)
-			)
+			.every(line => /^[ \t]*(?:\*|$)/.test(line))
 		starred_comments[index] = value
 		return value
 	}
@@ -1509,12 +1272,7 @@ function build_model(source_code, settings) {
 					if (is_node(child)) {
 						if (!child.type.startsWith("Svelte")) {
 							const first = first_of(child)
-							roots.push(
-								[
-									first,
-									punctuator(first - 1, "{") || opener < 0 ? first - 1 : opener
-								]
-							)
+							roots.push([ first, punctuator(first - 1, "{") || opener < 0 ? first - 1 : opener ])
 						}
 						visit(child, -1)
 					}
@@ -1590,7 +1348,4 @@ function read_indent_options(options) {
 		unit: size === undefined || size == "tab" ? "\t" : " ".repeat(size)
 	}
 }
-export {
-	get_indent_model,
-	read_indent_options
-}
+export { get_indent_model, read_indent_options }

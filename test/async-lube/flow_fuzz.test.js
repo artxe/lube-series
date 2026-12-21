@@ -1,14 +1,7 @@
 /** @import { Input, NodeContext, Ref } from "async-lube" */
 /** @import { DynamicFlow, DynamicOptions } from "./private.js" */
 import { flow } from "async-lube"
-import {
-	afterEach,
-	assert,
-	beforeEach,
-	describe,
-	it,
-	vi
-} from "vitest"
+import { afterEach, assert, beforeEach, describe, it, vi } from "vitest"
 describe(
 	"flow fuzz",
 	() => {
@@ -31,12 +24,7 @@ describe(
 					/** @type {Input<unknown>[]} */
 					const inputs = []
 					/** @type {DynamicFlow} */
-					let definition = flow(
-						{
-							concurrency: pick([ 1, 2, Infinity ]),
-							maxSteps: 200
-						}
-					)
+					let definition = flow({ concurrency: pick([ 1, 2, Infinity ]), maxSteps: 200 })
 					const count = 3 + Math.floor(random() * 6)
 					for (let i = 0; i < count; i++) {
 						const deps = refs.filter(() => random() < 0.3).slice(0, 2)
@@ -48,9 +36,7 @@ describe(
 						} else if (roll < 0.2) {
 							options["retry"] = { count: 1, delay: 1 }
 						} else if (roll < 0.25) {
-							options["catch"] = (
-								/** @type {unknown[]} */ ...args
-							) => /** @type {NodeContext} */(args[args.length - 1])/**/.skip()
+							options["catch"] = (/** @type {unknown[]} */ ...args) => /** @type {NodeContext} */(args[args.length - 1])/**/.skip()
 						}
 						if (deps.length && random() < 0.15) {
 							options["join"] = pick([ "any", "race" ])
@@ -79,14 +65,7 @@ describe(
 							)
 						} else {
 							if (random() < 0.2) {
-								options["overlap"] = pick(
-									[
-										"rerun",
-										"queue",
-										"restart",
-										"ignore"
-									]
-								)
+								options["overlap"] = pick([ "rerun", "queue", "restart", "ignore" ])
 							}
 							const fails = random() < 0.15
 							ref = async () => {
@@ -103,11 +82,7 @@ describe(
 					for (const source of refs) {
 						const targets = refs.filter(() => random() < 0.3).slice(0, 2)
 						if (targets.length && random() < 0.25) {
-							definition = definition.edge(
-								source,
-								targets,
-								() => random() < 0.5 ? pick(targets) : null
-							)
+							definition = definition.edge(source, targets, () => random() < 0.5 ? pick(targets) : null)
 						}
 					}
 					const run = definition.run()
@@ -142,23 +117,15 @@ describe(
 							sleep(1500).then(() => "pending")
 						]
 					)
-					const busy = Object.values(run.nodes).filter(
-						status => status == "running" || status == "pending"
-					)
+					const busy = Object.values(run.nodes).filter(status => status == "running" || status == "pending")
 					if (outcome == "pending" && run.status != "waiting") {
-						problems.push(
-							`${iteration}: hangs while ${run.status}`
-						)
+						problems.push(`${iteration}: hangs while ${run.status}`)
 					}
 					if (outcome == "settled" && (run.status == "running" || run.status == "waiting")) {
-						problems.push(
-							`${iteration}: settled while ${run.status}`
-						)
+						problems.push(`${iteration}: settled while ${run.status}`)
 					}
 					if (outcome == "settled" && busy.length) {
-						problems.push(
-							`${iteration}: settled with busy nodes`
-						)
+						problems.push(`${iteration}: settled with busy nodes`)
 					}
 					run.cancel()
 				}
@@ -184,9 +151,7 @@ describe(
 		 * @returns {Promise<void>}
 		 */
 		function sleep(ms) {
-			return new Promise(
-				resolve => setTimeout(resolve, ms)
-			)
+			return new Promise(resolve => setTimeout(resolve, ms))
 		}
 	}
 )

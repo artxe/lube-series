@@ -1,9 +1,6 @@
 import ts_parser from "@typescript-eslint/parser"
 /** @type {import("eslint").Linter.LanguageOptions} */
-const typescript = {
-	parser: ts_parser,
-	parserOptions: { sourceType: "module" }
-}
+const typescript = { parser: ts_parser, parserOptions: { sourceType: "module" } }
 /**
  * @param {import("eslint").RuleTester.ValidTestCase[]} valid
  * @param {import("eslint").RuleTester.InvalidTestCase[]} invalid
@@ -11,26 +8,14 @@ const typescript = {
  */
 export function cases(valid, invalid) {
 	valid.push(
-		{
-			code: "import { a,// comment\n b } from \"module\""
-		},
-		{
-			code: "import def, * as all from \"module\""
-		},
-		{
-			code: "import { d, c } from \"b\"\nimport a from \"a\""
-		},
+		{ code: "import { a,// comment\n b } from \"module\"" },
+		{ code: "import def, * as all from \"module\"" },
+		{ code: "import { d, c } from \"b\"\nimport a from \"a\"" },
 		{
 			code: "import {\n    aaaaaaaaaaaaaaaa,\n    bbbbbbbbbbbbbbbbb\n} from \"module\""
 		},
-		{
-			code: "var a, b\nexport {a,b}",
-			options: [ { checkExports: false } ]
-		},
-		{
-			code: "import {a,b} from \"module\"",
-			options: [ { checkImports: false } ]
-		}
+		{ code: "var a, b\nexport {a,b}", options: [ { checkExports: false } ] },
+		{ code: "import {a,b} from \"module\"", options: [ { checkImports: false } ] }
 	)
 	invalid.push(
 		{
@@ -84,18 +69,9 @@ export function cases(valid, invalid) {
 		{
 			code: "import type {A,B} from \"module\"\nimport {type C,D} from \"module\"\nexport type {E,F} from \"module\"",
 			errors: [
-				{
-					line: 1,
-					messageId: "single_line"
-				},
-				{
-					line: 2,
-					messageId: "single_line"
-				},
-				{
-					line: 3,
-					messageId: "single_line"
-				}
+				{ line: 1, messageId: "single_line" },
+				{ line: 2, messageId: "single_line" },
+				{ line: 3, messageId: "single_line" }
 			],
 			languageOptions: typescript,
 			output: "import type { A, B } from \"module\"\nimport { type C, D } from \"module\"\nexport type { E, F } from \"module\""

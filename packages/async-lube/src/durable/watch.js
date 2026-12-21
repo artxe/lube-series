@@ -6,9 +6,7 @@ import { is_due } from "./lease.js"
 import { resume } from "./run.js"
 import { dueAt } from "./state.js"
 import { load } from "./store.js"
-const finished_statuses = new Set(
-	[ "cancelled", "done", "failed" ]
-)
+const finished_statuses = new Set([ "cancelled", "done", "failed" ])
 /**
  * @param {DurableWorker} d
  * @param {string} key
@@ -51,9 +49,7 @@ async function check(d, key, poller) {
 	const left = (saved && dueAt(saved) || 0) - Date.now()
 	poller.timer = setTimeout(
 		() => void check(d, key, poller),
-		clamp_delay(
-			left > 0 ? Math.min(delay, left) : delay
-		)
+		clamp_delay(left > 0 ? Math.min(delay, left) : delay)
 	)
 }
 /**
@@ -84,9 +80,7 @@ export function outcome_of(d, key) {
 	return new Promise(
 		(resolve, reject) => {
 			if (d.halted) {
-				reject(
-					new CancelError("The worker stopped")
-				)
+				reject(new CancelError("The worker stopped"))
 				return
 			}
 			let set = d.watchers.get(key)
@@ -128,11 +122,7 @@ export function settle(d, key, each) {
 function watch(d, key) {
 	let poller = d.pollers.get(key)
 	if (!poller) {
-		poller = {
-			checking: false,
-			delay: d.poll_ms,
-			timer: void 0
-		}
+		poller = { checking: false, delay: d.poll_ms, timer: void 0 }
 		d.pollers.set(key, poller)
 	}
 	poller.delay = d.poll_ms

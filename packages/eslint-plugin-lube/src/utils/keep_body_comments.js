@@ -14,9 +14,7 @@ function keep_body_comments(rule) {
 					context,
 					{
 						report: {
-							value: (
-								/** @type {import("eslint").Rule.ReportDescriptor} */ descriptor
-							) => {
+							value: (/** @type {import("eslint").Rule.ReportDescriptor} */ descriptor) => {
 								const [ fix, extra ] = get_fixes(descriptor)
 								const body = fix && !extra && fix.text == `{${text.slice(fix.range[0], fix.range[1])}}`
 									? source_code.getTokenByRangeStart(fix.range[0])
@@ -27,18 +25,12 @@ function keep_body_comments(rule) {
 									return
 								}
 								/** @type {import("eslint").AST.Range} */
-								const range = [
-									/** @type {import("eslint").AST.Range} */(comment.range)/**/[0],
-									fix.range[1]
-								]
+								const range = [ /** @type {import("eslint").AST.Range} */(comment.range)/**/[0], fix.range[1] ]
 								context.report(
 									{
 										...descriptor,
 										fix(fixer) {
-											return fixer.replaceTextRange(
-												range,
-												`{${text.slice(range[0], range[1])}}`
-											)
+											return fixer.replaceTextRange(range, `{${text.slice(range[0], range[1])}}`)
 										}
 									}
 								)

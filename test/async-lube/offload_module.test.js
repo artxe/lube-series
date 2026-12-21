@@ -1,13 +1,7 @@
 import { CancelError, offload } from "async-lube"
 import { assert, describe, it } from "vitest"
-const store_url = new URL(
-	"./fixtures/store.js",
-	import.meta.url
-)
-const broken_url = new URL(
-	"./fixtures/broken.js",
-	import.meta.url
-)
+const store_url = new URL("./fixtures/store.js", import.meta.url)
+const broken_url = new URL("./fixtures/broken.js", import.meta.url)
 describe(
 	"offload of a module",
 	() => {
@@ -21,17 +15,13 @@ describe(
 					{
 						delay: 300,
 						onBatch: value => {
-							sizes.push(
-								/** @type {{ size: number }} */(value)/**/.size
-							)
+							sizes.push(/** @type {{ size: number }} */(value)/**/.size)
 						}
 					}
 				)
 				await store.ready
 				const first = store.call(1)
-				await new Promise(
-					resolve => setTimeout(resolve, 0)
-				)
+				await new Promise(resolve => setTimeout(resolve, 0))
 				await Promise.all([ first, store.call(1) ])
 				assert.deepEqual(sizes, [ 2 ])
 				await store.close()
@@ -41,57 +31,28 @@ describe(
 			"lets the sent calls finish on close, runs the close of the module and rejects later calls",
 			async () => {
 				const closed = new SharedArrayBuffer(4)
-				const store = offload(
-					store_url,
-					{
-						data: {
-							close_error: "close failed",
-							closed
-						}
-					}
-				)
+				const store = offload(store_url, { data: { close_error: "close failed", closed } })
 				const slow = store.call("slow")
 				const closing = store.close()
 				assert.equal(store.close(), closing)
 				const later = rejection(store.call(1))
-				assert.equal(
-					/** @type {Error} */(await rejection(closing))/**/.message,
-					"close failed"
-				)
+				assert.equal(/** @type {Error} */(await rejection(closing))/**/.message, "close failed")
 				assert.equal(await slow, "slow")
-				assert.equal(
-					Atomics.load(new Int32Array(closed), 0),
-					1
-				)
+				assert.equal(Atomics.load(new Int32Array(closed), 0), 1)
 				const error = await later
 				assert.instanceOf(error, CancelError)
-				assert.equal(
-					/** @type {Error} */(error)/**/.message,
-					"The offload was closed"
-				)
-				assert.instanceOf(
-					await rejection(store.call(1)),
-					CancelError
-				)
+				assert.equal(/** @type {Error} */(error)/**/.message, "The offload was closed")
+				assert.instanceOf(await rejection(store.call(1)), CancelError)
 			}
 		)
 		it(
 			"matches replies to calls and keeps the state of the worker",
 			async () => {
-				const store = offload(
-					store_url.href,
-					{ data: { start: 10 } }
-				)
+				const store = offload(store_url.href, { data: { start: 10 } })
 				await store.ready
 				assert.equal(await store.call(1), 11)
 				assert.deepEqual(
-					await Promise.all(
-						[
-							store.call(2),
-							store.call("echo"),
-							store.call(3)
-						]
-					),
+					await Promise.all([ store.call(2), store.call("echo"), store.call(3) ]),
 					[ 13, "echo", 16 ]
 				)
 				const error = /** @type {Error} */(await rejection(store.call("fail")))/**/
@@ -105,11 +66,7 @@ describe(
 			"rejects every call of a batch that failed, and runs the other batches",
 			async () => {
 				const store = offload(store_url)
-				const calls = [
-					store.call(1),
-					store.call("poison"),
-					store.call(1)
-				]
+				const calls = [ store.call(1), store.call("poison"), store.call(1) ]
 				for (const call of calls) {
 					const error = /** @type {Error} */(await rejection(call))/**/
 					assert.equal(error.message, "commit failed")
@@ -126,14 +83,8 @@ describe(
 				const error = /** @type {Error} */(await rejection(broken.ready))/**/
 				assert.equal(error.name, "RangeError")
 				assert.equal(error.message, "setup failed")
-				assert.equal(
-					/** @type {Error} */(await rejection(waiting))/**/.message,
-					"setup failed"
-				)
-				assert.equal(
-					/** @type {Error} */(await rejection(broken.call(2)))/**/.message,
-					"setup failed"
-				)
+				assert.equal(/** @type {Error} */(await rejection(waiting))/**/.message, "setup failed")
+				assert.equal(/** @type {Error} */(await rejection(broken.call(2)))/**/.message, "setup failed")
 				await broken.close()
 			}
 		)
@@ -147,14 +98,8 @@ describe(
 				const error = /** @type {Error} */(await rejection(crashing))/**/
 				assert.equal(error.name, "RangeError")
 				assert.equal(error.message, "crashed")
-				assert.equal(
-					/** @type {Error} */(await rejection(waiting))/**/.message,
-					"crashed"
-				)
-				assert.equal(
-					/** @type {Error} */(await rejection(store.call(1)))/**/.message,
-					"crashed"
-				)
+				assert.equal(/** @type {Error} */(await rejection(waiting))/**/.message, "crashed")
+				assert.equal(/** @type {Error} */(await rejection(store.call(1)))/**/.message, "crashed")
 				await store.close()
 			}
 		)
@@ -167,19 +112,11 @@ describe(
 					store_url,
 					{
 						onBatch: value => {
-							sizes.push(
-								/** @type {{ size: number }} */(value)/**/.size
-							)
+							sizes.push(/** @type {{ size: number }} */(value)/**/.size)
 						}
 					}
 				)
-				await Promise.all(
-					[
-						store.call(1),
-						store.call(1),
-						store.call(1)
-					]
-				)
+				await Promise.all([ store.call(1), store.call(1), store.call(1) ])
 				await store.call(1)
 				assert.deepEqual(sizes, [ 3, 1 ])
 				await store.close()
@@ -206,19 +143,12 @@ describe(
 					}
 				)
 				const first = store.call(1).then(() => events.push("settled"))
-				await until(
-					() => events.includes("shipping")
-				)
-				await new Promise(
-					resolve => setTimeout(resolve, 20)
-				)
+				await until(() => events.includes("shipping"))
+				await new Promise(resolve => setTimeout(resolve, 20))
 				assert.deepEqual(events, [ "shipping" ])
 				gate.resolve(void 0)
 				await first
-				assert.deepEqual(
-					events,
-					[ "shipping", "shipped", "settled" ]
-				)
+				assert.deepEqual(events, [ "shipping", "shipped", "settled" ])
 				fail = true
 				const error = /** @type {Error} */(await rejection(store.call(1)))/**/
 				assert.equal(error.message, "not shipped")
@@ -228,30 +158,15 @@ describe(
 		it(
 			"throws a TypeError for a string that is no URL and for a bad option",
 			() => {
+				assert.throws(() => offload("not a url"), TypeError)
 				assert.throws(
-					() => offload("not a url"),
-					TypeError
-				)
-				assert.throws(
-					() => offload(
-						store_url,
-						/** @type {never} */({ delai: 1 })/**/
-					),
+					() => offload(store_url, /** @type {never} */({ delai: 1 })/**/),
 					TypeError,
 					"Unknown offload option \"delai\""
 				)
+				assert.throws(() => offload(store_url, { delay: -1 }), TypeError, "delay")
 				assert.throws(
-					() => offload(store_url, { delay: -1 }),
-					TypeError,
-					"delay"
-				)
-				assert.throws(
-					() => offload(
-						store_url,
-						{
-							onBatch: /** @type {never} */("fn")/**/
-						}
-					),
+					() => offload(store_url, { onBatch: /** @type {never} */("fn")/**/ }),
 					TypeError,
 					"onBatch"
 				)
@@ -263,10 +178,7 @@ describe(
 		 */
 		function rejection(promise) {
 			return Promise.resolve(promise)
-				.then(
-					() => assert.fail("No error occurred"),
-					error => error
-				)
+				.then(() => assert.fail("No error occurred"), error => error)
 		}
 		/**
 		 * @param {() => boolean} condition
@@ -278,9 +190,7 @@ describe(
 				if (Date.now() - started > 10000) {
 					assert.fail("Timed out")
 				}
-				await new Promise(
-					resolve => setTimeout(resolve, 5)
-				)
+				await new Promise(resolve => setTimeout(resolve, 5))
 			}
 		}
 	}

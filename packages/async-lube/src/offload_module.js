@@ -10,32 +10,20 @@ import { noop } from "./signal.js"
  */
 export function offload_module(target, options = {}) {
 	const url = typeof target == "string" ? new URL(target) : target
-	check_options(
-		options,
-		[ "data", "delay", "onBatch" ],
-		"offload"
-	)
+	check_options(options, [ "data", "delay", "onBatch" ], "offload")
 	const { data, delay = 0, onBatch } = options
 	if (typeof delay != "number" || !(Number.isFinite(delay) && delay >= 0)) {
-		throw TypeError(
-			"The delay of offload() must be a non-negative number of milliseconds"
-		)
+		throw TypeError("The delay of offload() must be a non-negative number of milliseconds")
 	}
 	if (onBatch !== void 0 && typeof onBatch != "function") {
-		throw TypeError(
-			"The onBatch of offload() must be a function"
-		)
+		throw TypeError("The onBatch of offload() must be a function")
 	}
 	/** @type {Map<number, { reject: (error: unknown) => void, resolve: (value: R) => void }>} */
 	const pending = new Map()
 	/** @type {[number, Q][]} */
 	let outbox = []
 	/** @type {OffloadTransport} */
-	let transport = {
-		post: noop,
-		ref: noop,
-		stop: () => Promise.resolve()
-	}
+	let transport = { post: noop, ref: noop, stop: () => Promise.resolve() }
 	/** @type {{ error: unknown } | undefined} */
 	let failure
 	/** @type {Promise<void> | undefined} */
@@ -58,13 +46,7 @@ export function offload_module(target, options = {}) {
 	)
 	ready.catch(noop)
 	try {
-		transport = open_thread(
-			url,
-			data,
-			delay,
-			receive,
-			error => fail(to_error(error))
-		)
+		transport = open_thread(url, data, delay, receive, error => fail(to_error(error)))
 	} catch (error) {
 		fail(error)
 	}
@@ -80,11 +62,7 @@ export function offload_module(target, options = {}) {
 	 */
 	function apply(entries) {
 		for (const [ id, ok, value ] of entries) {
-			settle(
-				id,
-				ok,
-				ok ? value : to_error(value)
-			)
+			settle(id, ok, ok ? value : to_error(value))
 		}
 	}
 	/**
@@ -96,9 +74,7 @@ export function offload_module(target, options = {}) {
 			return Promise.reject(failure.error)
 		}
 		if (closed) {
-			return Promise.reject(
-				new CancelError("The offload was closed")
-			)
+			return Promise.reject(new CancelError("The offload was closed"))
 		}
 		return new Promise(
 			(resolve, reject) => {
@@ -167,14 +143,9 @@ export function offload_module(target, options = {}) {
 		} else if (kind == "failed") {
 			fail(to_error(first))
 		} else if (kind == "replies") {
-			replied(
-				/** @type {OffloadReply[]} */(first)/**/,
-				second
-			)
+			replied(/** @type {OffloadReply[]} */(first)/**/, second)
 		} else if (kind == "closed") {
-			finish_closing?.(
-				first ? { error: to_error(second) } : void 0
-			)
+			finish_closing?.(first ? { error: to_error(second) } : void 0)
 		}
 	}
 	/**
@@ -250,9 +221,7 @@ export function offload_module(target, options = {}) {
 	}
 	/** @returns {void} */
 	function update_ref() {
-		transport.ref(
-			pending.size > 0 || closed || !is_ready && !failure
-		)
+		transport.ref(pending.size > 0 || closed || !is_ready && !failure)
 	}
 }
 /**
@@ -263,13 +232,7 @@ export function offload_module(target, options = {}) {
  * @param {(error: unknown) => void} on_failure
  * @returns {OffloadTransport}
  */
-function open_thread(
-	url,
-	data,
-	delay,
-	on_message,
-	on_failure
-) {
+function open_thread(url, data, delay, on_message, on_failure) {
 	const threads = /** @type {{ process?: { getBuiltinModule?: (name: string) => unknown } }} */(globalThis)/**/.process?.getBuiltinModule?.("node:worker_threads")
 	const rest = `() => import(${JSON.stringify(url.href)}), ${delay}`
 	if (threads) {
@@ -285,11 +248,7 @@ function open_thread(
 			"exit",
 			code => {
 				if (!stopped) {
-					on_failure(
-						Error(
-							`The worker of offload() exited with code ${code}`
-						)
-					)
+					on_failure(Error(`The worker of offload() exited with code ${code}`))
 				}
 			}
 		)
@@ -316,9 +275,7 @@ function open_thread(
 		thread.onmessage = event => on_message(event.data)
 		thread.onerror = event => {
 			event.preventDefault()
-			on_failure(
-				event.error ?? Error(event.message)
-			)
+			on_failure(event.error ?? Error(event.message))
 		}
 		try {
 			thread.postMessage([ "init", data ])
@@ -337,9 +294,7 @@ function open_thread(
 			}
 		}
 	}
-	throw TypeError(
-		"offload() needs Worker, or worker_threads of Node.js 20.16 or later"
-	)
+	throw TypeError("offload() needs Worker, or worker_threads of Node.js 20.16 or later")
 }
 /**
  * @param {unknown} value
@@ -350,9 +305,7 @@ export function to_error(value) {
 		return value
 	}
 	const error = Error(String(value.message))
-	error.name = String(
-		/** @type {{ name?: unknown }} */(value)/**/.name ?? "Error"
-	)
+	error.name = String(/** @type {{ name?: unknown }} */(value)/**/.name ?? "Error")
 	return error
 }
 /**
@@ -364,14 +317,7 @@ export function to_error(value) {
  * @param {unknown} data
  * @returns {void}
  */
-function worker_main(
-	post,
-	listen,
-	defer,
-	import_module,
-	delay,
-	data
-) {
+function worker_main(post, listen, defer, import_module, delay, data) {
 	/** @type {import("../public.js").OffloadHandlers<unknown, unknown>} */
 	let handlers = { call: () => void 0 }
 	/** @type {[number, unknown][]} */
@@ -385,17 +331,12 @@ function worker_main(
 				closing = true
 				settle()
 			} else {
-				queue.push(
-					.../** @type {[number, unknown][]} */(message[1])/**/
-				)
+				queue.push(.../** @type {[number, unknown][]} */(message[1])/**/)
 				wait()
 			}
 		}
 	)
-	load().then(
-		() => post([ "ready" ]),
-		error => send("failed", error)
-	)
+	load().then(() => post([ "ready" ]), error => send("failed", error))
 	/**
 	 * @param {[number, unknown][]} batch
 	 * @returns {Promise<void>}
@@ -420,15 +361,11 @@ function worker_main(
 			await started
 		} else if (!failed) {
 			failed = true
-			failure = Error(
-				"The batch function of offload() did not call run()"
-			)
+			failure = Error("The batch function of offload() did not call run()")
 		}
 		/** @type {OffloadReply[]} */
 		const entries = failed
-			? batch.map(
-				([ id ]) => [ id, false, failure ]
-			)
+			? batch.map(([ id ]) => [ id, false, failure ])
 			: await Promise.all(outcomes)
 		reply(entries, failed ? void 0 : value)
 		/**
@@ -438,10 +375,7 @@ function worker_main(
 		 */
 		function invoke(id, request) {
 			try {
-				return Promise.resolve(handlers.call(request)).then(
-					result => [ id, true, result ],
-					error => [ id, false, error ]
-				)
+				return Promise.resolve(handlers.call(request)).then(result => [ id, true, result ], error => [ id, false, error ])
 			} catch (error) {
 				return Promise.resolve([ id, false, error ])
 			}
@@ -467,9 +401,7 @@ function worker_main(
 			try {
 				post([ "closed", true, error ])
 			} catch {
-				post(
-					[ "closed", true, plain(error) ]
-				)
+				post([ "closed", true, plain(error) ])
 			}
 			return
 		}
@@ -490,9 +422,7 @@ function worker_main(
 	async function load() {
 		const setup = (await import_module()).default
 		if (typeof setup != "function") {
-			throw TypeError(
-				"The module of offload() must export a setup function by default"
-			)
+			throw TypeError("The module of offload() must export a setup function by default")
 		}
 		handlers = await setup(data)
 		if (typeof handlers?.call != "function") {
@@ -508,10 +438,7 @@ function worker_main(
 	function plain(error) {
 		/** @type {{ message?: unknown, name?: unknown }} */
 		const { message, name } = Object(error)
-		return {
-			message: String(message ?? error),
-			name: String(name ?? "Error")
-		}
+		return { message: String(message ?? error), name: String(name ?? "Error") }
 	}
 	/**
 	 * @param {OffloadReply[]} entries
@@ -527,9 +454,7 @@ function worker_main(
 				structuredClone(value)
 			} catch (clone_error) {
 				shipped = void 0
-				entries = entries.map(
-					([ id ]) => [ id, false, plain(clone_error) ]
-				)
+				entries = entries.map(([ id ]) => [ id, false, plain(clone_error) ])
 			}
 			post(
 				[
@@ -540,13 +465,7 @@ function worker_main(
 								structuredClone(entry)
 								return entry
 							} catch (clone_error) {
-								return [
-									entry[0],
-									false,
-									plain(
-										entry[1] ? clone_error : entry[2]
-									)
-								]
+								return [ entry[0], false, plain(entry[1] ? clone_error : entry[2]) ]
 							}
 						}
 					),

@@ -5,12 +5,7 @@ import { check_zone, date_of, fields_of } from "./zone.js"
 const durations = new Map()
 const duration_regex = /([+-]?\d+)(sss|[YMWDHms])/g
 /** @type {Record<string, number | undefined>} */
-const unit_ms = {
-	H: 3600000,
-	m: 60000,
-	s: 1000,
-	sss: 1
-}
+const unit_ms = { H: 3600000, m: 60000, s: 1000, sss: 1 }
 /**
  * @param {Date} date
  * @param {number} months
@@ -23,14 +18,7 @@ function add_months(date, months, zone) {
 		const year = date.getFullYear() + Math.floor(month / 12)
 		const rest = (month % 12 + 12) % 12
 		const result = new Date(date.getTime())
-		result.setFullYear(
-			year,
-			rest,
-			Math.min(
-				date.getDate(),
-				last_day(year, rest)
-			)
-		)
+		result.setFullYear(year, rest, Math.min(date.getDate(), last_day(year, rest)))
 		return result
 	}
 	const fields = fields_of(date, zone)
@@ -39,10 +27,7 @@ function add_months(date, months, zone) {
 	const rest = (month % 12 + 12) % 12
 	fields[0] = year
 	fields[1] = rest
-	fields[2] = Math.min(
-		/** @type {number} */(fields[2])/**/,
-		last_day(year, rest)
-	)
+	fields[2] = Math.min(/** @type {number} */(fields[2])/**/, last_day(year, rest))
 	return date_of(fields, zone)
 }
 /**
@@ -55,12 +40,8 @@ function compile(sum) {
 		return steps
 	}
 	steps = []
-	if (!/\S/.test(sum) || /\S/.test(
-		sum.replace(duration_regex, "")
-	)) {
-		throw new RangeError(
-			`add: Invalid duration "${String(sum)}"`
-		)
+	if (!/\S/.test(sum) || /\S/.test(sum.replace(duration_regex, ""))) {
+		throw new RangeError(`add: Invalid duration "${String(sum)}"`)
 	}
 	for (const [ , value = "", unit = "" ] of sum.matchAll(duration_regex)) {
 		if (!+value) {

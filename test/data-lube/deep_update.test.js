@@ -1,13 +1,5 @@
 /** @import { Dept } from "./private.js" */
-import {
-	deepCopy,
-	deepDiff,
-	deepEqual,
-	deepFreeze,
-	deepMerge,
-	deepPatch,
-	deepUpdate
-} from "data-lube"
+import { deepCopy, deepDiff, deepEqual, deepFreeze, deepMerge, deepPatch, deepUpdate } from "data-lube"
 import { inspect, types } from "node:util"
 import { assert, describe, it } from "vitest"
 describe(
@@ -26,14 +18,8 @@ describe(
 						draft.nested.__proto__ = { polluted: 1 }
 					}
 				)
-				assert.equal(
-					Object.getPrototypeOf(next.nested),
-					Object.prototype
-				)
-				assert.deepEqual(
-					Object.keys(next.nested),
-					[ "__proto__" ]
-				)
+				assert.equal(Object.getPrototypeOf(next.nested), Object.prototype)
+				assert.deepEqual(Object.keys(next.nested), [ "__proto__" ])
 				assert.isUndefined(next.nested.polluted)
 			}
 		)
@@ -49,9 +35,7 @@ describe(
 				const member = new Node()
 				const state = Object.freeze(
 					{
-						list: Object.freeze(
-							/** @type {unknown[]} */([])/**/
-						),
+						list: Object.freeze(/** @type {unknown[]} */([])/**/),
 						map: new Map([ [ key, 1 ] ]),
 						node,
 						other: { n: 1 },
@@ -62,12 +46,7 @@ describe(
 				const next = deepUpdate(
 					state,
 					draft => {
-						draft.list.push(
-							{
-								node: draft.node,
-								other: draft.other
-							}
-						)
+						draft.list.push({ node: draft.node, other: draft.other })
 						for (const item of draft.map.keys()) {
 							draft.list.push(item)
 						}
@@ -86,19 +65,10 @@ describe(
 				assert.isFalse(Object.isFrozen(state.map))
 				/** @type {Record<string, unknown>} */
 				const loose = state
-				const root = deepUpdate(
-					loose,
-					draft => /** @type {Record<string, unknown>} */(draft["other"])/**/
-				)
+				const root = deepUpdate(loose, draft => /** @type {Record<string, unknown>} */(draft["other"])/**/)
 				assert.equal(root, state.other)
 				assert.isFalse(Object.isFrozen(state.other))
-				const wrapped = deepUpdate(
-					loose,
-					draft => ({
-						node: draft["node"],
-						other: draft["other"]
-					})
-				)
+				const wrapped = deepUpdate(loose, draft => ({ node: draft["node"], other: draft["other"] }))
 				assert.isTrue(Object.isFrozen(wrapped))
 				assert.isFalse(Object.isFrozen(node))
 				assert.isFalse(Object.isFrozen(state.other))
@@ -139,13 +109,8 @@ describe(
 						draft.list.reverse()
 					}
 				)
-				assert.deepEqual(
-					next.list.map(item => item.id),
-					[ 3, 2, 1 ]
-				)
-				assert.isTrue(
-					/** @type {{ done: boolean, id: number }} */(next.list[2])/**/.done
-				)
+				assert.deepEqual(next.list.map(item => item.id), [ 3, 2, 1 ])
+				assert.isTrue(/** @type {{ done: boolean, id: number }} */(next.list[2])/**/.done)
 				assert.equal(next.list[1], base.list[1])
 				assert.isTrue(Array.isArray(next.list))
 				assert.deepEqual(base, create())
@@ -157,10 +122,7 @@ describe(
 						draft.list.length = 1
 					}
 				)
-				assert.deepEqual(
-					spliced.list,
-					[ { done: true, id: 2 } ]
-				)
+				assert.deepEqual(spliced.list, [ { done: true, id: 2 } ])
 				const filtered = deepUpdate(
 					base,
 					draft => {
@@ -177,9 +139,7 @@ describe(
 						}
 					}
 				)
-				assert.isTrue(
-					looped.list.every(item => item.done)
-				)
+				assert.isTrue(looped.list.every(item => item.done))
 			}
 		)
 		it(
@@ -195,10 +155,7 @@ describe(
 				)
 				assert.equal(next.user.name, "Lee")
 				assert.equal(base.user.name, "Kim")
-				assert.equal(
-					await deepUpdate(1, async value => value + 1),
-					2
-				)
+				assert.equal(await deepUpdate(1, async value => value + 1), 2)
 				let rejected = false
 				await deepUpdate(1, async () => {}).catch(
 					error => {
@@ -235,39 +192,17 @@ describe(
 						Object.defineProperty(
 							draft.user,
 							"hidden",
-							{
-								configurable: true,
-								enumerable: false,
-								value: 1,
-								writable: true
-							}
+							{ configurable: true, enumerable: false, value: 1, writable: true }
 						)
 						delete draft.user.missing
-						assert.isFalse(
-							Object.getOwnPropertyDescriptor(draft.list, "length")?.configurable
-						)
-						assert.deepEqual(
-							Object.keys(draft.list),
-							[ "0", "1" ]
-						)
-						assert.equal(
-							Object.getPrototypeOf(draft.list),
-							Array.prototype
-						)
-						assert.throws(
-							() => Object.freeze(draft.user),
-							TypeError
-						)
-						assert.throws(
-							() => Object.setPrototypeOf(draft.user, null),
-							TypeError
-						)
+						assert.isFalse(Object.getOwnPropertyDescriptor(draft.list, "length")?.configurable)
+						assert.deepEqual(Object.keys(draft.list), [ "0", "1" ])
+						assert.equal(Object.getPrototypeOf(draft.list), Array.prototype)
+						assert.throws(() => Object.freeze(draft.user), TypeError)
+						assert.throws(() => Object.setPrototypeOf(draft.user, null), TypeError)
 					}
 				)
-				assert.equal(
-					Object.getOwnPropertyDescriptor(next.user, "hidden")?.value,
-					1
-				)
+				assert.equal(Object.getOwnPropertyDescriptor(next.user, "hidden")?.value, 1)
 				assert.equal(
 					deepUpdate(
 						base,
@@ -279,19 +214,14 @@ describe(
 					),
 					base
 				)
-				const bare = Object.assign(
-					Object.create(null),
-					{ child: { value: 1 } }
-				)
+				const bare = Object.assign(Object.create(null), { child: { value: 1 } })
 				const bare_next = deepUpdate(
 					bare,
 					draft => {
 						draft.child.value = 2
 					}
 				)
-				assert.isNull(
-					Object.getPrototypeOf(bare_next)
-				)
+				assert.isNull(Object.getPrototypeOf(bare_next))
 				assert.equal(bare_next.child.value, 2)
 			}
 		)
@@ -323,20 +253,12 @@ describe(
 				const inner = { id: 1 }
 				const map = new Map([ [ "u", { id: 2 } ] ])
 				/** @type {Readonly<{ inner: { id: number }, list: readonly { id: number }[], map: Map<string, { id: number }> }>} */
-				const base = Object.freeze(
-					{
-						inner,
-						list: Object.freeze([]),
-						map
-					}
-				)
+				const base = Object.freeze({ inner, list: Object.freeze([]), map })
 				const next = deepUpdate(
 					base,
 					draft => {
 						draft.list.push(draft.inner)
-						draft.list.push(
-							/** @type {{ id: number }} */(draft.map.get("u"))/**/
-						)
+						draft.list.push(/** @type {{ id: number }} */(draft.map.get("u"))/**/)
 					}
 				)
 				assert.equal(next.list[0], inner)
@@ -344,9 +266,7 @@ describe(
 				assert.isFalse(Object.isFrozen(map.get("u")))
 				assert.isTrue(Object.isFrozen(next.list))
 				/** @type {readonly { note?: string }[]} */
-				const rows = Object.freeze(
-					[ { note: "a" }, { note: "b" } ]
-				)
+				const rows = Object.freeze([ { note: "a" }, { note: "b" } ])
 				const unshifted = deepUpdate(
 					rows,
 					draft => {
@@ -384,51 +304,26 @@ describe(
 			"drafts read by the other functions",
 			() => {
 				const state = {
-					line: {
-						options: new Set([ "hot" ]),
-						qty: 1
-					},
+					line: { options: new Set([ "hot" ]), qty: 1 },
 					list: [ { id: 1 } ],
 					prices: new Map([ [ "hot", 0 ] ])
 				}
 				const expected = {
-					line: {
-						options: new Set([ "hot", "iced" ]),
-						qty: 2
-					},
+					line: { options: new Set([ "hot", "iced" ]), qty: 2 },
 					list: [ { id: 1 }, { id: 2 } ],
-					prices: new Map(
-						[ [ "hot", 0 ], [ "iced", 1 ] ]
-					)
+					prices: new Map([ [ "hot", 0 ], [ "iced", 1 ] ])
 				}
 				/** @type {unknown} */
 				let snapshot
 				const next = deepUpdate(
 					state,
 					draft => {
-						assert.isTrue(
-							deepEqual(draft.line, state.line)
-						)
+						assert.isTrue(deepEqual(draft.line, state.line))
 						assert.isTrue(deepEqual(draft, state))
-						assert.isTrue(
-							deepEqual(
-								new Set([ "hot" ]),
-								draft.line.options
-							)
-						)
-						assert.isTrue(
-							deepEqual(
-								draft.prices,
-								new Map([ [ "hot", 0 ] ])
-							)
-						)
-						assert.equal(
-							deepCopy(draft.prices).get("hot"),
-							0
-						)
-						assert.isTrue(
-							deepCopy(draft.line.options).has("hot")
-						)
+						assert.isTrue(deepEqual(new Set([ "hot" ]), draft.line.options))
+						assert.isTrue(deepEqual(draft.prices, new Map([ [ "hot", 0 ] ])))
+						assert.equal(deepCopy(draft.prices).get("hot"), 0)
+						assert.isTrue(deepCopy(draft.line.options).has("hot"))
 						assert.deepEqual(deepDiff(state, draft), [])
 						draft.line.qty = 2
 						draft.line.options.add("iced")
@@ -436,18 +331,8 @@ describe(
 						draft.list.push({ id: 2 })
 						assert.isTrue(deepEqual(draft, expected))
 						assert.isTrue(deepEqual(expected, draft))
-						assert.isTrue(
-							deepEqual(
-								draft.line.options,
-								draft.line.options
-							)
-						)
-						assert.isTrue(
-							deepEqual(
-								{ nested: [ draft.prices ] },
-								{ nested: [ expected.prices ] }
-							)
-						)
+						assert.isTrue(deepEqual(draft.line.options, draft.line.options))
+						assert.isTrue(deepEqual({ nested: [ draft.prices ] }, { nested: [ expected.prices ] }))
 						assert.isFalse(deepEqual(draft, state))
 						snapshot = deepCopy(draft)
 						assert.isFalse(has_proxy(snapshot))
@@ -456,42 +341,24 @@ describe(
 						assert.isFalse(has_proxy(holder))
 						assert.equal(holder.at[0]?.qty, 2)
 						const changes = deepDiff(state, draft)
-						assert.deepEqual(
-							changes,
-							deepDiff(state, expected)
-						)
+						assert.deepEqual(changes, deepDiff(state, expected))
 						assert.isFalse(has_proxy(changes))
-						assert.isTrue(
-							deepEqual(
-								deepPatch(state, changes),
-								expected
-							)
-						)
+						assert.isTrue(deepEqual(deepPatch(state, changes), expected))
 						const merged = deepMerge(draft, { line: { qty: 3 } })
 						assert.isFalse(has_proxy(deepCopy(merged)))
 						assert.equal(merged.line.qty, 3)
-						assert.isTrue(
-							merged.line.options.has("iced")
-						)
-						assert.throws(
-							() => deepFreeze(draft.line),
-							TypeError
-						)
+						assert.isTrue(merged.line.options.has("iced"))
+						assert.throws(() => deepFreeze(draft.line), TypeError)
 						draft.line.qty = 4
 						assert.equal(merged.line.qty, 3)
-						assert.equal(
-							/** @type {typeof expected} */(snapshot)/**/.line.qty,
-							2
-						)
+						assert.equal(/** @type {typeof expected} */(snapshot)/**/.line.qty, 2)
 						draft.line.qty = 2
 					}
 				)
 				assert.isTrue(deepEqual(next, expected))
 				assert.isFalse(has_proxy(next))
 				assert.isTrue(deepEqual(snapshot, expected))
-				assert.isTrue(
-					Object.isFrozen(state) === false
-				)
+				assert.isTrue(Object.isFrozen(state) === false)
 				assert.equal(state.line.qty, 1)
 				assert.isFalse(state.line.options.has("iced"))
 			}
@@ -500,10 +367,7 @@ describe(
 			"drafts read by the other functions in nested updates and cycles",
 			() => {
 				/** @type {{ map: Map<string, { n: number }>, self?: unknown, set: Set<{ n: number }> }} */
-				const state = {
-					map: new Map([ [ "a", { n: 1 } ] ]),
-					set: new Set([ { n: 1 } ])
-				}
+				const state = { map: new Map([ [ "a", { n: 1 } ] ]), set: new Set([ { n: 1 } ]) }
 				state.self = state
 				const frozen = deepFreeze(deepCopy(state))
 				deepUpdate(
@@ -519,23 +383,13 @@ describe(
 								}
 								const copy = deepCopy(inner)
 								assert.isFalse(has_proxy(copy))
-								assert.deepEqual(
-									[ ...copy.map.keys() ],
-									[ "a", "b", "c" ]
-								)
+								assert.deepEqual([ ...copy.map.keys() ], [ "a", "b", "c" ])
 								assert.equal([ ...copy.set ][0]?.n, 5)
 								assert.equal(copy.self, copy)
 								assert.isFalse(deepEqual(inner, outer))
-								assert.isTrue(
-									deepEqual(outer, deepCopy(outer))
-								)
-								assert.deepEqual(
-									deepDiff(outer, inner),
-									deepDiff(deepCopy(outer), deepCopy(inner))
-								)
-								assert.isFalse(
-									has_proxy(deepDiff(outer, inner))
-								)
+								assert.isTrue(deepEqual(outer, deepCopy(outer)))
+								assert.deepEqual(deepDiff(outer, inner), deepDiff(deepCopy(outer), deepCopy(inner)))
+								assert.isFalse(has_proxy(deepDiff(outer, inner)))
 							},
 							{ graph: true }
 						)
@@ -547,11 +401,7 @@ describe(
 			"drafts read by the other functions inside new values",
 			() => {
 				/** @type {{ holder?: unknown, line: { qty: number }, map: Map<string, unknown>, set: Set<unknown> }} */
-				const state = {
-					line: { qty: 1 },
-					map: new Map(),
-					set: new Set()
-				}
+				const state = { line: { qty: 1 }, map: new Map(), set: new Set() }
 				deepUpdate(
 					state,
 					draft => {
@@ -576,16 +426,12 @@ describe(
 								{
 									holder: { list: holey, total: 1 },
 									line: { qty: 2 },
-									map: new Map(
-										[ [ "a", { line: { qty: 2 } } ] ]
-									),
+									map: new Map([ [ "a", { line: { qty: 2 } } ] ]),
 									set: new Set([ { line: { qty: 2 } } ])
 								}
 							)
 						)
-						assert.isFalse(
-							has_proxy(deepDiff(state, draft))
-						)
+						assert.isFalse(has_proxy(deepDiff(state, draft)))
 					}
 				)
 			}
@@ -614,10 +460,7 @@ describe(
 						assert.isFalse(0 in copy.sparse)
 						assert.deepEqual(copy.sparse[9000], { n: 2 })
 						assert.instanceOf(copy.list, List)
-						assert.include(
-							inspect(draft.list),
-							"label: 'a'"
-						)
+						assert.include(inspect(draft.list), "label: 'a'")
 						assert.deepEqual({ ...copy.list[0] }, { n: 2 })
 						assert.isTrue(deepEqual(draft, copy))
 					}
@@ -628,35 +471,16 @@ describe(
 			"drafts show their current value in the console",
 			() => {
 				deepUpdate(
-					{
-						list: [ 1 ],
-						map: new Map([ [ "a", 1 ] ]),
-						object: { a: 1 },
-						set: new Set([ 1 ])
-					},
+					{ list: [ 1 ], map: new Map([ [ "a", 1 ] ]), object: { a: 1 }, set: new Set([ 1 ]) },
 					draft => {
 						draft.list.push(2)
 						draft.map.set("b", 2)
 						draft.object.a = 2
 						draft.set.add(2)
-						assert.equal(
-							inspect(draft.list),
-							inspect([ 1, 2 ])
-						)
-						assert.equal(
-							inspect(draft.map),
-							inspect(
-								new Map([ [ "a", 1 ], [ "b", 2 ] ])
-							)
-						)
-						assert.equal(
-							inspect(draft.object),
-							inspect({ a: 2 })
-						)
-						assert.equal(
-							inspect(draft.set),
-							inspect(new Set([ 1, 2 ]))
-						)
+						assert.equal(inspect(draft.list), inspect([ 1, 2 ]))
+						assert.equal(inspect(draft.map), inspect(new Map([ [ "a", 1 ], [ "b", 2 ] ])))
+						assert.equal(inspect(draft.object), inspect({ a: 2 }))
+						assert.equal(inspect(draft.set), inspect(new Set([ 1, 2 ])))
 						assert.equal(
 							inspect(draft),
 							inspect(
@@ -686,11 +510,7 @@ describe(
 				class Tags extends Set {
 					meta = { count: 0 }
 				}
-				const base = {
-					map: new Registry([ [ "a", { value: 1 } ] ]),
-					set: new Tags([ 1 ]),
-					user: { id: 1 }
-				}
+				const base = { map: new Registry([ [ "a", { value: 1 } ] ]), set: new Tags([ 1 ]), user: { id: 1 } }
 				const next = deepUpdate(
 					base,
 					draft => {
@@ -711,10 +531,7 @@ describe(
 				assert.equal(next.set.meta.count, 2)
 				assert.instanceOf(next.map, Registry)
 				assert.instanceOf(next.set, Tags)
-				assert.deepEqual(
-					[ ...next.map ],
-					[ [ "a", { value: 2 } ] ]
-				)
+				assert.deepEqual([ ...next.map ], [ [ "a", { value: 2 } ] ])
 				assert.deepEqual([ ...next.set ], [ 1 ])
 				const owned = deepUpdate(
 					base,
@@ -750,9 +567,7 @@ describe(
 						 * @type {{
 						 *   user: { address: { city: string }, self?: { owner: { address: { city: string } } } }
 						 * }}
-						 */({
-							user: { address: { city: "Seoul" } }
-						})/**/
+						 */({ user: { address: { city: "Seoul" } } })/**/
 					),
 					draft => {
 						draft.user.self = { owner: draft.user }
@@ -763,13 +578,8 @@ describe(
 					/** @type {{ owner: { address: { city: string } } }} */(cyclic.user.self)/**/.owner,
 					cyclic.user
 				)
-				assert.equal(
-					cyclic.user.address.city,
-					"Busan"
-				)
-				assert.isTrue(
-					Object.isFrozen(cyclic.user.self)
-				)
+				assert.equal(cyclic.user.address.city, "Busan")
+				assert.isTrue(Object.isFrozen(cyclic.user.self))
 				assert.isFalse(has_proxy(cyclic))
 				const keyed = deepUpdate(
 					deepFreeze(
@@ -786,10 +596,7 @@ describe(
 					}
 				)
 				const [ key ] = keyed.map.keys()
-				assert.equal(
-					/** @type {{ owner: { id: number } }} */(key)/**/.owner,
-					keyed.user
-				)
+				assert.equal(/** @type {{ owner: { id: number } }} */(key)/**/.owner, keyed.user)
 				assert.isTrue(Object.isFrozen(key))
 				assert.isFalse(has_proxy(keyed))
 				const base = deepFreeze(create())
@@ -811,9 +618,7 @@ describe(
 				const shallow = Object.freeze(
 					{
 						inner,
-						list: Object.freeze(
-							/** @type {{ note?: { text: string }, ref?: { id: number } }[]} */([])/**/
-						)
+						list: Object.freeze(/** @type {{ note?: { text: string }, ref?: { id: number } }[]} */([])/**/)
 					}
 				)
 				const added = deepUpdate(
@@ -828,9 +633,7 @@ describe(
 				assert.isFalse(Object.isFrozen(inner))
 				const loose = { note: { text: "loose" } }
 				deepUpdate(
-					{
-						list: [ { note: { text: "seed" } } ]
-					},
+					{ list: [ { note: { text: "seed" } } ] },
 					draft => {
 						draft.list.push(loose)
 					}
@@ -841,27 +644,16 @@ describe(
 		it(
 			"frozen base replaced by the recipe result",
 			() => {
-				const base = deepFreeze(
-					{ list: [ 1 ], other: { a: 1 } }
-				)
-				const spread = deepUpdate(
-					base,
-					draft => ({ ...draft, list: [ 2 ] })
-				)
+				const base = deepFreeze({ list: [ 1 ], other: { a: 1 } })
+				const spread = deepUpdate(base, draft => ({ ...draft, list: [ 2 ] }))
 				assert.deepEqual(spread.list, [ 2 ])
 				assert.equal(spread.other, base.other)
 				assert.isTrue(Object.isFrozen(spread))
 				assert.isTrue(Object.isFrozen(spread.list))
-				const fresh = deepUpdate(
-					base,
-					() => ({ list: [ 3 ], other: { a: 2 } })
-				)
+				const fresh = deepUpdate(base, () => ({ list: [ 3 ], other: { a: 2 } }))
 				assert.isTrue(Object.isFrozen(fresh))
 				assert.isTrue(Object.isFrozen(fresh.other))
-				const loose = deepUpdate(
-					{ list: [ 1 ] },
-					() => ({ list: [ 2 ] })
-				)
+				const loose = deepUpdate({ list: [ 1 ] }, () => ({ list: [ 2 ] }))
 				assert.isFalse(Object.isFrozen(loose))
 				assert.isFalse(Object.isFrozen(loose.list))
 			}
@@ -883,16 +675,8 @@ describe(
 						/** @type {Record<string, unknown>} */
 						const frozen = { ref: draft.a }
 						Object.defineProperty(frozen, "hidden", { value: 42 })
-						Object.defineProperty(
-							frozen,
-							"draft",
-							{ value: draft.a }
-						)
-						Object.defineProperty(
-							frozen,
-							"getter",
-							{ enumerable: true, get: () => 1 }
-						)
+						Object.defineProperty(frozen, "draft", { value: draft.a })
+						Object.defineProperty(frozen, "getter", { enumerable: true, get: () => 1 })
 						draft.b = Object.freeze(frozen)
 						/** @type {Map<number, unknown> & { extra?: number }} */
 						const map = new Map([ [ 1, draft.a ] ])
@@ -903,12 +687,7 @@ describe(
 						Object.defineProperty(
 							readonly,
 							"p",
-							{
-								configurable: true,
-								enumerable: true,
-								value: draft.a,
-								writable: false
-							}
+							{ configurable: true, enumerable: true, value: draft.a, writable: false }
 						)
 						draft.o = readonly
 					}
@@ -916,29 +695,20 @@ describe(
 				const b = /** @type {{ draft?: unknown, hidden?: unknown }} */(next.b)/**/
 				assert.equal(b.hidden, 42)
 				assert.equal(b.draft, base.a)
-				assert.isFalse(
-					Object.getOwnPropertyDescriptor(b, "draft")?.enumerable
-				)
-				assert.isFunction(
-					Object.getOwnPropertyDescriptor(b, "getter")?.get
-				)
+				assert.isFalse(Object.getOwnPropertyDescriptor(b, "draft")?.enumerable)
+				assert.isFunction(Object.getOwnPropertyDescriptor(b, "getter")?.get)
 				assert.isTrue(Object.isFrozen(b))
 				assert.equal(next.m?.extra, 7)
 				assert.equal(next.m?.get(1), base.a)
 				assert.equal(next.o?.p, base.a)
 				const key = { mutable: 1 }
 				const frozen_map = Object.freeze(
-					new Map(
-						/** @type {[ unknown, unknown ][]} */([ [ key, 1 ], [ "v", { x: 1 } ] ])/**/
-					)/**/
+					new Map(/** @type {[ unknown, unknown ][]} */([ [ key, 1 ], [ "v", { x: 1 } ] ])/**/)/**/
 				)
 				deepUpdate(
 					frozen_map,
 					draft => {
-						draft.set(
-							Object.freeze({ v: draft.get("v") }),
-							2
-						)
+						draft.set(Object.freeze({ v: draft.get("v") }), 2)
 					}
 				)
 				assert.isFalse(Object.isFrozen(key))
@@ -966,23 +736,14 @@ describe(
 				assert.equal(w.user, base.u)
 				assert.isFalse(has_proxy(next))
 				const inner = Object.freeze([ 1 ])
-				const clean = Object.freeze(
-					{
-						at: new Date(0),
-						list: inner,
-						twin: inner
-					}
-				)
+				const clean = Object.freeze({ at: new Date(0), list: inner, twin: inner })
 				const kept = deepUpdate(
 					base,
 					draft => {
 						draft.w = /** @type {never} */(clean)/**/
 					}
 				)
-				assert.equal(
-					kept.w,
-					/** @type {unknown} */(clean)/**/
-				)
+				assert.equal(kept.w, /** @type {unknown} */(clean)/**/)
 				const shared = { at: new Date(0) }
 				const mixed = deepUpdate(
 					/** @type {{ list?: unknown[], u: { n: number } }} */(base)/**/,
@@ -995,12 +756,7 @@ describe(
 									clean_map: Object.freeze(new Map([ [ 1, { n: 1 } ] ])),
 									clean_set: Object.freeze(new Set([ { n: 1 } ])),
 									map: Object.freeze(
-										new Map(
-											/** @type {[ unknown, unknown ][]} */([
-												[ { k: 1 }, 1 ],
-												[ "u", draft.u ]
-											])/**/
-										)/**/
+										new Map(/** @type {[ unknown, unknown ][]} */([ [ { k: 1 }, 1 ], [ "u", draft.u ] ])/**/)/**/
 									),
 									set: Object.freeze(new Set([ shared, draft.u ])),
 									shared
@@ -1031,61 +787,17 @@ describe(
 					{ graph: true }
 				)
 				assert.equal(next.list[0], next.byId.a)
-				assert.equal(
-					deepUpdate(index, () => {}, { graph: true }),
-					index
-				)
-				assert.equal(
-					deepUpdate(
-						1,
-						value => value + 1,
-						{ graph: true }
-					),
-					2
-				)
-				for (const options of [
-					null,
-					1,
-					"graph",
-					{ graph: 1 },
-					{ grahp: true }
-				]) {
-					assert.throws(
-						() => deepUpdate(
-							index,
-							() => {},
-							/** @type {never} */(options)/**/
-						),
-						TypeError
-					)
+				assert.equal(deepUpdate(index, () => {}, { graph: true }), index)
+				assert.equal(deepUpdate(1, value => value + 1, { graph: true }), 2)
+				for (const options of [ null, 1, "graph", { graph: 1 }, { grahp: true } ]) {
+					assert.throws(() => deepUpdate(index, () => {}, /** @type {never} */(options)/**/), TypeError)
 				}
+				assert.throws(() => deepUpdate(index, /** @type {never} */([])/**/, { graph: true }), TypeError)
 				assert.throws(
-					() => deepUpdate(
-						index,
-						/** @type {never} */([])/**/,
-						{ graph: true }
-					),
+					() => deepUpdate(index, /** @type {never} */([ { op: "remove", path: [ "list", 0 ] } ])/**/),
 					TypeError
 				)
-				assert.throws(
-					() => deepUpdate(
-						index,
-						/** @type {never} */([
-							{
-								op: "remove",
-								path: [ "list", 0 ]
-							}
-						])/**/
-					),
-					TypeError
-				)
-				assert.throws(
-					() => deepUpdate(
-						index,
-						/** @type {never} */("list")/**/
-					),
-					TypeError
-				)
+				assert.throws(() => deepUpdate(index, /** @type {never} */("list")/**/), TypeError)
 			}
 		)
 		it(
@@ -1098,14 +810,7 @@ describe(
 				/** @type {({ shared: { n: number } } | undefined)[]} */
 				const sparse = new Array(5000)
 				sparse[10] = { shared }
-				const list = Object.assign(
-					new List(),
-					{
-						extra: { shared },
-						label: "x",
-						nothing: null
-					}
-				)
+				const list = Object.assign(new List(), { extra: { shared }, label: "x", nothing: null })
 				list.push({ shared })
 				const base = { list, shared, sparse, tags }
 				const next = deepUpdate(
@@ -1116,30 +821,15 @@ describe(
 					{ graph: true }
 				)
 				assert.equal(next.shared.n, 2)
-				assert.equal(
-					next.tags.meta.shared,
-					next.shared
-				)
-				assert.equal(
-					next.sparse[10]?.shared,
-					next.shared
-				)
+				assert.equal(next.tags.meta.shared, next.shared)
+				assert.equal(next.sparse[10]?.shared, next.shared)
 				assert.isFalse(0 in next.sparse)
-				assert.equal(
-					next.list[0]?.shared,
-					next.shared
-				)
-				assert.equal(
-					next.list.extra.shared,
-					next.shared
-				)
+				assert.equal(next.list[0]?.shared, next.shared)
+				assert.equal(next.list.extra.shared, next.shared)
 				assert.equal(next.list.label, "x")
 				assert.instanceOf(next.list, List)
 				assert.equal(base.shared.n, 1)
-				assert.equal(
-					base.tags.meta.shared,
-					base.shared
-				)
+				assert.equal(base.tags.meta.shared, base.shared)
 			}
 		)
 		it(
@@ -1177,9 +867,7 @@ describe(
 				assert.equal(next.a, base.a)
 				assert.equal(next.b.n, 2)
 				assert.isTrue(Object.isFrozen(next.view))
-				assert.isFunction(
-					Object.getOwnPropertyDescriptor(next.view, "b")?.get
-				)
+				assert.isFunction(Object.getOwnPropertyDescriptor(next.view, "b")?.get)
 				assert.equal(next.view?.b, base.b)
 			}
 		)
@@ -1187,11 +875,7 @@ describe(
 			"graph recipe that puts originals back keeps them",
 			() => {
 				const member = { n: 1 }
-				const base = {
-					a: { n: 1 },
-					m: new Map([ [ "k", { n: 1 } ] ]),
-					s: new Set([ member ])
-				}
+				const base = { a: { n: 1 }, m: new Map([ [ "k", { n: 1 } ] ]), s: new Set([ member ]) }
 				assert.equal(
 					deepUpdate(
 						base,
@@ -1199,10 +883,7 @@ describe(
 							assert.equal(draft.a.n, 1)
 							draft.a = base.a
 							assert.equal(draft.m.get("k")?.n, 1)
-							draft.m.set(
-								"k",
-								/** @type {{ n: number }} */(base.m.get("k"))/**/
-							)
+							draft.m.set("k", /** @type {{ n: number }} */(base.m.get("k"))/**/)
 						},
 						{ graph: true }
 					),
@@ -1230,16 +911,7 @@ describe(
 				const symbol = Symbol("s")
 				/** @type {{ a: number, [symbol]?: number }} */
 				const base = { a: 1 }
-				Object.defineProperty(
-					base,
-					symbol,
-					{
-						configurable: true,
-						enumerable: false,
-						value: 7,
-						writable: true
-					}
-				)
+				Object.defineProperty(base, symbol, { configurable: true, enumerable: false, value: 7, writable: true })
 				const next = deepUpdate(
 					base,
 					draft => {
@@ -1248,9 +920,7 @@ describe(
 					}
 				)
 				assert.equal(next[symbol], 7)
-				assert.isFalse(
-					Object.prototype.propertyIsEnumerable.call(next, symbol)
-				)
+				assert.isFalse(Object.prototype.propertyIsEnumerable.call(next, symbol))
 			}
 		)
 		it(
@@ -1261,14 +931,9 @@ describe(
 				const member = { id: 1 }
 				const base = {
 					map: new Registry(
-						/** @type {[ string, { value: number } | number ][]} */([
-							[ "a", { value: 1 } ],
-							[ "b", 2 ]
-						])/**/
+						/** @type {[ string, { value: number } | number ][]} */([ [ "a", { value: 1 } ], [ "b", 2 ] ])/**/
 					),
-					set: new Tags(
-						/** @type {({ done?: boolean, id: number } | number)[]} */([ member, 2 ])/**/
-					)
+					set: new Tags(/** @type {({ done?: boolean, id: number } | number)[]} */([ member, 2 ])/**/)
 				}
 				const next = deepUpdate(
 					base,
@@ -1276,15 +941,10 @@ describe(
 						const map = draft.map
 						assert.isFalse(map.delete("missing"))
 						assert.deepEqual([ ...map.keys() ], [ "a", "b" ])
-						assert.deepEqual(
-							[ ...map.values() ].map(value => typeof value),
-							[ "object", "number" ]
-						)
+						assert.deepEqual([ ...map.values() ].map(value => typeof value), [ "object", "number" ])
 						/** @type {string[]} */
 						const seen = []
-						map.forEach(
-							(_value, key) => seen.push(key)
-						)
+						map.forEach((_value, key) => seen.push(key))
 						assert.deepEqual(seen, [ "a", "b" ])
 						for (const [ key, value ] of map.entries()) {
 							if (key == "a") {
@@ -1302,10 +962,7 @@ describe(
 								}
 							}
 						)
-						assert.deepEqual(
-							[ ...set.entries() ][1],
-							[ 2, 2 ]
-						)
+						assert.deepEqual([ ...set.entries() ][1], [ 2, 2 ])
 						assert.isTrue(set.delete(member))
 						assert.equal(set.size, 1)
 					}
@@ -1319,10 +976,7 @@ describe(
 					label = "items"
 				}
 				const subclassed = deepUpdate(
-					{
-						items: Items.from([ 1 ]),
-						map: new Labeled()
-					},
+					{ items: Items.from([ 1 ]), map: new Labeled() },
 					draft => {
 						draft.map.set("a", 1)
 						draft.items.push(2)
@@ -1331,15 +985,10 @@ describe(
 				assert.equal(subclassed.map.label, "users")
 				assert.instanceOf(subclassed.items, Items)
 				assert.equal(subclassed.items.label, "items")
-				assert.deepEqual(
-					[ ...subclassed.items ],
-					[ 1, 2 ]
-				)
+				assert.deepEqual([ ...subclassed.items ], [ 1, 2 ])
 				assert.equal(next.map.get("a").value, 5)
 				assert.deepEqual([ ...next.set ], [ 2 ])
-				assert.isUndefined(
-					/** @type {{ done?: boolean, id: number }} */(member)/**/.done
-				)
+				assert.isUndefined(/** @type {{ done?: boolean, id: number }} */(member)/**/.done)
 				const cleared = deepUpdate(
 					base,
 					draft => {
@@ -1362,10 +1011,7 @@ describe(
 						draft.user.id = 2
 					}
 				)
-				assert.equal(
-					[ ...keyed.map.keys() ][0],
-					keyed.user
-				)
+				assert.equal([ ...keyed.map.keys() ][0], keyed.user)
 				assert.isFalse(has_proxy(keyed))
 			}
 		)
@@ -1373,11 +1019,7 @@ describe(
 			"map and set methods find drafts of members",
 			() => {
 				const member = { x: 1 }
-				const base = {
-					map: new Map([ [ member, "v" ] ]),
-					member,
-					set: new Set([ member ])
-				}
+				const base = { map: new Map([ [ member, "v" ] ]), member, set: new Set([ member ]) }
 				deepUpdate(
 					base,
 					draft => {
@@ -1414,10 +1056,7 @@ describe(
 						draft.map.set(draft.member, "w")
 					}
 				)
-				assert.deepEqual(
-					[ ...replaced.map ],
-					[ [ member, "w" ] ]
-				)
+				assert.deepEqual([ ...replaced.map ], [ [ member, "w" ] ])
 			}
 		)
 		it(
@@ -1471,13 +1110,7 @@ describe(
 					),
 					[ "a" ]
 				)
-				const objects = new Map(
-					[
-						[ "a", { n: 0 } ],
-						[ "b", { n: 0 } ],
-						[ "c", { n: 0 } ]
-					]
-				)
+				const objects = new Map([ [ "a", { n: 0 } ], [ "b", { n: 0 } ], [ "c", { n: 0 } ] ])
 				/** @type {string[]} */
 				let drafted = []
 				const shuffled = deepUpdate(
@@ -1486,11 +1119,7 @@ describe(
 						drafted = shuffle(draft)
 					}
 				)
-				const native = new Map(
-					[ ...objects ].map(
-						([ key, value ]) => [ key, { ...value } ]
-					)
-				)
+				const native = new Map([ ...objects ].map(([ key, value ]) => [ key, { ...value } ]))
 				assert.deepEqual(drafted, shuffle(native))
 				assert.deepEqual(shuffled, native)
 				const base = new Map([ [ "a", 1 ] ])
@@ -1558,25 +1187,16 @@ describe(
 				assert.instanceOf(next.map, Map)
 				assert.deepEqual(
 					[ ...next.map ],
-					[
-						[ "a", { seen: true, value: 10 } ],
-						[ "c", { seen: true, value: 3 } ]
-					]
+					[ [ "a", { seen: true, value: 10 } ], [ "c", { seen: true, value: 3 } ] ]
 				)
-				assert.equal(
-					/** @type {{ seen?: boolean, value: number }} */(base.map.get("a"))/**/.value,
-					1
-				)
+				assert.equal(/** @type {{ seen?: boolean, value: number }} */(base.map.get("a"))/**/.value, 1)
 				assert.equal(base.map.size, 2)
 				assert.isFalse(has_proxy(next))
 				const unchanged = deepUpdate(
 					base,
 					draft => {
 						draft.map.get("a")
-						draft.map.set(
-							"a",
-							/** @type {{ seen?: boolean, value: number }} */(draft.map.get("a"))/**/
-						)
+						draft.map.set("a", /** @type {{ seen?: boolean, value: number }} */(draft.map.get("a"))/**/)
 						assert.equal(draft.map.size, 2)
 						assert.isTrue(draft.map.has("b"))
 					}
@@ -1588,48 +1208,23 @@ describe(
 			"merged drafts stay drafts",
 			() => {
 				for (const graph of [ false, true ]) {
-					for (const state of [
-						create_state(),
-						deepFreeze(create_state())
-					]) {
+					for (const state of [ create_state(), deepFreeze(create_state()) ]) {
 						const next = deepUpdate(
 							state,
 							draft => {
-								draft.cfg = deepMerge(
-									draft.cfg,
-									{
-										alerts: { channels: [ "slack" ] }
-									}
-								)
+								draft.cfg = deepMerge(draft.cfg, { alerts: { channels: [ "slack" ] } })
 								draft.cfg.alerts.quiet.from = "23"
-								assert.isTrue(
-									types.isProxy(draft.cfg.sensors)
-								)
+								assert.isTrue(types.isProxy(draft.cfg.sensors))
 							},
 							{ graph }
 						)
 						assert.equal(next.cfg.alerts.quiet.from, "23")
-						assert.equal(
-							state.cfg.alerts.quiet.from,
-							"22"
-						)
-						assert.deepEqual(
-							next.cfg.alerts.channels,
-							[ "slack" ]
-						)
-						assert.deepEqual(
-							state.cfg.alerts.channels,
-							[ "email" ]
-						)
-						assert.equal(
-							next.cfg.sensors,
-							state.cfg.sensors
-						)
+						assert.equal(state.cfg.alerts.quiet.from, "22")
+						assert.deepEqual(next.cfg.alerts.channels, [ "slack" ])
+						assert.deepEqual(state.cfg.alerts.channels, [ "email" ])
+						assert.equal(next.cfg.sensors, state.cfg.sensors)
 						assert.isFalse(has_proxy(next))
-						assert.equal(
-							Object.isFrozen(next.cfg.alerts.quiet),
-							Object.isFrozen(state)
-						)
+						assert.equal(Object.isFrozen(next.cfg.alerts.quiet), Object.isFrozen(state))
 					}
 				}
 				/** @type {{ a: { b?: unknown, n: number } }} */
@@ -1642,10 +1237,7 @@ describe(
 					},
 					{ graph: true }
 				)
-				assert.equal(
-					/** @type {{ b: unknown }} */(next.a.b)/**/.b,
-					next.a
-				)
+				assert.equal(/** @type {{ b: unknown }} */(next.a.b)/**/.b, next.a)
 				/**
 				 * @returns {{
 				 *   cfg: { alerts: { channels: string[], quiet: { from: string } }, sensors: Record<string, { max: number }> }
@@ -1654,10 +1246,7 @@ describe(
 				function create_state() {
 					return {
 						cfg: {
-							alerts: {
-								channels: [ "email" ],
-								quiet: { from: "22" }
-							},
+							alerts: { channels: [ "email" ], quiet: { from: "22" } },
 							sensors: { t: { max: 80 } }
 						}
 					}
@@ -1704,21 +1293,12 @@ describe(
 		it(
 			"nested updates of frozen values holding outer drafts",
 			() => {
-				const base = {
-					inner: /** @type {unknown} */(undefined)/**/,
-					user: { n: 1 }
-				}
+				const base = { inner: /** @type {unknown} */(undefined)/**/, user: { n: 1 } }
 				const next = deepUpdate(
 					base,
 					draft => {
 						draft.inner = deepUpdate(
-							Object.freeze(
-								{
-									list: Object.freeze(
-										/** @type {unknown[]} */([])/**/
-									)
-								}
-							),
+							Object.freeze({ list: Object.freeze(/** @type {unknown[]} */([])/**/) }),
 							inner => {
 								inner.list.push(draft.user)
 								inner.list.push({ user: draft.user })
@@ -1736,11 +1316,7 @@ describe(
 			"nested updates of outer map and set drafts",
 			() => {
 				/** @type {{ a: { n: number }, inner?: unknown, m: Map<string, { n: number }>, s: Set<number> }} */
-				const base = {
-					a: { n: 1 },
-					m: new Map([ [ "k", { n: 1 } ] ]),
-					s: new Set([ 1 ])
-				}
+				const base = { a: { n: 1 }, m: new Map([ [ "k", { n: 1 } ] ]), s: new Set([ 1 ]) }
 				const next = deepUpdate(
 					base,
 					draft => {
@@ -1772,11 +1348,7 @@ describe(
 				/** @type {boolean | undefined} */
 				let removed
 				const next = deepUpdate(
-					{
-						s: new Set(
-							/** @type {unknown[]} */([ member, 2 ])/**/
-						)
-					},
+					{ s: new Set(/** @type {unknown[]} */([ member, 2 ])/**/) },
 					draft => {
 						draft.s = deepUpdate(
 							draft.s,
@@ -1823,11 +1395,7 @@ describe(
 						 */
 						const wrapper = {
 							list: [ draft.user ],
-							map: new Map(
-								[
-									[ draft.user.address, draft.list ]
-								]
-							),
+							map: new Map([ [ draft.user.address, draft.list ] ]),
 							set: new Set([ draft.user ])
 						}
 						wrapper.self = wrapper
@@ -1880,17 +1448,8 @@ describe(
 		it(
 			"non-draftable values",
 			() => {
-				assert.equal(
-					deepUpdate(1, value => value + 1),
-					2
-				)
-				assert.deepEqual(
-					deepUpdate(
-						/** @type {never} */(undefined)/**/,
-						() => ({ a: 1 })
-					),
-					{ a: 1 }
-				)
+				assert.equal(deepUpdate(1, value => value + 1), 2)
+				assert.deepEqual(deepUpdate(/** @type {never} */(undefined)/**/, () => ({ a: 1 })), { a: 1 })
 				const date = new Date(1)
 				const next = deepUpdate(
 					{ date },
@@ -1906,13 +1465,7 @@ describe(
 				}
 				const counter = new Counter()
 				for (const value of [ counter, date, 1, null, undefined ]) {
-					assert.throws(
-						() => deepUpdate(
-							value,
-							/** @type {never} */(() => {})/**/
-						),
-						TypeError
-					)
+					assert.throws(() => deepUpdate(value, /** @type {never} */(() => {})/**/), TypeError)
 				}
 				assert.throws(
 					() => deepUpdate(
@@ -1923,10 +1476,7 @@ describe(
 					),
 					TypeError
 				)
-				assert.equal(
-					deepUpdate(counter, item => item),
-					counter
-				)
+				assert.equal(deepUpdate(counter, item => item), counter)
 				assert.equal(
 					deepUpdate(
 						{ counter },
@@ -1941,11 +1491,7 @@ describe(
 		it(
 			"objects",
 			() => {
-				const hidden = Object.defineProperty(
-					{ visible: 1 },
-					"hidden",
-					{ value: 1, writable: true }
-				)
+				const hidden = Object.defineProperty({ visible: 1 }, "hidden", { value: 1, writable: true })
 				const kept = deepUpdate(
 					/** @type {{ hidden: { hidden?: number, visible: number } }} */({ hidden })/**/,
 					draft => {
@@ -1954,9 +1500,7 @@ describe(
 					}
 				)
 				assert.equal(kept.hidden.hidden, 1)
-				assert.isFalse(
-					Object.getOwnPropertyDescriptor(kept.hidden, "hidden")?.enumerable
-				)
+				assert.isFalse(Object.getOwnPropertyDescriptor(kept.hidden, "hidden")?.enumerable)
 				const base = create()
 				const next = deepUpdate(
 					base,
@@ -1966,14 +1510,8 @@ describe(
 						delete /** @type {{ address?: { city: string } }} */(draft.user)/**/.address
 						draft.user.tags = [ "a" ]
 						assert.isFalse("address" in draft.user)
-						assert.deepEqual(
-							Object.keys(draft.user),
-							[ "name", "tags" ]
-						)
-						assert.deepEqual(
-							{ ...draft.user },
-							{ name: "Lee", tags: [ "a" ] }
-						)
+						assert.deepEqual(Object.keys(draft.user), [ "name", "tags" ])
+						assert.deepEqual({ ...draft.user }, { name: "Lee", tags: [ "a" ] })
 					}
 				)
 				assert.deepEqual(
@@ -1997,40 +1535,17 @@ describe(
 			() => {
 				for (const frozen of [ false, true ]) {
 					/** @type {Dept} */
-					const root = {
-						children: [],
-						name: "HQ",
-						parent: null
-					}
+					const root = { children: [], name: "HQ", parent: null }
 					/** @type {Dept} */
-					const eng = {
-						children: [],
-						name: "Eng",
-						parent: root
-					}
+					const eng = { children: [], name: "Eng", parent: root }
 					/** @type {Dept} */
-					const ops = {
-						children: [],
-						name: "Ops",
-						parent: root
-					}
+					const ops = { children: [], name: "Ops", parent: root }
 					/** @type {Dept} */
-					const web = {
-						children: [],
-						name: "Web",
-						parent: eng
-					}
+					const web = { children: [], name: "Web", parent: eng }
 					root.children.push(eng, ops)
 					eng.children.push(web)
 					const plain = {
-						byId: new Map(
-							[
-								[ "eng", eng ],
-								[ "hq", root ],
-								[ "ops", ops ],
-								[ "web", web ]
-							]
-						),
+						byId: new Map([ [ "eng", eng ], [ "hq", root ], [ "ops", ops ], [ "web", web ] ]),
 						leads: new Set([ eng ]),
 						meta: { title: "org" },
 						owners: new Map([ [ eng, "kim" ] ]),
@@ -2047,28 +1562,19 @@ describe(
 							const old = /** @type {Dept} */(node.parent)/**/
 							assert.equal(old, draft.byId.get("eng"))
 							assert.equal(old, draft.root.children[0])
-							assert.equal(
-								draft.root.children[0]?.parent,
-								draft.root
-							)
+							assert.equal(draft.root.children[0]?.parent, draft.root)
 							assert.equal(draft.byId.get("hq"), draft.root)
 							assert.isTrue(draft.leads.has(old))
 							assert.equal([ ...draft.leads ][0], old)
 							assert.equal(draft.owners.get(old), "kim")
 							assert.isTrue(draft.owners.has(old))
-							assert.equal(
-								[ ...draft.owners.keys() ][0],
-								eng
-							)
+							assert.equal([ ...draft.owners.keys() ][0], eng)
 							assert.equal(old.children.indexOf(node), 0)
 							assert.isTrue(old.children.includes(node))
 							old.children.splice(old.children.indexOf(node), 1)
 							target.children.push(node)
 							node.parent = target
-							assert.equal(
-								draft.root.children[1]?.children[0],
-								node
-							)
+							assert.equal(draft.root.children[1]?.children[0], node)
 						}
 					)
 					const next_root = /** @type {Dept} */(next.byId.get("hq"))/**/
@@ -2095,18 +1601,9 @@ describe(
 					assert.deepEqual(eng.children, [ web ])
 					assert.equal(web.parent, eng)
 					assert.isFalse(has_proxy(next))
-					assert.equal(
-						Object.isFrozen(next_web),
-						frozen
-					)
-					assert.equal(
-						Object.isFrozen(next_root.children),
-						frozen
-					)
-					assert.equal(
-						Object.isFrozen(next.owners),
-						frozen
-					)
+					assert.equal(Object.isFrozen(next_web), frozen)
+					assert.equal(Object.isFrozen(next_root.children), frozen)
+					assert.equal(Object.isFrozen(next.owners), frozen)
 				}
 			}
 		)
@@ -2114,10 +1611,7 @@ describe(
 			"original put back over its draft that a mutated base map holds writes nothing",
 			() => {
 				const child = { n: 1 }
-				const base = {
-					b: { child },
-					m: new Map([ [ "k", { n: 0 } ] ])
-				}
+				const base = { b: { child }, m: new Map([ [ "k", { n: 0 } ] ]) }
 				/** @type {unknown} */
 				let held
 				const next = deepUpdate(
@@ -2163,15 +1657,7 @@ describe(
 				assert.equal(next.map.writes, 0)
 				assert.equal(next.map.get("a").v, 2)
 				const hidden = { a: 1 }
-				Object.defineProperty(
-					hidden,
-					"h",
-					{
-						configurable: true,
-						value: 5,
-						writable: true
-					}
-				)
+				Object.defineProperty(hidden, "h", { configurable: true, value: 5, writable: true })
 				/** @type {{ polluted?: number }} */
 				const proto = Object.prototype
 				proto.polluted = 1
@@ -2182,9 +1668,7 @@ describe(
 							draft.o.a = 2
 						}
 					)
-					assert.isTrue(
-						Object.prototype.hasOwnProperty.call(kept.o, "h")
-					)
+					assert.isTrue(Object.prototype.hasOwnProperty.call(kept.o, "h"))
 				} finally {
 					delete proto.polluted
 				}
@@ -2194,22 +1678,10 @@ describe(
 			"recipe result",
 			() => {
 				const base = create()
-				const replaced = deepUpdate(
-					/** @type {unknown} */(base)/**/,
-					() => ({ other: true })
-				)
+				const replaced = deepUpdate(/** @type {unknown} */(base)/**/, () => ({ other: true }))
 				assert.deepEqual(replaced, { other: true })
-				assert.equal(
-					deepUpdate(base, draft => draft),
-					base
-				)
-				const spread = deepUpdate(
-					base,
-					draft => ({
-						...draft,
-						user: /** @type {never} */(null)/**/
-					})
-				)
+				assert.equal(deepUpdate(base, draft => draft), base)
+				const spread = deepUpdate(base, draft => ({ ...draft, user: /** @type {never} */(null)/**/ }))
 				assert.equal(spread.list, base.list)
 				assert.isNull(spread.user)
 				assert.isFalse(has_proxy(spread))
@@ -2224,10 +1696,7 @@ describe(
 					TypeError
 				)
 				assert.throws(
-					() => deepUpdate(
-						base,
-						draft => /** @type {never} */(draft.list.push({ done: true, id: 3 }))/**/
-					),
+					() => deepUpdate(base, draft => /** @type {never} */(draft.list.push({ done: true, id: 3 }))/**/),
 					TypeError
 				)
 			}
@@ -2259,10 +1728,7 @@ describe(
 			"set draft fields read and then deleted",
 			() => {
 				/** @type {Set<number> & { meta?: { a: number } }} */
-				const tags = Object.assign(
-					new Set([ 1 ]),
-					{ meta: { a: 1 } }
-				)
+				const tags = Object.assign(new Set([ 1 ]), { meta: { a: 1 } })
 				const base = { tags }
 				const next = deepUpdate(
 					base,
@@ -2273,9 +1739,7 @@ describe(
 						delete fields.meta
 					}
 				)
-				assert.isFalse(
-					Object.hasOwn(next.tags, "meta")
-				)
+				assert.isFalse(Object.hasOwn(next.tags, "meta"))
 				assert.isTrue(next.tags.has(1))
 				assert.equal(base.tags.meta?.a, 1)
 			}
@@ -2332,9 +1796,7 @@ describe(
 				assert.deepEqual([ ...deleted ], [ 2, { id: 2 } ])
 				assert.deepEqual([ ...cleared ], [ { id: 3 } ])
 				assert.deepEqual([ ...replaced ], [ 2, member ])
-				assert.isFalse(
-					has_proxy([ deleted, cleared, replaced ])
-				)
+				assert.isFalse(has_proxy([ deleted, cleared, replaced ]))
 			}
 		)
 		it(
@@ -2354,10 +1816,7 @@ describe(
 							item.n = 1
 						}
 						assert.equal(draft.union(set).size, 1)
-						assert.equal(
-							draft.symmetricDifference(set).size,
-							0
-						)
+						assert.equal(draft.symmetricDifference(set).size, 0)
 					}
 				)
 				assert.equal([ ...read ][0]?.n, 1)
@@ -2377,16 +1836,11 @@ describe(
 				const hidden = deepUpdate(
 					/** @type {{ a: { n: number }, x?: unknown }} */({ a: { n: 1 } })/**/,
 					draft => {
-						draft.x = Object.freeze(
-							new Hiding([ [ "secret", draft.a ] ])
-						)
+						draft.x = Object.freeze(new Hiding([ [ "secret", draft.a ] ]))
 					}
 				)
 				assert.equal(
-					Map.prototype.get.call(
-						/** @type {Map<unknown, unknown>} */(hidden.x)/**/,
-						"secret"
-					),
+					Map.prototype.get.call(/** @type {Map<unknown, unknown>} */(hidden.x)/**/, "secret"),
 					hidden.a
 				)
 				class Defensive extends Map {
@@ -2412,14 +1866,8 @@ describe(
 						item.n = 1
 					}
 				)
-				assert.deepEqual(
-					Map.prototype.get.call(original, "a"),
-					{ n: 0 }
-				)
-				assert.deepEqual(
-					Map.prototype.get.call(next, "a"),
-					{ n: 1 }
-				)
+				assert.deepEqual(Map.prototype.get.call(original, "a"), { n: 0 })
+				assert.deepEqual(Map.prototype.get.call(next, "a"), { n: 1 })
 			}
 		)
 		it(
@@ -2436,20 +1884,11 @@ describe(
 						}
 						draft.set.add({ id: 3 })
 						const [ , second ] = draft.set
-						assert.isTrue(
-							draft.set.has(
-								/** @type {{ done?: boolean, id: number }} */(second)/**/
-							)
-						)
-						draft.set.delete(
-							/** @type {{ done?: boolean, id: number }} */(second)/**/
-						)
+						assert.isTrue(draft.set.has(/** @type {{ done?: boolean, id: number }} */(second)/**/))
+						draft.set.delete(/** @type {{ done?: boolean, id: number }} */(second)/**/)
 					}
 				)
-				assert.deepEqual(
-					[ ...next.set ],
-					[ { done: true, id: 1 }, { id: 3 } ]
-				)
+				assert.deepEqual([ ...next.set ], [ { done: true, id: 1 }, { id: 3 } ])
 				assert.equal(base.set.size, 2)
 				assert.isFalse(has_proxy(next))
 				const [ first, second ] = base.set
@@ -2457,49 +1896,21 @@ describe(
 					base,
 					draft => {
 						draft.set.add({ id: 3 })
-						assert.isTrue(
-							draft.set.has(
-								/** @type {{ done?: boolean, id: number }} */(first)/**/
-							)
-						)
+						assert.isTrue(draft.set.has(/** @type {{ done?: boolean, id: number }} */(first)/**/))
 						assert.equal(draft.set.size, 3)
 						for (const item of draft.set) {
 							if (item.id == 1) {
 								item.done = true
 							}
 						}
-						assert.isTrue(
-							draft.set.has(
-								/** @type {{ done?: boolean, id: number }} */(first)/**/
-							)
-						)
-						assert.isTrue(
-							draft.set.delete(
-								/** @type {{ done?: boolean, id: number }} */(second)/**/
-							)
-						)
-						assert.isFalse(
-							draft.set.has(
-								/** @type {{ done?: boolean, id: number }} */(second)/**/
-							)
-						)
-						draft.set.add(
-							/** @type {{ done?: boolean, id: number }} */(second)/**/
-						)
+						assert.isTrue(draft.set.has(/** @type {{ done?: boolean, id: number }} */(first)/**/))
+						assert.isTrue(draft.set.delete(/** @type {{ done?: boolean, id: number }} */(second)/**/))
+						assert.isFalse(draft.set.has(/** @type {{ done?: boolean, id: number }} */(second)/**/))
+						draft.set.add(/** @type {{ done?: boolean, id: number }} */(second)/**/)
 					}
 				)
-				assert.deepEqual(
-					[ ...added_first.set ],
-					[
-						{ done: true, id: 1 },
-						{ id: 3 },
-						{ id: 2 }
-					]
-				)
-				assert.equal(
-					[ ...added_first.set ][2],
-					second
-				)
+				assert.deepEqual([ ...added_first.set ], [ { done: true, id: 1 }, { id: 3 }, { id: 2 } ])
+				assert.equal([ ...added_first.set ][2], second)
 				assert.isFalse(has_proxy(added_first))
 				const unioned = deepUpdate(
 					{ set: new Set([ { id: 1 } ]) },
@@ -2509,10 +1920,7 @@ describe(
 						}
 					}
 				)
-				assert.deepEqual(
-					[ ...unioned.set ],
-					[ { id: 1, seen: true } ]
-				)
+				assert.deepEqual([ ...unioned.set ], [ { id: 1, seen: true } ])
 				const owned = deepUpdate(
 					{ set: new Set([ { id: 1 } ]) },
 					draft => {
@@ -2539,9 +1947,7 @@ describe(
 					/** @type {{ user: ReturnType<typeof create>["user"] }} */(frozen_member.wrapper)/**/.user,
 					frozen_member.user
 				)
-				assert.isTrue(
-					Object.isFrozen(frozen_member.wrapper)
-				)
+				assert.isTrue(Object.isFrozen(frozen_member.wrapper))
 				assert.isFalse(has_proxy(frozen_member))
 			}
 		)
@@ -2565,10 +1971,7 @@ describe(
 						draft.byId.a.id = "C"
 					}
 				)
-				assert.equal(
-					again_index.list[0],
-					again_index.byId.a
-				)
+				assert.equal(again_index.list[0], again_index.byId.a)
 				const fresh = build()
 				const unread = deepUpdate(
 					fresh,
@@ -2597,16 +2000,8 @@ describe(
 				)
 				assert.equal(forced.list[0], other.byId.a)
 				for (const count of [ 1, 100, 3000 ]) {
-					const items = Array.from(
-						{ length: count },
-						(_, id) => ({ id, name: `n${id}`, price: id })
-					)
-					const catalog = deepFreeze(
-						{
-							all: items,
-							featured: [ items[0] ]
-						}
-					)
+					const items = Array.from({ length: count }, (_, id) => ({ id, name: `n${id}`, price: id }))
+					const catalog = deepFreeze({ all: items, featured: [ items[0] ] })
 					const priced = deepUpdate(
 						catalog,
 						draft => {
@@ -2618,24 +2013,12 @@ describe(
 							assert.equal(featured, draft.all[0])
 						}
 					)
-					assert.equal(
-						priced.featured[0],
-						priced.all[0]
-					)
-					assert.deepEqual(
-						priced.all[0],
-						{ id: 0, name: "featured", price: 1 }
-					)
-					assert.equal(
-						priced.all[count - 1]?.price,
-						count
-					)
+					assert.equal(priced.featured[0], priced.all[0])
+					assert.deepEqual(priced.all[0], { id: 0, name: "featured", price: 1 })
+					assert.equal(priced.all[count - 1]?.price, count)
 					const fresh_items = deepCopy(items)
 					const restored = deepUpdate(
-						{
-							all: fresh_items,
-							featured: [ fresh_items[0] ]
-						},
+						{ all: fresh_items, featured: [ fresh_items[0] ] },
 						draft => {
 							for (const item of draft.all) {
 								item.price++
@@ -2647,11 +2030,7 @@ describe(
 					)
 					const member = { n: 0 }
 					const readded = deepUpdate(
-						{
-							items: deepCopy(items),
-							other: { member },
-							set: new Set([ member ])
-						},
+						{ items: deepCopy(items), other: { member }, set: new Set([ member ]) },
 						draft => {
 							for (const item of draft.items) {
 								item.price++
@@ -2659,30 +2038,18 @@ describe(
 							draft.set.clear()
 							draft.set.add(member)
 							draft.other.member.n = 5
-							assert.equal(
-								[ ...draft.set ][0],
-								draft.other.member
-							)
+							assert.equal([ ...draft.set ][0], draft.other.member)
 						}
 					)
-					assert.isTrue(
-						readded.set.has(readded.other.member)
-					)
+					assert.isTrue(readded.set.has(readded.other.member))
 					assert.equal(readded.other.member.n, 5)
 					assert.equal(restored.all[0], fresh_items[0])
-					assert.deepEqual(
-						restored.featured[0],
-						{ id: 0, name: "featured", price: 0 }
-					)
+					assert.deepEqual(restored.featured[0], { id: 0, name: "featured", price: 0 })
 				}
 				/** @returns {{ byId: { a: { id: string } }, list: { id: string }[], other: { id: string }[] }} */
 				function build() {
 					const a = { id: "a" }
-					return {
-						byId: { a },
-						list: [ a ],
-						other: [ a ]
-					}
+					return { byId: { a }, list: [ a ], other: [ a ] }
 				}
 			}
 		)
@@ -2690,26 +2057,11 @@ describe(
 			"shared and circular values in async and nested recipes and snapshots",
 			async () => {
 				/** @type {Dept} */
-				const root = {
-					children: [],
-					name: "HQ",
-					parent: null
-				}
+				const root = { children: [], name: "HQ", parent: null }
 				/** @type {Dept} */
-				const eng = {
-					children: [],
-					name: "Eng",
-					parent: root
-				}
+				const eng = { children: [], name: "Eng", parent: root }
 				root.children.push(eng)
-				const state = deepFreeze(
-					{
-						byId: new Map(
-							[ [ "eng", eng ], [ "hq", root ] ]
-						),
-						root
-					}
-				)
+				const state = deepFreeze({ byId: new Map([ [ "eng", eng ], [ "hq", root ] ]), root })
 				const later = await deepUpdate(
 					state,
 					async draft => {
@@ -2720,18 +2072,9 @@ describe(
 						assert.equal(draft.root.children[0], dept)
 					}
 				)
-				assert.equal(
-					later.root.children[0],
-					later.byId.get("eng")
-				)
-				assert.equal(
-					later.root.children[0]?.name,
-					"E"
-				)
-				assert.equal(
-					later.root.children[0]?.parent,
-					later.root
-				)
+				assert.equal(later.root.children[0], later.byId.get("eng"))
+				assert.equal(later.root.children[0]?.name, "E")
+				assert.equal(later.root.children[0]?.parent, later.root)
 				const nested = deepUpdate(
 					state,
 					outer => {
@@ -2745,21 +2088,12 @@ describe(
 						)
 						assert.equal(inner.children[0]?.parent, inner)
 						assert.equal(inner.children[0]?.name, "E2")
-						assert.equal(
-							outer.root.children[0]?.name,
-							"Eng"
-						)
+						assert.equal(outer.root.children[0]?.name, "Eng")
 						outer.root = inner
 					}
 				)
-				assert.equal(
-					nested.root.children[0]?.name,
-					"E2"
-				)
-				assert.equal(
-					nested.root.children[0]?.parent,
-					nested.root
-				)
+				assert.equal(nested.root.children[0]?.name, "E2")
+				assert.equal(nested.root.children[0]?.parent, nested.root)
 				class Payroll {
 					#salary = 100
 					get salary() {
@@ -2777,55 +2111,25 @@ describe(
 						dept.name = "E3"
 						const copy = deepCopy(draft)
 						assert.isFalse(has_proxy(copy))
-						assert.equal(
-							copy.root.children[0],
-							copy.byId.get("eng")
-						)
-						assert.equal(
-							copy.root.children[0]?.name,
-							"E3"
-						)
-						assert.equal(
-							copy.root.children[0]?.parent,
-							copy.root
-						)
+						assert.equal(copy.root.children[0], copy.byId.get("eng"))
+						assert.equal(copy.root.children[0]?.name, "E3")
+						assert.equal(copy.root.children[0]?.parent, copy.root)
 						assert.equal(copy.payroll, payroll)
 						assert.equal(copy.payroll.salary, 100)
 						assert.isFalse(Object.isFrozen(copy.root))
-						assert.isTrue(
-							deepEqual({ root: draft.root }, expected)
-						)
-						assert.isTrue(
-							deepEqual(expected, { root: draft.root })
-						)
-						assert.isFalse(
-							deepEqual(state.root, draft.root)
-						)
+						assert.isTrue(deepEqual({ root: draft.root }, expected))
+						assert.isTrue(deepEqual(expected, { root: draft.root }))
+						assert.isFalse(deepEqual(state.root, draft.root))
 						assert.isTrue(deepEqual(state.root, root))
 						assert.deepEqual(
 							deepDiff(state.root, draft.root),
-							[
-								{
-									op: "replace",
-									path: [ "children", 0, "name" ],
-									value: "E3"
-								}
-							]
+							[ { op: "replace", path: [ "children", 0, "name" ], value: "E3" } ]
 						)
-						const merged = deepMerge(
-							{ extra: 1 },
-							{ root: draft.root }
-						)
+						const merged = deepMerge({ extra: 1 }, { root: draft.root })
 						assert.equal(merged.root, draft.root)
 						assert.isFalse(has_proxy(deepCopy(merged)))
-						assert.equal(
-							merged.root.children[0]?.name,
-							"E3"
-						)
-						assert.equal(
-							merged.root.children[0]?.parent,
-							merged.root
-						)
+						assert.equal(merged.root.children[0]?.name, "E3")
+						assert.equal(merged.root.children[0]?.parent, merged.root)
 					},
 					{ graph: true }
 				)
@@ -2835,17 +2139,9 @@ describe(
 			"shared and circular values keep their shape",
 			() => {
 				/** @type {Dept} */
-				const root = {
-					children: [],
-					name: "HQ",
-					parent: null
-				}
+				const root = { children: [], name: "HQ", parent: null }
 				/** @type {Dept} */
-				const eng = {
-					children: [],
-					name: "Eng",
-					parent: root
-				}
+				const eng = { children: [], name: "Eng", parent: root }
 				root.children.push(eng)
 				const renamed = deepUpdate(
 					{ root },
@@ -2854,36 +2150,22 @@ describe(
 						parent.name = "Headquarters"
 					}
 				)
-				assert.equal(
-					renamed.root.name,
-					"Headquarters"
-				)
-				assert.equal(
-					renamed.root.children[0]?.parent,
-					renamed.root
-				)
+				assert.equal(renamed.root.name, "Headquarters")
+				assert.equal(renamed.root.children[0]?.parent, renamed.root)
 				assert.equal(root.name, "HQ")
 				assert.equal(
 					deepUpdate(
 						{ root },
 						draft => {
 							draft.root.name = "HQ"
-							assert.equal(
-								draft.root.children[0]?.parent,
-								draft.root
-							)
+							assert.equal(draft.root.children[0]?.parent, draft.root)
 						}
 					).root,
 					root
 				)
 				const a = { id: "a", tags: [ "x" ] }
 				const b = { id: "b" }
-				const index = {
-					byId: { a, b },
-					list: [ a, b ],
-					pair: [ a ],
-					rest: { b }
-				}
+				const index = { byId: { a, b }, list: [ a, b ], pair: [ a ], rest: { b } }
 				const split = deepUpdate(
 					index,
 					draft => {
@@ -2908,11 +2190,7 @@ describe(
 				assert.equal(next.rest, index.rest)
 				assert.equal(a.id, "a")
 				const key = { k: 1 }
-				const members = {
-					key,
-					map: new Map([ [ key, key ] ]),
-					set: new Set([ key ])
-				}
+				const members = { key, map: new Map([ [ key, key ] ]), set: new Set([ key ]) }
 				const keyed = deepUpdate(
 					members,
 					draft => {
@@ -2921,10 +2199,7 @@ describe(
 					{ graph: true }
 				)
 				assert.equal(keyed.key.k, 2)
-				assert.equal(
-					keyed.map.get(keyed.key),
-					keyed.key
-				)
+				assert.equal(keyed.map.get(keyed.key), keyed.key)
 				assert.equal(keyed.map.size, 1)
 				assert.isTrue(keyed.set.has(keyed.key))
 				assert.equal(keyed.set.size, 1)
@@ -2937,20 +2212,13 @@ describe(
 				}
 				const watch = new Watch(key)
 				const watched = deepUpdate(
-					{
-						key,
-						nested: { deep: [ { key } ] },
-						watch
-					},
+					{ key, nested: { deep: [ { key } ] }, watch },
 					draft => {
 						draft.key.k = 3
 					},
 					{ graph: true }
 				)
-				assert.equal(
-					watched.nested.deep[0]?.key,
-					watched.key
-				)
+				assert.equal(watched.nested.deep[0]?.key, watched.key)
 				assert.equal(watched.watch, watch)
 				assert.equal(watched.watch.product, key)
 				assert.equal(key.k, 1)
@@ -3048,24 +2316,11 @@ describe(
 						child.name = "Eng"
 					}
 				)
-				assert.equal(
-					again.root.children[0]?.parent,
-					again.root
-				)
-				assert.equal(
-					thawed_root.root.children[0]?.parent,
-					thawed_root.root
-				)
-				assert.equal(
-					thawed_root.root.children[0]?.name,
-					"Engineering"
-				)
-				assert.isTrue(
-					Object.isFrozen(thawed_root.root)
-				)
-				assert.isTrue(
-					Object.isFrozen(thawed_root.root.children[0])
-				)
+				assert.equal(again.root.children[0]?.parent, again.root)
+				assert.equal(thawed_root.root.children[0]?.parent, thawed_root.root)
+				assert.equal(thawed_root.root.children[0]?.name, "Engineering")
+				assert.isTrue(Object.isFrozen(thawed_root.root))
+				assert.isTrue(Object.isFrozen(thawed_root.root.children[0]))
 			}
 		)
 		it(
@@ -3083,31 +2338,15 @@ describe(
 				 *   y?: { keep: unknown, ref: unknown }
 				 * }}
 				 */
-				const state = {
-					a: shared,
-					b: shared,
-					c: other,
-					d: other
-				}
+				const state = { a: shared, b: shared, c: other, d: other }
 				const next = deepUpdate(
 					state,
 					draft => {
 						draft.a.n = 2
 						assert.equal(draft.c.m, 1)
 						draft.x = { keep: state.c, ref: state.a }
-						draft.y = Object.freeze(
-							{ keep: state.c, ref: state.a }
-						)
-						assert.deepEqual(
-							deepDiff(1, draft.a),
-							[
-								{
-									op: "replace",
-									path: [],
-									value: { n: 2 }
-								}
-							]
-						)
+						draft.y = Object.freeze({ keep: state.c, ref: state.a })
+						assert.deepEqual(deepDiff(1, draft.a), [ { op: "replace", path: [], value: { n: 2 } } ])
 					},
 					{ graph: true }
 				)
@@ -3118,11 +2357,7 @@ describe(
 				assert.equal(next.b, next.a)
 				assert.isTrue(Object.isFrozen(next.y))
 				const item = { n: 1 }
-				const nested = {
-					m: new Map([ [ "k", item ] ]),
-					s: new Set([ item ]),
-					x: item
-				}
+				const nested = { m: new Map([ [ "k", item ] ]), s: new Set([ item ]), x: item }
 				deepUpdate(
 					nested,
 					outer => {
@@ -3141,29 +2376,19 @@ describe(
 						)
 					}
 				)
-				const plain = {
-					list: /** @type {unknown[]} */([])/**/
-				}
+				const plain = { list: /** @type {unknown[]} */([])/**/ }
 				deepUpdate(
 					{ a: { n: 1 } },
 					outer => {
 						const inner = deepUpdate(
 							plain,
 							value => {
-								value.list.push(
-									Object.freeze({ ref: outer.a })
-								)
+								value.list.push(Object.freeze({ ref: outer.a }))
 								value.list.push({ ref: outer.a })
 							}
 						)
-						assert.equal(
-							/** @type {{ ref: unknown }} */(inner.list[0])/**/.ref,
-							outer.a
-						)
-						assert.equal(
-							/** @type {{ ref: unknown }} */(inner.list[1])/**/.ref,
-							outer.a
-						)
+						assert.equal(/** @type {{ ref: unknown }} */(inner.list[0])/**/.ref, outer.a)
+						assert.equal(/** @type {{ ref: unknown }} */(inner.list[1])/**/.ref, outer.a)
 					}
 				)
 			}
@@ -3198,10 +2423,7 @@ describe(
 						}
 					)
 				)
-				assert.equal(
-					/** @type {{ ref: unknown }} */(in_new.w)/**/.ref,
-					in_new.a
-				)
+				assert.equal(/** @type {{ ref: unknown }} */(in_new.w)/**/.ref, in_new.a)
 				const returned = bump(
 					deepUpdate(
 						base(),
@@ -3225,10 +2447,7 @@ describe(
 						}
 					)
 				)
-				assert.equal(
-					/** @type {{ n: number }} */(moved.b)/**/.n,
-					1
-				)
+				assert.equal(/** @type {{ n: number }} */(moved.b)/**/.n, 1)
 				assert.equal(moved.a.n, 8)
 				const pushed = deepUpdate(
 					deepUpdate(
@@ -3245,14 +2464,10 @@ describe(
 				assert.equal(pushed.list[0], pushed.list[1])
 				const shifted = deepUpdate(
 					deepUpdate(
-						{
-							list: [ { n: 0 }, { n: 1 }, { n: 2 } ]
-						},
+						{ list: [ { n: 0 }, { n: 1 }, { n: 2 } ] },
 						draft => {
 							const [ first ] = draft.list.splice(0, 1)
-							draft.list.push(
-								/** @type {{ n: number }} */(first)/**/
-							)
+							draft.list.push(/** @type {{ n: number }} */(first)/**/)
 						}
 					),
 					draft => {
@@ -3260,10 +2475,7 @@ describe(
 						node.n = 9
 					}
 				)
-				assert.deepEqual(
-					shifted.list,
-					[ { n: 1 }, { n: 2 }, { n: 9 } ]
-				)
+				assert.deepEqual(shifted.list, [ { n: 1 }, { n: 2 }, { n: 9 } ])
 				const cleared = deepUpdate(
 					deepUpdate(
 						base(),
@@ -3278,10 +2490,7 @@ describe(
 						node.n = 4
 					}
 				)
-				assert.equal(
-					/** @type {{ n: number }} */(cleared.b)/**/.n,
-					4
-				)
+				assert.equal(/** @type {{ n: number }} */(cleared.b)/**/.n, 4)
 				assert.deepEqual(cleared.list, [])
 				const defined = deepUpdate(
 					deepUpdate(
@@ -3291,12 +2500,7 @@ describe(
 							Object.defineProperty(
 								draft.list,
 								0,
-								{
-									configurable: true,
-									enumerable: true,
-									value: { n: 6 },
-									writable: true
-								}
+								{ configurable: true, enumerable: true, value: { n: 6 }, writable: true }
 							)
 							draft.b = first
 						}
@@ -3306,10 +2510,7 @@ describe(
 						node.n = 5
 					}
 				)
-				assert.equal(
-					/** @type {{ n: number }} */(defined.b)/**/.n,
-					5
-				)
+				assert.equal(/** @type {{ n: number }} */(defined.b)/**/.n, 5)
 				assert.deepEqual(defined.list, [ { n: 6 } ])
 				/**
 				 * @returns {{
@@ -3322,12 +2523,7 @@ describe(
 				 * }}
 				 */
 				function base() {
-					return {
-						a: { n: 1 },
-						list: [ { n: 0 } ],
-						map: new Map(),
-						set: new Set()
-					}
+					return { a: { n: 1 }, list: [ { n: 0 } ], map: new Map(), set: new Set() }
 				}
 				/**
 				 * @param {ReturnType<typeof base>} value
@@ -3347,32 +2543,18 @@ describe(
 			"snapshots keep sharing between new values and drafts",
 			() => {
 				/** @type {Dept} */
-				const tree = {
-					children: [],
-					name: "root",
-					parent: null
-				}
+				const tree = { children: [], name: "root", parent: null }
 				deepUpdate(
 					tree,
 					draft => {
 						/** @type {Dept} */
-						const child = {
-							children: [],
-							name: "child",
-							parent: draft
-						}
+						const child = { children: [], name: "child", parent: draft }
 						draft.children.push(child)
 						const copy = deepCopy(child)
 						assert.equal(copy.parent?.children[0], copy)
 						const wrapped = deepCopy({ child, root: draft })
-						assert.equal(
-							wrapped.root.children[0],
-							wrapped.child
-						)
-						assert.equal(
-							wrapped.child.parent,
-							wrapped.root
-						)
+						assert.equal(wrapped.root.children[0], wrapped.child)
+						assert.equal(wrapped.child.parent, wrapped.root)
 						assert.isTrue(deepEqual(child, copy))
 					},
 					{ graph: true }
@@ -3388,11 +2570,7 @@ describe(
 								deepDiff(tail, head),
 								[
 									{ op: "remove", path: [ "done" ] },
-									{
-										op: "add",
-										path: [ "next", "done" ],
-										value: true
-									}
+									{ op: "add", path: [ "next", "done" ], value: true }
 								]
 							)
 						},
@@ -3415,21 +2593,10 @@ describe(
 		 */
 		function create() {
 			return {
-				list: [
-					{ done: false, id: 1 },
-					{ done: false, id: 2 }
-				],
-				map: new Map(
-					[
-						[ "a", { value: 1 } ],
-						[ "b", { value: 2 } ]
-					]
-				),
+				list: [ { done: false, id: 1 }, { done: false, id: 2 } ],
+				map: new Map([ [ "a", { value: 1 } ], [ "b", { value: 2 } ] ]),
 				set: new Set([ { id: 1 }, { id: 2 } ]),
-				user: {
-					address: { city: "Seoul" },
-					name: "Kim"
-				}
+				user: { address: { city: "Seoul" }, name: "Kim" }
 			}
 		}
 		/**

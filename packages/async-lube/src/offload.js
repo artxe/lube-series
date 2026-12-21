@@ -21,9 +21,7 @@ function create_offload(target, options) {
 			/** @type {import("../public.js").OffloadModuleOptions | undefined} */(options)/**/
 		))/**/
 	}
-	throw TypeError(
-		"offload() needs a function, or the URL of a worker module"
-	)
+	throw TypeError("offload() needs a function, or the URL of a worker module")
 }
 /** @type {import("../public.js").OffloadFunction} */
 export const offload = create_offload
@@ -38,16 +36,10 @@ function offload_function(fn, options = {}) {
 	if (typeof fn != "function") {
 		throw TypeError("offload() needs a function")
 	}
-	check_options(
-		options,
-		[ "concurrency" ],
-		"offload"
-	)
+	check_options(options, [ "concurrency" ], "offload")
 	const concurrency = options.concurrency ?? 1
 	if (!(concurrency === Infinity || Number.isInteger(concurrency) && concurrency >= 1)) {
-		throw TypeError(
-			"The concurrency of offload() must be a positive integer or Infinity"
-		)
+		throw TypeError("The concurrency of offload() must be a positive integer or Infinity")
 	}
 	const source = String(fn)
 	/** @type {OffloadJob[]} */
@@ -60,14 +52,10 @@ function offload_function(fn, options = {}) {
 	const run = /** @type {import("../public.js").Offloaded<never[], unknown>} */(/** @type {unknown} */(call))/**/
 	run.close = () => {
 		for (const job of queue.splice(0)) {
-			job.reject(
-				new CancelError("The offload was closed")
-			)
+			job.reject(new CancelError("The offload was closed"))
 		}
 		for (const worker of workers) {
-			worker.job?.reject(
-				new CancelError("The offload was closed")
-			)
+			worker.job?.reject(new CancelError("The offload was closed"))
 			worker.stop()
 		}
 		workers.clear()
@@ -89,12 +77,7 @@ function offload_function(fn, options = {}) {
 		}
 		let unlink = noop
 		/** @type {OffloadJob} */
-		const job = {
-			args,
-			id: ++count,
-			reject: noop,
-			resolve: noop
-		}
+		const job = { args, id: ++count, reject: noop, resolve: noop }
 		const promise = new Promise(
 			(resolve, reject) => {
 				job.resolve = value => {
@@ -111,10 +94,7 @@ function offload_function(fn, options = {}) {
 			job.reject(new CancelError(signal.reason))
 		} else {
 			if (signal) {
-				unlink = on_abort(
-					signal,
-					() => cancel_job(job, signal.reason)
-				)
+				unlink = on_abort(signal, () => cancel_job(job, signal.reason))
 			}
 			queue.push(job)
 			dispatch()
@@ -145,9 +125,7 @@ function offload_function(fn, options = {}) {
 			worker.stop()
 			workers.delete(worker)
 		}
-		job.reject(
-			reason instanceof CancelError ? reason : new CancelError(reason)
-		)
+		job.reject(reason instanceof CancelError ? reason : new CancelError(reason))
 		dispatch()
 	}
 	/** @returns {void} */
@@ -190,11 +168,7 @@ function offload_function(fn, options = {}) {
 	function spawn() {
 		const threads = /** @type {{ process?: { getBuiltinModule?: (name: string) => unknown } }} */(globalThis)/**/.process?.getBuiltinModule?.("node:worker_threads")
 		/** @type {OffloadWorker} */
-		const worker = {
-			job: void 0,
-			send: noop,
-			stop: noop
-		}
+		const worker = { job: void 0, send: noop, stop: noop }
 		if (threads) {
 			const { Worker } = /** @type {{ Worker: new (code: string, options: { eval: true }) => NodeWorker }} */(threads)/**/
 			const thread = new Worker(
@@ -223,16 +197,12 @@ function offload_function(fn, options = {}) {
 			thread.onmessage = event => receive(event.data)
 			thread.onerror = event => {
 				event.preventDefault()
-				crash(
-					event.error ?? Error(event.message)
-				)
+				crash(event.error ?? Error(event.message))
 			}
 			worker.send = message => thread.postMessage(message)
 			worker.stop = () => thread.terminate()
 		} else {
-			throw TypeError(
-				"offload() needs Worker, or worker_threads of Node.js 20.16 or later"
-			)
+			throw TypeError("offload() needs Worker, or worker_threads of Node.js 20.16 or later")
 		}
 		workers.add(worker)
 		return worker

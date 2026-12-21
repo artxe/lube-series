@@ -14,13 +14,7 @@ import {
 	deepPatch,
 	deepUpdate
 } from "data-lube"
-const origin = {
-	a: [ 1, 2 ],
-	n: null,
-	o: { k: "v" },
-	s: "string",
-	u: void 0
-} as const
+const origin = { a: [ 1, 2 ], n: null, o: { k: "v" }, s: "string", u: void 0 } as const
 var copied: typeof origin = deepCopy(origin)
 var clone: unknown = JSON.parse(JSON.stringify(copied))
 if (deepEqual(origin, clone)) {
@@ -71,16 +65,8 @@ const readonly: DeepReadonly<{ nested: { list: number[] } }> = deepFreeze({ nest
 readonly.nested.list.push(2)
 const mutable: { nested: { list: number[] } } = deepCopy({ nested: { list: [ 1 ] } })
 mutable.nested.list.push(2)
-const defaults = {
-	retry: { count: 1, delay: 100 },
-	tags: [ "a" ],
-	url: ""
-}
-const merged = deepMerge(
-	defaults,
-	{ retry: { count: 3 } },
-	undefined
-)
+const defaults = { retry: { count: 1, delay: 100 }, tags: [ "a" ], url: "" }
+const merged = deepMerge(defaults, { retry: { count: 3 } }, undefined)
 merged.retry.count.toFixed()
 merged.retry.delay.toFixed()
 merged.tags.map(tag => tag.toUpperCase())
@@ -119,10 +105,7 @@ const later: Promise<typeof state> = deepUpdate(
 	}
 )
 deepUpdate(1, value => value + 1).toFixed()
-deepUpdate(
-	state,
-	draft => ({ ...draft, list: [] })
-)
+deepUpdate(state, draft => ({ ...draft, list: [] }))
 deepUpdate(
 	state,
 	draft => {
@@ -146,10 +129,7 @@ update(state, {})
 const draft: Draft<DeepReadonly<{ items: number[] }>> = { items: [ 1 ] }
 draft.items.push(2)
 const symbol = Symbol("symbol")
-const spread_symbol = deepMerge(
-	{ [symbol]: { a: 1 } },
-	{ [symbol]: { b: 1 } }
-)
+const spread_symbol = deepMerge({ [symbol]: { a: 1 } }, { [symbol]: { b: 1 } })
 spread_symbol[symbol].b.toFixed()
 // @ts-expect-error: symbol keys are not merged
 spread_symbol[symbol].a
@@ -173,16 +153,7 @@ const kept: [
 	Equal<Draft<Promise<Point>>, Promise<Point>>,
 	Equal<Draft<WeakMap<Point, Box>>, WeakMap<Point, Box>>,
 	Equal<Draft<WeakSet<Point>>, WeakSet<Point>>
-] = [
-	true,
-	true,
-	true,
-	true,
-	true,
-	true,
-	true,
-	true
-]
+] = [ true, true, true, true, true, true, true, true ]
 const mapped: [
 	Equal<DeepReadonly<Map<string, Box>>, ReadonlyMap<string, { readonly label: string }>>,
 	Equal<DeepReadonly<Set<Box>>, ReadonlySet<{ readonly label: string }>>,
@@ -248,17 +219,11 @@ kept.length
 mapped.length
 opaque.length
 type Id = string & { readonly brand: "Id" }
-const branded = deepMerge(
-	{ id: { a: 1 } },
-	{ id: "x" as Id }
-)
+const branded = deepMerge({ id: { a: 1 } }, { id: "x" as Id })
 const branded_id: Id = branded.id
 // @ts-expect-error: a branded string replaces the object, as at runtime
 branded.id.a
-const unbranded = deepMerge(
-	{ id: "x" as Id },
-	{ id: { a: 1 } }
-)
+const unbranded = deepMerge({ id: "x" as Id }, { id: { a: 1 } })
 unbranded.id.a.toFixed()
 branded_id.length
 class Member {
@@ -292,12 +257,7 @@ type Roster = { owner: Member, team: Member[] }
 declare const roster_draft: Draft<Roster>
 const roster_state: Roster = roster_draft
 roster_state.team.length
-const roster = deepFreeze(
-	{
-		owner: new Member(),
-		team: [ new Member() ]
-	}
-)
+const roster = deepFreeze({ owner: new Member(), team: [ new Member() ] })
 const roster_owner: Member = roster.owner
 roster_owner.role.toUpperCase()
 deepUpdate(

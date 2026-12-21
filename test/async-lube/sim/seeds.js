@@ -1,7 +1,4 @@
-const real = {
-	clear_timeout: globalThis.clearTimeout,
-	set_timeout: globalThis.setTimeout
-}
+const real = { clear_timeout: globalThis.clearTimeout, set_timeout: globalThis.setTimeout }
 /**
  * @param {unknown[]} list
  * @returns {() => void}
@@ -30,12 +27,7 @@ export function catch_unhandled(list) {
  * @returns {number[]}
  */
 export function sim_seeds(mode, count) {
-	const {
-		SIM_FROM,
-		SIM_MODE,
-		SIM_SEED,
-		SIM_SEEDS
-	} = process.env
+	const { SIM_FROM, SIM_MODE, SIM_SEED, SIM_SEEDS } = process.env
 	if (SIM_MODE && SIM_MODE != mode) {
 		return []
 	}
@@ -43,12 +35,7 @@ export function sim_seeds(mode, count) {
 		return [ Number(SIM_SEED) ]
 	}
 	const from = Number(SIM_FROM ?? 1)
-	return Array.from(
-		{
-			length: Number(SIM_SEEDS ?? count)
-		},
-		(_, index) => from + index
-	)
+	return Array.from({ length: Number(SIM_SEEDS ?? count) }, (_, index) => from + index)
 }
 /**
  * @template T
@@ -57,9 +44,7 @@ export function sim_seeds(mode, count) {
  * @returns {Promise<T>}
  */
 export function within(label, work) {
-	const ms = Number(
-		process.env["SIM_TIMEOUT"] ?? 60000
-	)
+	const ms = Number(process.env["SIM_TIMEOUT"] ?? 60000)
 	if (!(ms > 0)) {
 		return work
 	}
@@ -69,18 +54,9 @@ export function within(label, work) {
 		[
 			work,
 			/** @type {Promise<never>} */(new Promise(
-				(_, reject) => timer = real.set_timeout(
-					() => reject(
-						Error(
-							`${label} did not finish within ${ms} ms`
-						)
-					),
-					ms
-				)
+				(_, reject) => timer = real.set_timeout(() => reject(Error(`${label} did not finish within ${ms} ms`)), ms)
 			))/**/
 		]
 	)
-		.finally(
-			() => real.clear_timeout(timer)
-		)
+		.finally(() => real.clear_timeout(timer))
 }

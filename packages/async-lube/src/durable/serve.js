@@ -10,35 +10,16 @@ import { resume } from "./run.js"
  * @returns {Promise<void>}
  */
 export async function serve(d, serve_options = {}) {
-	check_options(
-		serve_options,
-		[
-			"batch",
-			"interval",
-			"onError",
-			"signal"
-		],
-		"serve"
-	)
-	const {
-		batch = 100,
-		interval = 1000,
-		onError = noop
-	} = serve_options
+	check_options(serve_options, [ "batch", "interval", "onError", "signal" ], "serve")
+	const { batch = 100, interval = 1000, onError = noop } = serve_options
 	if (!(Number.isInteger(batch) && batch > 0)) {
-		throw TypeError(
-			"The batch of serve() must be a positive integer"
-		)
+		throw TypeError("The batch of serve() must be a positive integer")
 	}
 	if (!(Number.isFinite(interval) && interval > 0)) {
-		throw TypeError(
-			"The interval of serve() must be a positive number of milliseconds"
-		)
+		throw TypeError("The interval of serve() must be a positive number of milliseconds")
 	}
 	if (typeof onError != "function") {
-		throw TypeError(
-			"The onError of serve() must be a function"
-		)
+		throw TypeError("The onError of serve() must be a function")
 	}
 	check_halted(d)
 	const controller = new AbortController()

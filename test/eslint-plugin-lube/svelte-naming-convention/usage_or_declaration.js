@@ -1,10 +1,7 @@
 import ts_parser from "@typescript-eslint/parser"
 const identifier_regex = /[$\w]+/g
 /** @type {import("eslint").Linter.LanguageOptions} */
-const ts_options = {
-	parser: ts_parser,
-	parserOptions: { sourceType: "module" }
-}
+const ts_options = { parser: ts_parser, parserOptions: { sourceType: "module" } }
 /**
  * @param {import("eslint").RuleTester.ValidTestCase[]} valid
  * @param {import("eslint").RuleTester.InvalidTestCase[]} invalid
@@ -12,32 +9,20 @@ const ts_options = {
  */
 export function cases(valid, invalid) {
 	valid.push(
-		valid_case(
-			"[ fooBar ] = list; ({ key: fooBar } = object)"
-		),
+		valid_case("[ fooBar ] = list; ({ key: fooBar } = object)"),
 		valid_case("for (fooBar of list) {}"),
 		valid_case(
 			"import { fooBar } from 'module'; var value = () => fooBar; class A extends fooBar {}"
 		),
-		valid_case(
-			"import { camelCase as snake_case } from 'module'"
-		),
-		valid_case(
-			"camelCase: for (;;) { break camelCase } fooBar: for (;;) { continue fooBar }"
-		),
-		valid_case(
-			"import a from 'module' with { fooBar: 'json' }"
-		),
+		valid_case("import { camelCase as snake_case } from 'module'"),
+		valid_case("camelCase: for (;;) { break camelCase } fooBar: for (;;) { continue fooBar }"),
+		valid_case("import a from 'module' with { fooBar: 'json' }"),
 		{
-			...valid_case(
-				"declare function f(camelCase: number): void"
-			),
+			...valid_case("declare function f(camelCase: number): void"),
 			languageOptions: ts_options
 		},
 		{
-			...valid_case(
-				"enum E { camelCase = 1 } var a: A.camelCase"
-			),
+			...valid_case("enum E { camelCase = 1 } var a: A.camelCase"),
 			languageOptions: ts_options
 		},
 		...[
@@ -47,12 +32,7 @@ export function cases(valid, invalid) {
 			"declare class SomeClass {} const value = new SomeClass()",
 			"declare global { function fromHost(): void; const someGlobal: number } fromHost()",
 			"declare module 'm' { function fromHost(): void; class SomeClass {} }"
-		].map(
-			code => ({
-				...valid_case(code),
-				languageOptions: ts_options
-			})
-		)
+		].map(code => ({ ...valid_case(code), languageOptions: ts_options }))
 	)
 	invalid.push(
 		invalid_case(
@@ -95,21 +75,9 @@ export function cases(valid, invalid) {
 			[ 41 ],
 			"function func({ camelCase = 1 }) {} var camel_case"
 		),
-		invalid_case(
-			"import(pendingA); var pendingA",
-			[ "pendingA" ],
-			"import(pending_a); var pending_a"
-		),
-		invalid_case(
-			"try {} catch (camelCase) {}",
-			[ "camelCase" ],
-			"try {} catch (camel_case) {}"
-		),
-		invalid_case(
-			"var _CamelCase = 1",
-			[ "_CamelCase" ],
-			"var _camel_case = 1"
-		),
+		invalid_case("import(pendingA); var pendingA", [ "pendingA" ], "import(pending_a); var pending_a"),
+		invalid_case("try {} catch (camelCase) {}", [ "camelCase" ], "try {} catch (camel_case) {}"),
+		invalid_case("var _CamelCase = 1", [ "_CamelCase" ], "var _camel_case = 1"),
 		invalid_case(
 			"var camelCase = 1; var value = { camelCase: camelCase }",
 			[ 5, 45 ],
@@ -140,16 +108,8 @@ export function cases(valid, invalid) {
 			[ "pendingA" ],
 			"var value = { [pending_a]: 1 }; var pending_a"
 		),
-		invalid_case(
-			"var { key: camelCase } = value",
-			[ "camelCase" ],
-			"var { key: camel_case } = value"
-		),
-		invalid_case(
-			"var camelCase; camel_case",
-			[ "camelCase" ],
-			"var camel_case; camel_case"
-		),
+		invalid_case("var { key: camelCase } = value", [ "camelCase" ], "var { key: camel_case } = value"),
+		invalid_case("var camelCase; camel_case", [ "camelCase" ], "var camel_case; camel_case"),
 		invalid_case(
 			"import { camelCase } from 'module'; function func(camelCase) {}",
 			[ 51 ],
@@ -174,11 +134,7 @@ export function cases(valid, invalid) {
 			output: null
 		},
 		{
-			...invalid_case(
-				"const userStore = writable(0); $userStore",
-				[ "userStore" ],
-				""
-			),
+			...invalid_case("const userStore = writable(0); $userStore", [ "userStore" ], ""),
 			output: null
 		},
 		invalid_case(
@@ -192,19 +148,11 @@ export function cases(valid, invalid) {
 			"function a(event_name) { return event_name } function b(event_name) {}"
 		),
 		{
-			...invalid_case(
-				"const foo_bar = 1; function f(fooBar) { return () => foo_bar }",
-				[ "fooBar" ],
-				""
-			),
+			...invalid_case("const foo_bar = 1; function f(fooBar) { return () => foo_bar }", [ "fooBar" ], ""),
 			output: null
 		},
 		{
-			...invalid_case(
-				"function f(fooBar) { const foo_bar = 1; return foo_bar }",
-				[ "fooBar" ],
-				""
-			),
+			...invalid_case("function f(fooBar) { const foo_bar = 1; return foo_bar }", [ "fooBar" ], ""),
 			output: null
 		},
 		invalid_case(
@@ -278,9 +226,7 @@ export function cases(valid, invalid) {
 				[ "camelCase" ],
 				"var camel_case; <a b={camel_case} {...camel_case}>{camel_case}</a>"
 			),
-			languageOptions: {
-				parserOptions: { ecmaFeatures: { jsx: true } }
-			}
+			languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } }
 		},
 		{
 			...invalid_case(
@@ -301,12 +247,7 @@ export function cases(valid, invalid) {
 		{
 			...invalid_case(
 				"class B { run(itemCount: number, maxSize?: string, @A() lastValue: A = itemCount) { let other!: string; let nextValue: A = lastValue } }",
-				[
-					"itemCount",
-					"maxSize",
-					"lastValue",
-					"nextValue"
-				],
+				[ "itemCount", "maxSize", "lastValue", "nextValue" ],
 				"class B { run(item_count: number, max_size?: string, @A() last_value: A = item_count) { let other!: string; let next_value: A = last_value } }"
 			),
 			languageOptions: ts_options
@@ -322,13 +263,7 @@ export function cases(valid, invalid) {
 		{
 			...invalid_case(
 				"abstract class A { abstract accessor [pendingA]: number; abstract [pendingB](): void; abstract [pendingC]: number } interface I { [pendingD](): void; [pendingE]: number } var pendingA, pendingB, pendingC, pendingD, pendingE",
-				[
-					"pendingA",
-					"pendingB",
-					"pendingC",
-					"pendingD",
-					"pendingE"
-				],
+				[ "pendingA", "pendingB", "pendingC", "pendingD", "pendingE" ],
 				"abstract class A { abstract accessor [pending_a]: number; abstract [pending_b](): void; abstract [pending_c]: number } interface I { [pending_d](): void; [pending_e]: number } var pending_a, pending_b, pending_c, pending_d, pending_e"
 			),
 			languageOptions: ts_options
@@ -367,11 +302,7 @@ export function cases(valid, invalid) {
 			languageOptions: ts_options
 		},
 		{
-			...invalid_case(
-				"var camelCase = 1; export var camelCase = 2",
-				[ 5 ],
-				""
-			),
+			...invalid_case("var camelCase = 1; export var camelCase = 2", [ 5 ], ""),
 			output: null
 		},
 		{
@@ -383,93 +314,45 @@ export function cases(valid, invalid) {
 		},
 		{
 			code: "// eslint-disable-next-line\nvar camelCase = 1\ncamelCase()",
-			errors: [
-				{
-					column: 1,
-					line: 3,
-					messageId: "rename"
-				}
-			],
+			errors: [ { column: 1, line: 3, messageId: "rename" } ],
 			output: null
 		},
 		{
 			code: "/* eslint-disable */\nvar camelCase = 1\n/* eslint-enable */\ncamelCase()",
-			errors: [
-				{
-					column: 1,
-					line: 4,
-					messageId: "rename"
-				}
-			],
+			errors: [ { column: 1, line: 4, messageId: "rename" } ],
 			output: null
 		},
 		{
 			code: "/* eslint-disable no-console */\nvar camelCase = 1\ncamelCase()",
 			errors: [
-				{
-					column: 5,
-					line: 2,
-					messageId: "rename"
-				},
-				{
-					column: 1,
-					line: 3,
-					messageId: "rename"
-				}
+				{ column: 5, line: 2, messageId: "rename" },
+				{ column: 1, line: 3, messageId: "rename" }
 			],
 			output: "/* eslint-disable no-console */\nvar camel_case = 1\ncamel_case()"
 		},
 		{
 			code: "/* eslint-disable */ var camelCase = 1 /* eslint-enable */\ncamelCase()",
-			errors: [
-				{
-					column: 1,
-					line: 2,
-					messageId: "rename"
-				}
-			],
+			errors: [ { column: 1, line: 2, messageId: "rename" } ],
 			output: null
 		},
 		{
 			code: "var camelCase = 1 // eslint-disable-line\ncamelCase()",
-			errors: [
-				{
-					column: 1,
-					line: 2,
-					messageId: "rename"
-				}
-			],
+			errors: [ { column: 1, line: 2, messageId: "rename" } ],
 			output: null
 		},
 		{
 			code: "fooBar() // eslint-disable-line\nvar camelCase = 1\nvar fooBar",
 			errors: [
-				{
-					column: 5,
-					line: 2,
-					messageId: "rename"
-				},
-				{
-					column: 5,
-					line: 3,
-					messageId: "rename"
-				}
+				{ column: 5, line: 2, messageId: "rename" },
+				{ column: 5, line: 3, messageId: "rename" }
 			],
 			output: "fooBar() // eslint-disable-line\nvar camel_case = 1\nvar fooBar"
 		},
 		{
 			code: "// eslint-disable-next-line\nfooBar()\nvar camelCase = 1\nvar fooBar",
 			errors: [
-				{
-					column: 5,
-					line: 3,
-					messageId: "rename"
-				},
-				{
-					column: 5,
-					line: 4,
-					messageId: "rename"
-				}
+				{ column: 5, line: 3, messageId: "rename" },
+				{ column: 5, line: 4, messageId: "rename" }
 			],
 			output: "// eslint-disable-next-line\nfooBar()\nvar camel_case = 1\nvar fooBar"
 		},
@@ -480,10 +363,7 @@ export function cases(valid, invalid) {
 				"function f(camel_case) { return <camel_case.A>{camel_case.b}</camel_case.A> }"
 			),
 			filename: "a.tsx",
-			languageOptions: {
-				...ts_options,
-				parserOptions: { jsx: true, sourceType: "module" }
-			}
+			languageOptions: { ...ts_options, parserOptions: { jsx: true, sourceType: "module" } }
 		},
 		{
 			...invalid_case(
@@ -491,20 +371,12 @@ export function cases(valid, invalid) {
 				[ 12, 33, 46, 60 ],
 				""
 			),
-			languageOptions: {
-				parserOptions: { ecmaFeatures: { jsx: true } }
-			},
+			languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
 			output: null
 		},
 		{
-			...invalid_case(
-				"import { A as Camel_Case } from 'module'; var a = <Camel_Case />",
-				[ 15 ],
-				""
-			),
-			languageOptions: {
-				parserOptions: { ecmaFeatures: { jsx: true } }
-			},
+			...invalid_case("import { A as Camel_Case } from 'module'; var a = <Camel_Case />", [ 15 ], ""),
+			languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
 			output: null
 		},
 		invalid_case(
@@ -565,22 +437,12 @@ export function cases(valid, invalid) {
 function invalid_case(code, names, output) {
 	const columns = typeof names[0] == "number"
 		? /** @type {number[]} */(names)/**/
-		: [
-			...code.matchAll(identifier_regex)
-		]
-			.filter(
-				match => /** @type {string[]} */(names)/**/.includes(match[0])
-			)
+		: [ ...code.matchAll(identifier_regex) ]
+			.filter(match => /** @type {string[]} */(names)/**/.includes(match[0]))
 			.map(match => match.index + 1)
 	return {
 		code,
-		errors: columns.map(
-			column => ({
-				column,
-				line: 1,
-				messageId: "rename"
-			})
-		),
+		errors: columns.map(column => ({ column, line: 1, messageId: "rename" })),
 		output
 	}
 }

@@ -24,31 +24,11 @@ export function cases(_valid, invalid) {
 			}
 			`,
 			errors: [
-				{
-					column: 24,
-					line: 2,
-					messageId: "marker"
-				},
-				{
-					column: 31,
-					line: 3,
-					messageId: "marker"
-				},
-				{
-					column: 31,
-					line: 4,
-					messageId: "format"
-				},
-				{
-					column: 7,
-					line: 7,
-					messageId: "marker"
-				},
-				{
-					column: 33,
-					line: 8,
-					messageId: "marker"
-				}
+				{ column: 24, line: 2, messageId: "marker" },
+				{ column: 31, line: 3, messageId: "marker" },
+				{ column: 31, line: 4, messageId: "format" },
+				{ column: 7, line: 7, messageId: "marker" },
+				{ column: 33, line: 8, messageId: "marker" }
 			],
 			output: `
 			async function a() {
@@ -79,31 +59,11 @@ function test_case(value) {
 	var value = ((/** @type {E} */(${value})))
 	`,
 		errors: [
-			{
-				column: 13,
-				line: 2,
-				messageId: "marker"
-			},
-			{
-				column: 13,
-				line: 3,
-				messageId: "marker"
-			},
-			{
-				column: 13,
-				line: 4,
-				messageId: "format"
-			},
-			{
-				column: 13,
-				line: 7,
-				messageId: "marker"
-			},
-			{
-				column: 13,
-				line: 8,
-				messageId: "marker"
-			}
+			{ column: 13, line: 2, messageId: "marker" },
+			{ column: 13, line: 3, messageId: "marker" },
+			{ column: 13, line: 4, messageId: "format" },
+			{ column: 13, line: 7, messageId: "marker" },
+			{ column: 13, line: 8, messageId: "marker" }
 		],
 		output: `
 	var value = /** @type {A} */(${value})/**/

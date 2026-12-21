@@ -41,18 +41,9 @@ describe(
 		it(
 			"holds recommended and strict, each with the plugins and rules",
 			() => {
-				assert.hasAllKeys(
-					lube.configs,
-					[ "recommended", "strict" ]
-				)
-				for (const config of [
-					lube.configs.recommended,
-					lube.configs.strict
-				]) {
-					assert.hasAllKeys(
-						config.plugins ?? {},
-						[ "@stylistic", "lube" ]
-					)
+				assert.hasAllKeys(lube.configs, [ "recommended", "strict" ])
+				for (const config of [ lube.configs.recommended, lube.configs.strict ]) {
+					assert.hasAllKeys(config.plugins ?? {}, [ "@stylistic", "lube" ])
 					assert.strictEqual(config.plugins?.["lube"], lube)
 				}
 			}
@@ -64,26 +55,16 @@ describe(
 					assert.property(strict_rules, name)
 				}
 				for (const [ name, setting ] of /** @type {[string, unknown][]} */([
-					[
-						"@stylistic/eol-last",
-						[ "error", "never" ]
-					],
+					[ "@stylistic/eol-last", [ "error", "never" ] ],
 					[
 						"@stylistic/no-multiple-empty-lines",
-						[
-							"error",
-							{ max: 0, maxBOF: 0, maxEOF: 0 }
-						]
+						[ "error", { max: 0, maxBOF: 0, maxEOF: 0 } ]
 					],
-					[
-						"func-style",
-						[ "error", "declaration" ]
-					],
-					[ "lube/pretty-sequence", "error" ],
-					[
-						"lube/svelte-naming-convention",
-						"error"
-					],
+					[ "func-style", [ "error", "declaration" ] ],
+					[ "lube/pretty-imports", [ "error", { maxLength: 80 } ] ],
+					[ "lube/pretty-sequence", [ "error", { maxLength: 80 } ] ],
+					[ "no-console", "error" ],
+					[ "lube/svelte-naming-convention", "error" ],
 					[ "lube/curly", [ "error", "all" ] ],
 					[ "no-shadow", "error" ]
 				])/**/) {
@@ -96,32 +77,16 @@ describe(
 		it(
 			"puts the JSDoc layout rule in both configs and the @returns rule in strict only",
 			() => {
-				assert.strictEqual(
-					recommended_rules["lube/pretty-jsdoc-lines"],
-					"error"
-				)
-				assert.strictEqual(
-					strict_rules["lube/pretty-jsdoc-lines"],
-					"error"
-				)
-				assert.strictEqual(
-					strict_rules["lube/require-returns"],
-					"error"
-				)
-				assert.notProperty(
-					recommended_rules,
-					"lube/require-returns"
-				)
+				assert.strictEqual(recommended_rules["lube/pretty-jsdoc-lines"], "error")
+				assert.strictEqual(strict_rules["lube/pretty-jsdoc-lines"], "error")
+				assert.strictEqual(strict_rules["lube/require-returns"], "error")
+				assert.notProperty(recommended_rules, "lube/require-returns")
 			}
 		)
 		it(
 			"puts the loose type, typedef and ambiguous start rules in strict only",
 			() => {
-				for (const name of [
-					"lube/no-ambiguous-start",
-					"lube/no-loose-types",
-					"lube/no-typedef"
-				]) {
+				for (const name of [ "lube/no-ambiguous-start", "lube/no-loose-types", "lube/no-typedef" ]) {
 					assert.strictEqual(strict_rules[name], "error", name)
 					assert.notProperty(recommended_rules, name)
 				}
@@ -131,16 +96,9 @@ describe(
 			"recommends only fixable formatting and ordering",
 			() => {
 				for (const name of Object.keys(recommended_rules)) {
-					assert.match(
-						name,
-						/^(?:@stylistic|lube)\//,
-						name
-					)
+					assert.match(name, /^(?:@stylistic|lube)\//, name)
 					const rule = rule_of(name)
-					assert.ok(
-						rule?.meta?.fixable,
-						`${name} is fixable`
-					)
+					assert.ok(rule?.meta?.fixable, `${name} is fixable`)
 				}
 				for (const name of [
 					"lube/curly",
@@ -177,10 +135,7 @@ describe(
 				const linter = new Linter()
 				for (const [ name, rule ] of Object.entries(lube_rules)) {
 					if (name == "curly") {
-						assert.strictEqual(
-							rule.meta?.schema,
-							builtinRules.get("curly")?.meta?.schema
-						)
+						assert.strictEqual(rule.meta?.schema, builtinRules.get("curly")?.meta?.schema)
 					} else {
 						const schema = /** @type {unknown[]} */(rule.meta?.schema)/**/
 						assert.isArray(schema, name)
@@ -196,12 +151,7 @@ describe(
 						() => linter.verify(
 							"var a = 1",
 							[
-								{
-									plugins: { lube },
-									rules: {
-										[`lube/${name}`]: [ "error", { maxLenght: 80 } ]
-									}
-								}
+								{ plugins: { lube }, rules: { [`lube/${name}`]: [ "error", { maxLenght: 80 } ] } }
 							]
 						),
 						/should NOT have additional properties|should NOT have more than 0 items|should match some schema in anyOf/,
@@ -216,10 +166,7 @@ describe(
 				for (const name of Object.keys(strict_rules)) {
 					const rule = rule_of(name) ?? builtinRules.get(name)
 					assert.ok(rule, name)
-					assert.notOk(
-						rule.meta?.deprecated,
-						`${name} is deprecated`
-					)
+					assert.notOk(rule.meta?.deprecated, `${name} is deprecated`)
 				}
 			}
 		)

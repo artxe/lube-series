@@ -125,10 +125,7 @@ new RuleTester().run(
 			},
 			{
 				code: "function f(/** @type {A} */ a, /** @type {B} */ { b }) {}",
-				errors: [
-					{ messageId: "tag" },
-					{ messageId: "name" }
-				],
+				errors: [ { messageId: "tag" }, { messageId: "name" } ],
 				output: "/**\n * @param {A} a\n */\nfunction f(a, /** @type {B} */ { b }) {}"
 			},
 			{

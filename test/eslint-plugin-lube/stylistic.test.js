@@ -33,19 +33,12 @@ new RuleTester().run(
 		invalid: [
 			{
 				code: "var a = [ 1\n, 2 ]",
-				errors: [
-					{ messageId: "expectedCommaLast" }
-				],
+				errors: [ { messageId: "expectedCommaLast" } ],
 				options: [ "last" ],
 				output: "var a = [ 1,\n 2 ]"
 			}
 		],
-		valid: [
-			{
-				code: "var a = [ 1,\n,\n2 ]",
-				options: [ "last" ]
-			}
-		]
+		valid: [ { code: "var a = [ 1,\n,\n2 ]", options: [ "last" ] } ]
 	}
 )
 new RuleTester().run(
@@ -56,9 +49,7 @@ new RuleTester().run(
 		valid: [
 			{
 				code: "var a = <div>\n\t&#9;x\n</div>",
-				languageOptions: {
-					parserOptions: { ecmaFeatures: { jsx: true } }
-				},
+				languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
 				options: [ "tab", { SwitchCase: 0 } ]
 			}
 		]

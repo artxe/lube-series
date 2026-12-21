@@ -1,23 +1,10 @@
 {
 	"author": "artxe",
-	"bugs": {
-		"url": "https://github.com/artxe/lube-series/issues"
-	},
+	"bugs": { "url": "https://github.com/artxe/lube-series/issues" },
 	"description": "Simplify Data Manipulation in JavaScript",
 	"engines": { "node": ">=16" },
-	"exports": {
-		".": {
-			"types": "./types/index.d.ts",
-			"default": "./src/index.js"
-		}
-	},
-	"files": [
-		"CHANGELOG.md",
-		"public.d.ts",
-		"src",
-		"types/deep_*",
-		"types/index.*"
-	],
+	"exports": { ".": { "types": "./types/index.d.ts", "default": "./src/index.js" } },
+	"files": [ "CHANGELOG.md", "public.d.ts", "src", "types/deep_*", "types/index.*" ],
 	"homepage": "https://github.com/artxe/lube-series/tree/master/packages/data-lube#readme",
 	"keywords": [
 		"data",
@@ -52,8 +39,6 @@
 	"sideEffects": false,
 	"type": "module",
 	"types": "types/index.d.ts",
-	"typesVersions": {
-		"*": { "*": [ "types/index.d.ts" ] }
-	},
+	"typesVersions": { "*": { "*": [ "types/index.d.ts" ] } },
 	"version": "2.0.0"
 }

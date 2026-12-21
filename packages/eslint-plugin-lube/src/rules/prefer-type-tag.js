@@ -2,15 +2,7 @@ const const_regex = /@type\s*\{\s*const\s*\}/
 const directive_regex = /^\s*(?:eslint-disable-next-line\b|@ts-(?:expect-error|ignore)\b)/
 const line_terminator_regex = /\r\n|[\n\r\p{Zl}\p{Zp}]/u
 const space_regex = /^\s*$/
-const statement_lists = new Set(
-	[
-		"BlockStatement",
-		"Program",
-		"StaticBlock",
-		"SwitchCase",
-		"TSModuleBlock"
-	]
-)
+const statement_lists = new Set([ "BlockStatement", "Program", "StaticBlock", "SwitchCase", "TSModuleBlock" ])
 const type_regex = /^\*[^]*@type\s*\{[^]*\}/
 const typescript_file_regex = /\.[cm]?tsx?$/
 /** @type {import("eslint").Rule.RuleModule} */
@@ -47,9 +39,7 @@ export default {
 						|| comment.type != "Block"
 						|| !type_regex.test(comment.value)
 						|| const_regex.test(comment.value)
-						|| !space_regex.test(
-							text.slice(comment_range[1], open.range[0])
-						)
+						|| !space_regex.test(text.slice(comment_range[1], open.range[0]))
 				) {
 					return
 				}
@@ -59,12 +49,8 @@ export default {
 					return
 				}
 				const leading = source_code.getCommentsBefore(statement)
-				const jsdoc = leading.filter(
-					item => item.type == "Block" && item.value.startsWith("*")
-				)
-				if (jsdoc.some(
-					item => type_regex.test(item.value)
-				)) {
+				const jsdoc = leading.filter(item => item.type == "Block" && item.value.startsWith("*"))
+				if (jsdoc.some(item => type_regex.test(item.value))) {
 					return
 				}
 				const type = checker.getTypeAtLocation(cast)
@@ -75,10 +61,7 @@ export default {
 				) {
 					return
 				}
-				const tag = text.slice(
-					comment_range[0],
-					comment_range[1]
-				)
+				const tag = text.slice(comment_range[0], comment_range[1])
 				let start = /** @type {import("eslint").AST.Range} */(statement.range)/**/[0]
 				for (let i = leading.length - 1; i >= 0; i--) {
 					const item = /** @type {import("estree").Comment} */(leading[i])/**/
@@ -88,18 +71,13 @@ export default {
 					start = /** @type {import("eslint").AST.Range} */(item.range)/**/[0]
 				}
 				const end = text.startsWith("/**/", close.range[1]) ? close.range[1] + 4 : close.range[1]
-				const data = {
-					tag,
-					value: checker.typeToString(value_type)
-				}
+				const data = { tag, value: checker.typeToString(value_type) }
 				const loc = {
 					end: source_code.getLocFromIndex(end),
 					start: source_code.getLocFromIndex(comment_range[0])
 				}
 				if (jsdoc.length) {
-					context.report(
-						{ data, loc, messageId: "merge" }
-					)
+					context.report({ data, loc, messageId: "merge" })
 					return
 				}
 				const indent = text.slice(line_start_of(start), start)
@@ -110,10 +88,7 @@ export default {
 						data,
 						fix(fixer) {
 							return [
-								fixer.insertTextBeforeRange(
-									[ start, start ],
-									space_regex.test(indent) ? tag + eol + indent : tag + " "
-								),
+								fixer.insertTextBeforeRange([ start, start ], space_regex.test(indent) ? tag + eol + indent : tag + " "),
 								fixer.replaceTextRange(
 									[ comment_range[0], end ],
 									value.type == "SequenceExpression" ? `(${inner})` : inner
@@ -143,9 +118,7 @@ export default {
 		 */
 		function starts_line(comment) {
 			const start = /** @type {import("eslint").AST.Range} */(comment.range)/**/[0]
-			return space_regex.test(
-				text.slice(line_start_of(start), start)
-			)
+			return space_regex.test(text.slice(line_start_of(start), start))
 		}
 	},
 	meta: {

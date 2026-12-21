@@ -6,12 +6,7 @@ import { error_of, store_error } from "./error.js"
 import { give, take_waiter } from "./journal.js"
 import { copy } from "./json.js"
 import { expiring, lose } from "./lease.js"
-import {
-	same_state,
-	snapshot,
-	take_event,
-	wake_if_sent
-} from "./state.js"
+import { same_state, snapshot, take_event, wake_if_sent } from "./state.js"
 import { load } from "./store.js"
 /**
  * @param {DurableExecution} execution
@@ -21,14 +16,8 @@ import { load } from "./store.js"
 function deliver(execution, item) {
 	const { saved } = execution
 	const list = (saved.events ??= {})[item.name] ??= []
-	const index = list.findIndex(
-		event => execution.unsaved.has(event)
-	)
-	list.splice(
-		index < 0 ? list.length : index,
-		0,
-		{ at: item.at, value: item.value }
-	)
+	const index = list.findIndex(event => execution.unsaved.has(event))
+	list.splice(index < 0 ? list.length : index, 0, { at: item.at, value: item.value })
 	if (execution.finished) {
 		wake_if_sent(saved)
 	}
@@ -106,11 +95,7 @@ export function persist(d, execution) {
 				let latest
 				let putting = true
 				try {
-					if (await d.store.put(
-						execution.key,
-						next,
-						current.version
-					)) {
+					if (await d.store.put(execution.key, next, current.version)) {
 						current.version = next.version
 						execution.lease = next.lease
 						execution.absorbed = 0
@@ -141,12 +126,7 @@ export function persist(d, execution) {
 				if (execution.lost) {
 					return false
 				}
-				const committed = latest && execution.tried.findLast(
-					tried => same_state(
-						/** @type {SavedRun} */(latest)/**/,
-						tried
-					)
-				)
+				const committed = latest && execution.tried.findLast(tried => same_state(/** @type {SavedRun} */(latest)/**/, tried))
 				if (!latest || latest.owner != d.owner || latest.version <= current.version || !committed && latest.lease !== execution.lease) {
 					lose(
 						execution,
@@ -164,10 +144,7 @@ export function persist(d, execution) {
 				current.version = latest.version
 				const inbox = latest.inbox ?? []
 				for (let index = execution.absorbed; index < inbox.length; index++) {
-					deliver(
-						execution,
-						/** @type {NonNullable<SavedRun["inbox"]>[number]} */(inbox[index])/**/
-					)
+					deliver(execution, /** @type {NonNullable<SavedRun["inbox"]>[number]} */(inbox[index])/**/)
 				}
 				execution.absorbed = inbox.length
 				execution.dirty = true
@@ -189,10 +166,7 @@ export async function save(d, execution) {
 		if (execution.lost) {
 			return false
 		}
-		await sleep(
-			d.renew_ms,
-			execution.controller.signal
-		).catch(noop)
+		await sleep(d.renew_ms, execution.controller.signal).catch(noop)
 	}
 	return true
 }

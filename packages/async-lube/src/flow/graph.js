@@ -1,20 +1,7 @@
 /** @import { RunContext } from "../../private.js" */
 import { CancelError } from "../errors.js"
-import {
-	clear_record,
-	fail,
-	get_record,
-	holds_backlog,
-	settle,
-	stop_record,
-	try_start
-} from "./nodes.js"
-import {
-	active_statuses,
-	describe,
-	has_own,
-	settled_statuses
-} from "./refs.js"
+import { clear_record, fail, get_record, holds_backlog, settle, stop_record, try_start } from "./nodes.js"
+import { active_statuses, describe, has_own, settled_statuses } from "./refs.js"
 import { release_unused } from "./resources.js"
 import { defer } from "./run.js"
 /**
@@ -26,19 +13,14 @@ import { defer } from "./run.js"
 export function abandon(c, deps, race) {
 	/** @type {Set<string>} */
 	const region = new Set()
-	const stack = deps.filter(
-		dep => get_record(c, dep).status != "done"
-	)
+	const stack = deps.filter(dep => get_record(c, dep).status != "done")
 	while (stack.length) {
 		const name = /** @type {string} */(stack.pop())/**/
 		if (name == race || region.has(name)) {
 			continue
 		}
 		region.add(name)
-		stack.push(
-			...get_record(c, name).node.deps,
-			...c.program.sources.get(name) ?? []
-		)
+		stack.push(...get_record(c, name).node.deps, ...c.program.sources.get(name) ?? [])
 	}
 	if (!region.size) {
 		return
@@ -50,16 +32,9 @@ export function abandon(c, deps, race) {
 		const record = get_record(c, name)
 		const { dependents, options } = record.node
 		const targets = options.finish && record.status == "running"
-			? dependents.filter(
-				dependent => (get_record(c, dependent).node.options.join ?? "all") == "all"
-			)
-			: [
-				...dependents,
-				.../** @type {string[]} */(c.program.transitions.get(name))/**/
-			]
-		if (targets.some(
-			target => !dead.has(target) && may_run(c, target, dead)
-		)) {
+			? dependents.filter(dependent => (get_record(c, dependent).node.options.join ?? "all") == "all")
+			: [ ...dependents, .../** @type {string[]} */(c.program.transitions.get(name))/**/ ]
+		if (targets.some(target => !dead.has(target) && may_run(c, target, dead))) {
 			needed.push(name)
 		}
 	}
@@ -68,10 +43,7 @@ export function abandon(c, deps, race) {
 	}
 	while (needed.length) {
 		const name = /** @type {string} */(needed.pop())/**/
-		for (const source of [
-			...get_record(c, name).node.deps,
-			...c.program.sources.get(name) ?? []
-		]) {
+		for (const source of [ ...get_record(c, name).node.deps, ...c.program.sources.get(name) ?? [] ]) {
 			if (region.delete(source)) {
 				needed.push(source)
 			}
@@ -91,13 +63,7 @@ export function abandon(c, deps, race) {
 			continue
 		}
 		const is_running = record.status == "running" && !record.node.each && !record.delaying
-		stop_record(
-			c,
-			record,
-			new CancelError(
-				`Flow node "${name}" lost the race`
-			)
-		)
+		stop_record(c, record, new CancelError(`Flow node "${name}" lost the race`))
 		settle(c, name, "skipped", void 0, is_running)
 		record.abandoned = true
 	}
@@ -172,15 +138,11 @@ export function follow_edge(c, name, result) {
 					fail(
 						c,
 						name,
-						Error(
-							`The edge from "${name}" selected "${key}", which is not one of its keys`
-						)
+						Error(`The edge from "${name}" selected "${key}", which is not one of its keys`)
 					)
 					return
 				}
-				selected.push(
-					/** @type {string} */(edge.map[key])/**/
-				)
+				selected.push(/** @type {string} */(edge.map[key])/**/)
 				continue
 			}
 			const target_name = c.program.name_of(target)
@@ -282,14 +244,7 @@ function may_run(c, name, dead) {
 	if (record.status != "idle" || record.activated) {
 		return true
 	}
-	return (c.program.sources.get(name) ?? []).some(
-		source => is_live(
-			c,
-			source,
-			name,
-			new Set(dead).add(name)
-		)
-	)
+	return (c.program.sources.get(name) ?? []).some(source => is_live(c, source, name, new Set(dead).add(name)))
 }
 /**
  * @param {RunContext} c
@@ -302,9 +257,7 @@ export function reset(c, name, is_root, force) {
 	/** @type {Set<string>} */
 	const names = new Set()
 	/** @type {{ forward: boolean, from: string | undefined, name: string }[]} */
-	const stack = [
-		{ forward: false, from: void 0, name }
-	]
+	const stack = [ { forward: false, from: void 0, name } ]
 	while (stack.length) {
 		const entry = /** @type {{ forward: boolean, from: string | undefined, name: string }} */(stack.pop())/**/
 		const node_name = entry.name
@@ -336,9 +289,7 @@ export function reset(c, name, is_root, force) {
 		}
 		names.add(node_name)
 		/** @type {string[]} */
-		const next = [
-			...get_record(c, node_name).node.dependents
-		]
+		const next = [ ...get_record(c, node_name).node.dependents ]
 		const dependent_count = next.length
 		for (const target of /** @type {string[]} */(c.program.forward.get(node_name))/**/) {
 			const target_record = get_record(c, target)

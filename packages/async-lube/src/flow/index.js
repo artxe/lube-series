@@ -14,25 +14,12 @@ export default /** @type {import("../../public.js").FlowFunction} */(/** @type {
 			}
 		}
 		if (options.concurrency != null && !is_count(options.concurrency)) {
-			throw TypeError(
-				"The concurrency of a flow must be a positive integer or Infinity"
-			)
+			throw TypeError("The concurrency of a flow must be a positive integer or Infinity")
 		}
 		if (options.maxSteps != null && !is_count(options.maxSteps)) {
-			throw TypeError(
-				"The maxSteps of a flow must be a positive integer or Infinity"
-			)
+			throw TypeError("The maxSteps of a flow must be a positive integer or Infinity")
 		}
-		return create_builder(
-			{
-				count: 0,
-				edges: [],
-				list: [],
-				names: new Map(),
-				options,
-				refs: new Map()
-			}
-		)
+		return create_builder({ count: 0, edges: [], list: [], names: new Map(), options, refs: new Map() })
 	},
 	{
 		each,

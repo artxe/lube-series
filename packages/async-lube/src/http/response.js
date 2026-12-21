@@ -30,12 +30,7 @@ export function call_progress(on_progress, progress) {
  * @returns {string}
  */
 function decode_bytes(bytes, charset) {
-	return new TextDecoder(charset, { fatal: true }).decode(
-		Uint8Array.from(
-			bytes,
-			char => char.charCodeAt(0)
-		)
-	)
+	return new TextDecoder(charset, { fatal: true }).decode(Uint8Array.from(bytes, char => char.charCodeAt(0)))
 }
 /**
  * @param {string} bytes
@@ -98,10 +93,7 @@ export function get_file_name(response, url) {
 	if (encoded) {
 		const value = encoded.trim().replace(quote_regex, "")
 		const extended = extended_value_regex.exec(value)
-		const bytes = (extended?.[2] ?? value).replace(
-			percent_regex_global,
-			hex => String.fromCharCode(parseInt(hex.slice(1), 16))
-		)
+		const bytes = (extended?.[2] ?? value).replace(percent_regex_global, hex => String.fromCharCode(parseInt(hex.slice(1), 16)))
 		try {
 			const decoded = decode_bytes(bytes, extended?.[1] || "utf-8")
 			if (decoded) {
@@ -176,10 +168,7 @@ export async function read_body(response, as, method, url) {
 	case "events":
 		return read_events(response)
 	case "file":
-		return {
-			blob: await response.blob(),
-			name: get_file_name(response, url)
-		}
+		return { blob: await response.blob(), name: get_file_name(response, url) }
 	case "formData":
 		return response.formData()
 	case "json":
@@ -269,12 +258,7 @@ async function* read_events(response) {
 					if (data.length) {
 						dispatched_id = id
 						yield {
-							event: {
-								data: data.join("\n"),
-								event: event || "message",
-								id,
-								retry
-							},
+							event: { data: data.join("\n"), event: event || "message", id, retry },
 							type: "event"
 						}
 					} else if (id != dispatched_id) {
@@ -293,9 +277,7 @@ async function* read_events(response) {
 				const field = colon < 0 ? line : line.slice(0, colon)
 				const field_value = colon < 0
 					? ""
-					: line.slice(
-						line[colon + 1] == " " ? colon + 2 : colon + 1
-					)
+					: line.slice(line[colon + 1] == " " ? colon + 2 : colon + 1)
 				if (field == "data") {
 					data.push(field_value)
 				} else if (field == "event") {
@@ -394,11 +376,7 @@ function reads_as_latin1(bytes) {
  * @returns {import("../../public.js").Progress}
  */
 export function to_progress(loaded, total) {
-	return {
-		loaded,
-		ratio: total ? Math.min(loaded / total, 1) : void 0,
-		total
-	}
+	return { loaded, ratio: total ? Math.min(loaded / total, 1) : void 0, total }
 }
 /**
  * @param {Response} response
@@ -411,10 +389,7 @@ export function track_progress(response, on_progress) {
 	}
 	const notify = on_progress
 	if (!response.body) {
-		call_progress(
-			notify,
-			{ loaded: 0, ratio: 1, total: 0 }
-		)
+		call_progress(notify, { loaded: 0, ratio: 1, total: 0 })
 		return response
 	}
 	const encoding = response.headers.get("Content-Encoding")
@@ -431,9 +406,7 @@ export function track_progress(response, on_progress) {
 			{
 				flush() {
 					if (!complete) {
-						report(
-							{ loaded, ratio: 1, total: loaded }
-						)
+						report({ loaded, ratio: 1, total: loaded })
 					}
 				},
 				transform(chunk, controller) {
@@ -446,11 +419,7 @@ export function track_progress(response, on_progress) {
 	)
 	return new Response(
 		body,
-		{
-			headers: response.headers,
-			status: response.status,
-			statusText: response.statusText
-		}
+		{ headers: response.headers, status: response.status, statusText: response.statusText }
 	)
 	/**
 	 * @param {import("../../public.js").Progress} progress

@@ -29,19 +29,13 @@ function compile(format) {
 	let last = 0
 	for (const { 0: token, index = 0 } of format.matchAll(token_regex)) {
 		if (index > last) {
-			parts.push(
-				[ ...format.slice(last, index) ].length
-			)
+			parts.push([ ...format.slice(last, index) ].length)
 		}
-		parts.push(
-			/** @type {number[]} */(tokens[token])/**/
-		)
+		parts.push(/** @type {number[]} */(tokens[token])/**/)
 		last = index + token.length
 	}
 	if (last < format.length) {
-		parts.push(
-			[ ...format.slice(last) ].length
-		)
+		parts.push([ ...format.slice(last) ].length)
 	}
 	if (formats.size >= 1000) {
 		formats.clear()
@@ -59,10 +53,7 @@ function out_of_range(match) {
 		return false
 	}
 	const index = +month - 1
-	return index < 0 || index > 11 || day !== undefined && (+day < 1 || +day > last_day(
-		+/** @type {string} */(year)/**/,
-		index
-	)) || +(hour ?? 0) > (+(minute ?? 0) || +(second ?? 0) || +(match[7] ?? 0)
+	return index < 0 || index > 11 || day !== undefined && (+day < 1 || +day > last_day(+/** @type {string} */(year)/**/, index)) || +(hour ?? 0) > (+(minute ?? 0) || +(second ?? 0) || +(match[7] ?? 0)
 		? 23
 		: 24) || +(minute ?? 0) > 59 || +(second ?? 0) > 59
 }
@@ -102,9 +93,7 @@ function out_of_range(match) {
  */
 export default function(date, format, zone) {
 	if (typeof date != "string") {
-		throw new TypeError(
-			`stringToDate: Expected a string, got ${date === null ? "null" : typeof date}`
-		)
+		throw new TypeError(`stringToDate: Expected a string, got ${date === null ? "null" : typeof date}`)
 	}
 	check_zone("stringToDate", zone)
 	if (format === undefined) {
@@ -210,10 +199,7 @@ export default function(date, format, zone) {
 			? value - 1
 			: value
 	}
-	if (index != date.length || /** @type {number} */(fields[2])/**/ > last_day(
-		/** @type {number} */(fields[0])/**/,
-		/** @type {number} */(fields[1])/**/
-	)) {
+	if (index != date.length || /** @type {number} */(fields[2])/**/ > last_day(/** @type {number} */(fields[0])/**/, /** @type {number} */(fields[1])/**/)) {
 		return new Date(NaN)
 	}
 	return date_of(fields, zone)

@@ -1,12 +1,5 @@
 /** @import { DefinitionNode, FlowDefinition, NodeRef, Program, ProgramEdge, ProgramNode, RefProbe, Task } from "../../private.js" */
-import {
-	ARRIVE,
-	DEFINITION,
-	EACH,
-	describe,
-	to_array,
-	to_ref
-} from "./refs.js"
+import { ARRIVE, DEFINITION, EACH, describe, to_array, to_ref } from "./refs.js"
 /** @type {WeakMap<FlowDefinition, Program>} */
 const programs = new WeakMap()
 /**
@@ -20,11 +13,7 @@ export function compile(definition) {
 	}
 	const source_nodes = definition.list.slice(0, definition.count)
 	/** @type {Map<unknown, string>} */
-	const by_ref = new Map(
-		source_nodes.map(
-			node => [ node.ref, node.name ]
-		)
-	)
+	const by_ref = new Map(source_nodes.map(node => [ node.ref, node.name ]))
 	const by_name = new Set(by_ref.values())
 	/** @type {ProgramNode[]} */
 	const nodes = source_nodes.map(
@@ -32,17 +21,11 @@ export function compile(definition) {
 			arrive: to_arrive(node),
 			dependents: [],
 			deps: node.deps.map(
-				dep => resolve(
-					to_ref(dep),
-					`Flow node "${node.name}" depends on %s, which is not added`
-				)
+				dep => resolve(to_ref(dep), `Flow node "${node.name}" depends on %s, which is not added`)
 			),
 			each: node.each,
 			fallback: to_array(node.options.fallback).map(
-				target => resolve(
-					target,
-					`The fallback of flow node "${node.name}" is %s, which is not added`
-				)
+				target => resolve(target, `The fallback of flow node "${node.name}" is %s, which is not added`)
 			),
 			kind: node.kind,
 			name: node.name,
@@ -56,9 +39,7 @@ export function compile(definition) {
 			sub: node.kind == "flow" ? (node.ref[EACH] ?? node.ref)[DEFINITION] : void 0
 		})
 	)
-	const nodes_by_name = new Map(
-		nodes.map(node => [ node.name, node ])
-	)
+	const nodes_by_name = new Map(nodes.map(node => [ node.name, node ]))
 	for (const node of nodes) {
 		for (const dep of node.deps) {
 			const source = /** @type {ProgramNode} */(nodes_by_name.get(dep))/**/
@@ -98,9 +79,7 @@ export function compile(definition) {
 				continue
 			}
 			if (mark == 1) {
-				throw Error(
-					`Circular dependency: ${[ ...path.slice(path.indexOf(dep)), dep ].join(" -> ")}`
-				)
+				throw Error(`Circular dependency: ${[ ...path.slice(path.indexOf(dep)), dep ].join(" -> ")}`)
 			}
 			marks.set(dep, 1)
 			path.push(dep)
@@ -112,39 +91,25 @@ export function compile(definition) {
 	/** @type {Map<string, ProgramEdge>} */
 	const edges = new Map()
 	for (const edge of definition.edges) {
-		const from = resolve(
-			edge.from,
-			"The edge from %s cannot start, because it is not added"
-		)
+		const from = resolve(edge.from, "The edge from %s cannot start, because it is not added")
 		/**
 		 * @param {NodeRef} target
 		 * @returns {string}
 		 */
 		function to_name(target) {
-			return resolve(
-				target,
-				`The edge from "${from}" goes to %s, which is not added`
-			)
+			return resolve(target, `The edge from "${from}" goes to %s, which is not added`)
 		}
 		edges.set(
 			from,
 			{
-				labels: edge.labels.map(
-					([ label, target ]) => [ label, to_name(target) ]
-				),
-				map: edge.map && Object.fromEntries(
-					Object.entries(edge.map).map(
-						([ key, target ]) => [ key, to_name(target) ]
-					)
-				),
+				labels: edge.labels.map(([ label, target ]) => [ label, to_name(target) ]),
+				map: edge.map && Object.fromEntries(Object.entries(edge.map).map(([ key, target ]) => [ key, to_name(target) ])),
 				select: edge.select,
 				targets: edge.targets.map(to_name)
 			}
 		)
 	}
-	const order = new Map(
-		sorted.map((name, i) => [ name, i ])
-	)
+	const order = new Map(sorted.map((name, i) => [ name, i ]))
 	/** @type {Map<string, string[]>} */
 	const forward = new Map()
 	/** @type {Set<string>} */
@@ -155,24 +120,11 @@ export function compile(definition) {
 	const transitions = new Map()
 	for (const node of nodes) {
 		const edge_targets = edges.get(node.name)?.targets ?? []
-		const targets = [
-			...new Set(
-				[
-					...edge_targets,
-					...node.fallback
-				]
-			)
-		]
+		const targets = [ ...new Set([ ...edge_targets, ...node.fallback ]) ]
 		/** @type {string[]} */
 		const later = []
 		for (const target of targets) {
-			sources.set(
-				target,
-				[
-					...sources.get(target) ?? [],
-					node.name
-				]
-			)
+			sources.set(target, [ ...sources.get(target) ?? [], node.name ])
 			const is_later = Number(order.get(node.name)) < Number(order.get(target))
 			const is_fallback_only = !edge_targets.includes(target)
 			const is_ancestor = target == node.name || downstream_of(target).has(node.name)
@@ -243,9 +195,7 @@ export function compile(definition) {
 	function resolve(target, message) {
 		const name = name_of(target)
 		if (name == null) {
-			throw Error(
-				message.replace("%s", describe(target))
-			)
+			throw Error(message.replace("%s", describe(target)))
 		}
 		return name
 	}
@@ -262,10 +212,7 @@ export function compile(definition) {
 			}
 			/** @type {Record<string, "keep" | "queue" | "restart">} */
 			const target = arrive ??= Object.create(null)
-			target[resolve(
-				to_ref(dep),
-				`Flow node "${node.name}" depends on %s, which is not added`
-			)] = /** @type {{ policy: "keep" | "queue" | "restart" }} */(/** @type {unknown} */(dep))/**/.policy
+			target[resolve(to_ref(dep), `Flow node "${node.name}" depends on %s, which is not added`)] = /** @type {{ policy: "keep" | "queue" | "restart" }} */(/** @type {unknown} */(dep))/**/.policy
 		}
 		return arrive
 	}

@@ -18,13 +18,8 @@ describe(
 				const running = spin(1)
 				const queued = spin(1)
 				queued.cancel()
-				assert.instanceOf(
-					await rejection(queued),
-					CancelError
-				)
-				await new Promise(
-					resolve => setTimeout(resolve, 50)
-				)
+				assert.instanceOf(await rejection(queued), CancelError)
+				await new Promise(resolve => setTimeout(resolve, 50))
 				running.cancel("Stop")
 				const error = /** @type {CancelError} */(await rejection(running))/**/
 				assert.instanceOf(error, CancelError)
@@ -33,25 +28,13 @@ describe(
 				const controller = new AbortController()
 				const signaled = spin(1, controller.signal)
 				controller.abort()
-				assert.instanceOf(
-					await rejection(signaled),
-					CancelError
-				)
-				assert.instanceOf(
-					await rejection(spin(0, AbortSignal.abort())),
-					CancelError
-				)
+				assert.instanceOf(await rejection(signaled), CancelError)
+				assert.instanceOf(await rejection(spin(0, AbortSignal.abort())), CancelError)
 				const closing = spin(1)
 				const waiting = spin(0)
 				spin.close()
-				assert.instanceOf(
-					await rejection(waiting),
-					CancelError
-				)
-				assert.instanceOf(
-					await rejection(closing),
-					CancelError
-				)
+				assert.instanceOf(await rejection(waiting), CancelError)
+				assert.instanceOf(await rejection(closing), CancelError)
 				assert.equal(await spin(0), "done")
 				spin.close()
 			}
@@ -59,10 +42,7 @@ describe(
 		it(
 			"lets the process exit",
 			async () => {
-				const entry = new URL(
-					"../../packages/async-lube/src/index.js",
-					import.meta.url
-				).href
+				const entry = new URL("../../packages/async-lube/src/index.js", import.meta.url).href
 				const output = await new Promise(
 					(resolve, reject) => execFile(
 						process.execPath,
@@ -122,13 +102,7 @@ describe(
 			"runs a function in a worker",
 			async () => {
 				const sum = offload(
-					async (
-						/** @type {number[]} */ values,
-						/** @type {number} */ extra
-					) => values.reduce(
-						(total, value) => total + value,
-						extra
-					)
+					async (/** @type {number[]} */ values, /** @type {number} */ extra) => values.reduce((total, value) => total + value, extra)
 				)
 				assert.equal(await sum([ 1, 2, 3 ], 4), 10)
 				const fail = offload(
@@ -141,34 +115,14 @@ describe(
 				assert.equal(error.message, "too big")
 				const outer = 1
 				const closure = offload(() => outer)
-				assert.instanceOf(
-					await rejection(closure()),
-					Error
-				)
-				const echo = offload(
-					(/** @type {unknown} */ value) => value
-				)
-				assert.instanceOf(
-					await rejection(echo(() => 1)),
-					Error
-				)
-				assert.equal(
-					await echo("still works"),
-					"still works"
-				)
+				assert.instanceOf(await rejection(closure()), Error)
+				const echo = offload((/** @type {unknown} */ value) => value)
+				assert.instanceOf(await rejection(echo(() => 1)), Error)
+				assert.equal(await echo("still works"), "still works")
+				assert.throws(() => offload(/** @type {never} */(5)/**/), "needs a function")
+				assert.throws(() => offload(() => 1, { concurrency: 0 }), "concurrency")
 				assert.throws(
-					() => offload(/** @type {never} */(5)/**/),
-					"needs a function"
-				)
-				assert.throws(
-					() => offload(() => 1, { concurrency: 0 }),
-					"concurrency"
-				)
-				assert.throws(
-					() => offload(
-						() => 1,
-						/** @type {never} */({ concurency: 2 })/**/
-					),
+					() => offload(() => 1, /** @type {never} */({ concurency: 2 })/**/),
 					TypeError,
 					"Unknown offload option \"concurency\""
 				)
@@ -182,9 +136,7 @@ describe(
 			"runs as many at once as its concurrency",
 			async () => {
 				const gated = offload(
-					(
-						/** @type {SharedArrayBuffer} */ shared
-					) => {
+					(/** @type {SharedArrayBuffer} */ shared) => {
 						const cells = new Int32Array(shared)
 						const order = Atomics.add(cells, 0, 1) + 1
 						Atomics.wait(cells, 1, 0)
@@ -194,25 +146,15 @@ describe(
 				)
 				const shared = new SharedArrayBuffer(8)
 				const cells = new Int32Array(shared)
-				const all = Promise.all(
-					[
-						gated(shared),
-						gated(shared),
-						gated(shared)
-					]
-				)
+				const all = Promise.all([ gated(shared), gated(shared), gated(shared) ])
 				const started = Date.now()
 				while (Atomics.load(cells, 0) < 2) {
 					if (Date.now() - started > 5000) {
 						assert.fail("Timed out")
 					}
-					await new Promise(
-						resolve => setTimeout(resolve, 5)
-					)
+					await new Promise(resolve => setTimeout(resolve, 5))
 				}
-				await new Promise(
-					resolve => setTimeout(resolve, 50)
-				)
+				await new Promise(resolve => setTimeout(resolve, 50))
 				assert.equal(Atomics.load(cells, 0), 2)
 				Atomics.store(cells, 1, 1)
 				Atomics.notify(cells, 1)
@@ -227,10 +169,7 @@ describe(
 		 */
 		function rejection(promise) {
 			return Promise.resolve(promise)
-				.then(
-					() => assert.fail("No error occurred"),
-					error => error
-				)
+				.then(() => assert.fail("No error occurred"), error => error)
 		}
 	}
 )

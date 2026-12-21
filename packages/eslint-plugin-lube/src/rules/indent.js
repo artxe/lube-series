@@ -1,7 +1,4 @@
-import {
-	get_indent_model,
-	read_indent_options
-} from "../utils/indent_model.js"
+import { get_indent_model, read_indent_options } from "../utils/indent_model.js"
 /**
  * @param {string} indent
  * @returns {string}
@@ -36,15 +33,9 @@ export default {
 					if (actual != expected) {
 						context.report(
 							{
-								data: {
-									actual: describe(actual),
-									expected: describe(expected)
-								},
+								data: { actual: describe(actual), expected: describe(expected) },
 								fix: fixer => fixer.replaceTextRange([ start, end ], expected),
-								loc: {
-									end: { column: end - start, line },
-									start: { column: 0, line }
-								},
+								loc: { end: { column: end - start, line }, start: { column: 0, line } },
 								messageId: "wrongIndentation"
 							}
 						)
@@ -59,16 +50,11 @@ export default {
 			url: "https://github.com/artxe/lube-series/blob/master/packages/eslint-plugin-lube/docs/indent.md"
 		},
 		fixable: "whitespace",
-		messages: {
-			wrongIndentation: "Expected indentation of {{expected}} but found {{actual}}."
-		},
+		messages: { wrongIndentation: "Expected indentation of {{expected}} but found {{actual}}." },
 		schema: [
 			{
 				additionalProperties: false,
-				anyOf: [
-					{ enum: [ "tab" ] },
-					{ minimum: 0, type: "integer" }
-				]
+				anyOf: [ { enum: [ "tab" ] }, { minimum: 0, type: "integer" } ]
 			},
 			{
 				additionalProperties: false,

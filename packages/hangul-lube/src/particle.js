@@ -30,9 +30,7 @@ const VOWEL = 0
  * @returns {number}
  */
 function digit_sound(digits) {
-	return Number(
-		DIGIT_SOUNDS[Number(digits.slice(-1))]
-	)
+	return Number(DIGIT_SOUNDS[Number(digits.slice(-1))])
 }
 /**
  * @param {string} text

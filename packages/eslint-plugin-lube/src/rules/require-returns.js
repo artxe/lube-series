@@ -14,9 +14,7 @@ export default {
 			":function"() {
 				frames.push({ value: false })
 			},
-			":function:exit"(
-				/** @type {import("eslint").Rule.Node & import("estree").Function} */ node
-			) {
+			":function:exit"(/** @type {import("eslint").Rule.Node & import("estree").Function} */ node) {
 				const frame = /** @type {{ value: boolean }} */(frames.pop())/**/
 				const held = held_by(node)
 				if (!held || !node.body) {
@@ -24,9 +22,7 @@ export default {
 				}
 				const { statement } = held
 				const leading = source_code.getCommentsBefore(statement)
-				const jsdoc = leading.findLast(
-					item => item.type == "Block" && item.value.startsWith("*")
-				)
+				const jsdoc = leading.findLast(item => item.type == "Block" && item.value.startsWith("*"))
 				if (jsdoc && returns_regex.test(jsdoc.value)) {
 					return
 				}
@@ -37,9 +33,7 @@ export default {
 				const data = { name, type }
 				const loc = /** @type {import("estree").SourceLocation} */(node.loc)/**/
 				if (!fixable) {
-					context.report(
-						{ data, loc, messageId: "missing" }
-					)
+					context.report({ data, loc, messageId: "missing" })
 					return
 				}
 				const tag = `@returns {${type}}`
@@ -48,9 +42,7 @@ export default {
 					const range = /** @type {import("eslint").AST.Range} */(jsdoc.range)/**/
 					const indent = indent_of(range[0])
 					if (indent === undefined) {
-						context.report(
-							{ data, loc, messageId: "missing" }
-						)
+						context.report({ data, loc, messageId: "missing" })
 						return
 					}
 					const raw = jsdoc.value.slice(1)
@@ -59,16 +51,10 @@ export default {
 						const rows = `/*${jsdoc.value}*/`.split(line_terminator_regex)
 						const last = /** @type {string} */(rows.at(-1))/**/
 						if (!/^\s*\*\/$/.test(last)) {
-							context.report(
-								{ data, loc, messageId: "missing" }
-							)
+							context.report({ data, loc, messageId: "missing" })
 							return
 						}
-						rows.splice(
-							rows.length - 1,
-							0,
-							`${indent} * ${tag}`
-						)
+						rows.splice(rows.length - 1, 0, `${indent} * ${tag}`)
 						replacement = rows.join(eol)
 					} else {
 						const body = raw.trim()
@@ -76,9 +62,7 @@ export default {
 						const description = body.slice(0, starts[0] ?? body.length).trim()
 						const rows = [
 							...description ? [ description, "" ] : [],
-							...starts.map(
-								(start, i) => body.slice(start, starts[i + 1]).trim()
-							),
+							...starts.map((start, i) => body.slice(start, starts[i + 1]).trim()),
 							tag
 						]
 						replacement = `/**${eol}${rows.map(row => `${indent} * ${row}`.trimEnd() + eol).join("")}${indent} */`
@@ -104,18 +88,13 @@ export default {
 				}
 				const indent = indent_of(start)
 				if (indent === undefined) {
-					context.report(
-						{ data, loc, messageId: "missing" }
-					)
+					context.report({ data, loc, messageId: "missing" })
 					return
 				}
 				context.report(
 					{
 						data,
-						fix: fixer => fixer.insertTextBeforeRange(
-							[ start, start ],
-							`/** ${tag} */${eol}${indent}`
-						),
+						fix: fixer => fixer.insertTextBeforeRange([ start, start ], `/** ${tag} */${eol}${indent}`),
 						loc,
 						messageId: "missing"
 					}

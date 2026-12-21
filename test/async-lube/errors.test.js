@@ -1,12 +1,5 @@
 import { FlowError, NetworkError, flow, http } from "async-lube"
-import {
-	afterEach,
-	assert,
-	beforeEach,
-	describe,
-	it,
-	vi
-} from "vitest"
+import { afterEach, assert, beforeEach, describe, it, vi } from "vitest"
 describe(
 	"errors",
 	() => {
@@ -37,12 +30,7 @@ describe(
 		it(
 			"says that the network failed when fetch rejects with no Error",
 			async () => {
-				const api = http(
-					{
-						base: "http://localhost",
-						fetch: () => Promise.reject("offline")
-					}
-				)
+				const api = http({ base: "http://localhost", fetch: () => Promise.reject("offline") })
 				const error = /** @type {NetworkError} */(await rejection(api.get("/stock")))/**/
 				assert.instanceOf(error, NetworkError)
 				assert.equal(error.cause, "offline")
@@ -54,10 +42,7 @@ describe(
 		 */
 		function rejection(promise) {
 			return Promise.resolve(promise)
-				.then(
-					() => assert.fail("No error occurred"),
-					error => error
-				)
+				.then(() => assert.fail("No error occurred"), error => error)
 		}
 	}
 )

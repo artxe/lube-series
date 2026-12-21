@@ -50,9 +50,7 @@ export function read_frames(socket, on_frame) {
 					return
 				}
 				const mask = pending.subarray(offset, offset + 4)
-				const payload = Buffer.from(
-					pending.subarray(offset + 4, offset + 4 + length)
-				)
+				const payload = Buffer.from(pending.subarray(offset + 4, offset + 4 + length))
 				for (let i = 0; i < payload.length; i++) {
 					payload[i] = /** @type {number} */(payload[i])/**/ ^ /** @type {number} */(mask[i % 4])/**/
 				}/**/
@@ -72,16 +70,10 @@ export async function start_server() {
 	const upgrades = new Set()
 	const server = createServer(
 		async (request, response) => {
-			const url = new URL(
-				/** @type {string} */(request.url)/**/,
-				"http://localhost"
-			)
+			const url = new URL(/** @type {string} */(request.url)/**/, "http://localhost")
 			const origin = request.headers.origin
 			if (origin && url.pathname != "/no-cors") {
-				response.setHeader(
-					"Access-Control-Allow-Credentials",
-					"true"
-				)
+				response.setHeader("Access-Control-Allow-Credentials", "true")
 				response.setHeader(
 					"Access-Control-Allow-Headers",
 					request.headers["access-control-request-headers"] ?? "Content-Type"
@@ -90,10 +82,7 @@ export async function start_server() {
 					"Access-Control-Allow-Methods",
 					request.headers["access-control-request-method"] ?? "DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT"
 				)
-				response.setHeader(
-					"Access-Control-Allow-Origin",
-					origin
-				)
+				response.setHeader("Access-Control-Allow-Origin", origin)
 				response.setHeader(
 					"Access-Control-Expose-Headers",
 					"Content-Disposition, Content-Encoding, Content-Length, Content-Type, Retry-After, X-Id, X-Size"
@@ -122,72 +111,34 @@ export async function start_server() {
 				return
 			}
 			case "/worker-module.js":
-				response.writeHead(
-					200,
-					{
-						"Content-Type": "text/javascript"
-					}
-				)
-				response.end(
-					readFileSync(
-						new URL(
-							"./fixtures/store.js",
-							import.meta.url
-						)
-					)
-				)
+				response.writeHead(200, { "Content-Type": "text/javascript" })
+				response.end(readFileSync(new URL("./fixtures/store.js", import.meta.url)))
 				return
 			case "/bad-json":
-				response.writeHead(
-					500,
-					{
-						"Content-Type": "application/json"
-					}
-				)
+				response.writeHead(500, { "Content-Type": "application/json" })
 				response.end("<html>proxy error</html>")
 				return
 			case "/body-drop":
 				hit(key)
-				response.writeHead(
-					200,
-					{
-						"Content-Length": "100",
-						"Content-Type": "application/json"
-					}
-				)
+				response.writeHead(200, { "Content-Length": "100", "Content-Type": "application/json" })
 				response.write("{\"a\":")
-				setTimeout(
-					() => response.socket?.destroy(),
-					5
-				)
+				setTimeout(() => response.socket?.destroy(), 5)
 				return
 			case "/big": {
 				const size = 64 * 1024
 				response.writeHead(
 					200,
-					{
-						"Content-Length": String(size),
-						"Content-Type": "application/octet-stream"
-					}
+					{ "Content-Length": String(size), "Content-Type": "application/octet-stream" }
 				)
 				for (let i = 0; i < 8; i++) {
 					response.write(Buffer.alloc(size / 8, i))
-					await new Promise(
-						resolve => setTimeout(resolve, 2)
-					)
+					await new Promise(resolve => setTimeout(resolve, 2))
 				}
 				response.end()
 				return
 			}
 			case "/count": {
-				await new Promise(
-					resolve => setTimeout(
-						resolve,
-						Number(
-							url.searchParams.get("ms") ?? 20
-						)
-					)
-				)
+				await new Promise(resolve => setTimeout(resolve, Number(url.searchParams.get("ms") ?? 20)))
 				json(200, { count: hit(key) })
 				return
 			}
@@ -208,23 +159,13 @@ export async function start_server() {
 				response.end()
 				return
 			case "/events":
-				response.writeHead(
-					200,
-					{
-						"Content-Type": "text/event-stream"
-					}
-				)
+				response.writeHead(200, { "Content-Type": "text/event-stream" })
 				response.write(": comment\r\n")
 				response.write("data: first\r")
 				response.write("\n\r\n")
-				response.write(
-					"event: update\nid: 7\nretry: 1000\ndata: {\"a\":1}\ndata: second line\n\n"
-				)
+				response.write("event: update\nid: 7\nretry: 1000\ndata: {\"a\":1}\ndata: second line\n\n")
 				response.write("data:no space\n\n")
-				setTimeout(
-					() => response.end("data: last\n\n"),
-					5
-				)
+				setTimeout(() => response.end("data: last\n\n"), 5)
 				return
 			case "/file":
 				if (url.searchParams.has("lang")) {
@@ -250,41 +191,21 @@ export async function start_server() {
 				return
 			case "/flaky": {
 				const count = hit(key)
-				if (count <= Number(
-					url.searchParams.get("fail") ?? 1
-				)) {
+				if (count <= Number(url.searchParams.get("fail") ?? 1)) {
 					json(
-						Number(
-							url.searchParams.get("status") ?? 503
-						),
-						{
-							error: { message: "Try later" }
-						},
+						Number(url.searchParams.get("status") ?? 503),
+						{ error: { message: "Try later" } },
 						url.searchParams.has("retry_after")
-							? {
-								"Retry-After": String(
-									url.searchParams.get("retry_after")
-								)
-							}
+							? { "Retry-After": String(url.searchParams.get("retry_after")) }
 							: {}
 					)
 				} else {
-					json(
-						200,
-						{
-							count,
-							idempotency_key: request.headers["idempotency-key"] ?? null
-						}
-					)
+					json(200, { count, idempotency_key: request.headers["idempotency-key"] ?? null })
 				}
 				return
 			}
 			case "/gzip": {
-				const zipped = gzipSync(
-					JSON.stringify(
-						Array.from({ length: 2000 }, (_, i) => i)
-					)
-				)
+				const zipped = gzipSync(JSON.stringify(Array.from({ length: 2000 }, (_, i) => i)))
 				response.writeHead(
 					200,
 					{
@@ -297,64 +218,30 @@ export async function start_server() {
 				return
 			}
 			case "/html":
-				response.writeHead(
-					200,
-					{ "Content-Type": "text/html" }
-				)
+				response.writeHead(200, { "Content-Type": "text/html" })
 				response.end("<p>login</p>")
 				return
 			case "/ndjson":
-				response.writeHead(
-					200,
-					{
-						"Content-Type": "application/x-ndjson"
-					}
-				)
-				response.write(
-					`{"body":${JSON.stringify(body.toString())},"method":"${request.method}"}\r\n`
-				)
+				response.writeHead(200, { "Content-Type": "application/x-ndjson" })
+				response.write(`{"body":${JSON.stringify(body.toString())},"method":"${request.method}"}\r\n`)
 				response.write("{\"a\":")
 				response.write("1}\n\n  \n{\"b\":2}\n")
-				setTimeout(
-					() => response.end("{\"c\":3}"),
-					5
-				)
+				setTimeout(() => response.end("{\"c\":3}"), 5)
 				return
 			case "/ndjson-bad":
-				response.writeHead(
-					200,
-					{
-						"Content-Type": "application/x-ndjson"
-					}
-				)
+				response.writeHead(200, { "Content-Type": "application/x-ndjson" })
 				response.end("{\"a\":1}\n{oops\n")
 				return
 			case "/ndjson-drop":
 				hit(key)
-				response.writeHead(
-					200,
-					{
-						"Content-Type": "application/x-ndjson"
-					}
-				)
+				response.writeHead(200, { "Content-Type": "application/x-ndjson" })
 				response.write("{\"a\":1}\n")
-				setTimeout(
-					() => response.socket?.destroy(),
-					5
-				)
+				setTimeout(() => response.socket?.destroy(), 5)
 				return
 			case "/ndjson-live": {
-				response.writeHead(
-					200,
-					{
-						"Content-Type": "application/x-ndjson"
-					}
-				)
+				response.writeHead(200, { "Content-Type": "application/x-ndjson" })
 				let count = 0
-				const timer = setInterval(
-					() => response.write(`{"n":${++count}}\n`),
-					5
-				)
+				const timer = setInterval(() => response.write(`{"n":${++count}}\n`), 5)
 				response.on(
 					"close",
 					() => {
@@ -376,12 +263,7 @@ export async function start_server() {
 					response.end()
 					return
 				}
-				response.writeHead(
-					200,
-					{
-						"Content-Type": "text/event-stream"
-					}
-				)
+				response.writeHead(200, { "Content-Type": "text/event-stream" })
 				response.end(
 					`retry: 5\nid: ${count}\n`
 						+ `data: ${request.method} ${count} ${request.headers.accept} ${last_event_id} ${body}\n\n`
@@ -390,21 +272,10 @@ export async function start_server() {
 			}
 			case "/sse-busy":
 				hit(key)
-				json(
-					503,
-					{ message: "Busy" },
-					{
-						"Retry-After": url.searchParams.get("after") ?? "120"
-					}
-				)
+				json(503, { message: "Busy" }, { "Retry-After": url.searchParams.get("after") ?? "120" })
 				return
 			case "/sse-cr": {
-				response.writeHead(
-					200,
-					{
-						"Content-Type": "text/event-stream"
-					}
-				)
+				response.writeHead(200, { "Content-Type": "text/event-stream" })
 				response.write("data: first\r\r")
 				const timer = setTimeout(
 					() => {
@@ -429,30 +300,14 @@ export async function start_server() {
 				return
 			case "/sse-drop":
 				hit(key)
-				response.writeHead(
-					200,
-					{
-						"Content-Type": "text/event-stream"
-					}
-				)
+				response.writeHead(200, { "Content-Type": "text/event-stream" })
 				response.flushHeaders()
-				setTimeout(
-					() => response.socket?.destroy(),
-					5
-				)
+				setTimeout(() => response.socket?.destroy(), 5)
 				return
 			case "/sse-live": {
-				response.writeHead(
-					200,
-					{
-						"Content-Type": "text/event-stream"
-					}
-				)
+				response.writeHead(200, { "Content-Type": "text/event-stream" })
 				let count = 0
-				const timer = setInterval(
-					() => response.write(`data: ${++count}\n\n`),
-					5
-				)
+				const timer = setInterval(() => response.write(`data: ${++count}\n\n`), 5)
 				response.on(
 					"close",
 					() => {
@@ -463,32 +318,17 @@ export async function start_server() {
 				return
 			}
 			case "/slow":
-				setTimeout(
-					() => json(200, { slow: true }),
-					Number(
-						url.searchParams.get("ms") ?? 200
-					)
-				)
+				setTimeout(() => json(200, { slow: true }), Number(url.searchParams.get("ms") ?? 200))
 				return
 			case "/slow-error":
-				response.writeHead(
-					500,
-					{
-						"Content-Type": "application/json"
-					}
-				)
+				response.writeHead(500, { "Content-Type": "application/json" })
 				response.flushHeaders()
 				setTimeout(() => response.end("{}"), 300)
 				return
 			case "/sse-state":
 			case "/sse-unicode": {
 				if (hit(key) == 1) {
-					response.writeHead(
-						200,
-						{
-							"Content-Type": "text/event-stream"
-						}
-					)
+					response.writeHead(200, { "Content-Type": "text/event-stream" })
 					response.end(
 						url.pathname == "/sse-state"
 							? "id: 1\ndata: a\n\nid: 2\n\nretry: 10\n\n"
@@ -496,12 +336,8 @@ export async function start_server() {
 					)
 					return
 				}
-				const last_event_id = String(
-					request.headers["last-event-id"] ?? ""
-				)
-				hit(
-					key + ":" + Buffer.from(last_event_id, "latin1").toString("utf8")
-				)
+				const last_event_id = String(request.headers["last-event-id"] ?? "")
+				hit(key + ":" + Buffer.from(last_event_id, "latin1").toString("utf8"))
 				response.writeHead(204)
 				response.end()
 				return
@@ -509,18 +345,11 @@ export async function start_server() {
 			case "/status":
 				json(
 					Number(url.searchParams.get("code")),
-					{
-						detail: "Status " + url.searchParams.get("code")
-					}
+					{ detail: "Status " + url.searchParams.get("code") }
 				)
 				return
 			case "/text":
-				response.writeHead(
-					200,
-					{
-						"Content-Type": "text/plain; charset=utf-8"
-					}
-				)
+				response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" })
 				response.end("안녕")
 				return
 			case "/no-cors":
@@ -528,34 +357,20 @@ export async function start_server() {
 				return
 			case "/upload": {
 				hit(key)
-				const ms = Number(
-					url.searchParams.get("ms") ?? 0
-				)
+				const ms = Number(url.searchParams.get("ms") ?? 0)
 				if (ms) {
-					await new Promise(
-						resolve => setTimeout(resolve, ms)
-					)
+					await new Promise(resolve => setTimeout(resolve, ms))
 				}
-				const status = Number(
-					url.searchParams.get("code") ?? 200
-				)
+				const status = Number(url.searchParams.get("code") ?? 200)
 				json(
 					status,
 					status < 400 ? { size: body.byteLength } : { message: "Upload failed" },
-					{
-						"X-Size": String(body.byteLength)
-					}
+					{ "X-Size": String(body.byteLength) }
 				)
 				return
 			}
 			case "/zero":
-				response.writeHead(
-					200,
-					{
-						"Content-Length": "0",
-						"Content-Type": "application/octet-stream"
-					}
-				)
+				response.writeHead(200, { "Content-Length": "0", "Content-Type": "application/octet-stream" })
 				response.end()
 				return
 			default:
@@ -568,13 +383,7 @@ export async function start_server() {
 			 * @returns {void}
 			 */
 			function json(status, data, headers = {}) {
-				response.writeHead(
-					status,
-					{
-						"Content-Type": "application/json",
-						...headers
-					}
-				)
+				response.writeHead(status, { "Content-Type": "application/json", ...headers })
 				response.end(JSON.stringify(data))
 			}
 		}
@@ -583,34 +392,22 @@ export async function start_server() {
 		"upgrade",
 		(request, socket) => {
 			upgrades.add(socket)
-			socket.on(
-				"close",
-				() => upgrades.delete(socket)
-			)
+			socket.on("close", () => upgrades.delete(socket))
 			socket.on("error", () => {})
-			const url = new URL(
-				/** @type {string} */(request.url)/**/,
-				"http://localhost"
-			)
+			const url = new URL(/** @type {string} */(request.url)/**/, "http://localhost")
 			const key = url.searchParams.get("key") ?? url.pathname
 			const count = hit(key)
 			if (url.pathname == "/ws-hang") {
 				return
 			}
 			if (url.pathname != "/ws") {
-				socket.end(
-					"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n"
-				)
+				socket.end("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
 				return
 			}
 			const accept = createHash("sha1")
-				.update(
-					request.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-				)
+				.update(request.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
 				.digest("base64")
-			const protocol = String(
-				request.headers["sec-websocket-protocol"] ?? ""
-			)
+			const protocol = String(request.headers["sec-websocket-protocol"] ?? "")
 				.split(",")[0]
 				?.trim()
 			socket.write(
@@ -619,31 +416,14 @@ export async function start_server() {
 					+ (protocol ? `Sec-WebSocket-Protocol: ${protocol}\r\n` : "")
 					+ "\r\n"
 			)
-			socket.on(
-				"close",
-				() => hit(key + "-closed")
-			)
+			socket.on("close", () => hit(key + "-closed"))
 			const silent = url.searchParams.has("silent")
-			if (count <= Number(
-				url.searchParams.get("fail") ?? 0
-			)) {
-				close_frame(
-					socket,
-					Number(url.searchParams.get("code")),
-					"failed " + count
-				)
+			if (count <= Number(url.searchParams.get("fail") ?? 0)) {
+				close_frame(socket, Number(url.searchParams.get("code")), "failed " + count)
 				return
 			}
 			if (!silent) {
-				write_frame(
-					socket,
-					1,
-					Buffer.from(
-						JSON.stringify(
-							{ count, protocol, url: request.url }
-						)
-					)
-				)
+				write_frame(socket, 1, Buffer.from(JSON.stringify({ count, protocol, url: request.url })))
 			}
 			read_frames(
 				socket,
@@ -669,13 +449,7 @@ export async function start_server() {
 			)
 		}
 	)
-	await new Promise(
-		resolve => server.listen(
-			0,
-			"127.0.0.1",
-			() => resolve(void 0)
-		)
-	)
+	await new Promise(resolve => server.listen(0, "127.0.0.1", () => resolve(void 0)))
 	const address = /** @type {import("node:net").AddressInfo} */(server.address())/**/
 	return {
 		base: `http://127.0.0.1:${address.port}`,
@@ -710,17 +484,8 @@ export function write_frame(socket, opcode, payload) {
 	const length = payload.length
 	const head = length < 126
 		? Buffer.from([ 128 | opcode, length ])
-		: Buffer.from(
-			[
-				128 | opcode,
-				126,
-				length >> 8,
-				length & 255
-			]
-		)
+		: Buffer.from([ 128 | opcode, 126, length >> 8, length & 255 ])
 	if (!socket.destroyed) {
-		socket.write(
-			Buffer.concat([ head, payload ])
-		)
+		socket.write(Buffer.concat([ head, payload ]))
 	}
 }

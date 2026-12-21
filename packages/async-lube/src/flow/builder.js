@@ -1,30 +1,9 @@
 /** @import { DefinitionEdge, DefinitionNode, EdgeSelect, FlowBuilder, FlowDefinition, RawNodeOptions, NodeRef, Program, ProgramNode, RefProbe, RawRunOptions } from "../../private.js" */
 import { compile } from "./compile.js"
-import {
-	DEFINITION,
-	EACH,
-	INPUT,
-	describe,
-	is_count,
-	is_ref,
-	is_retry,
-	is_stream,
-	to_array,
-	to_ref
-} from "./refs.js"
+import { DEFINITION, EACH, INPUT, describe, is_count, is_ref, is_retry, is_stream, to_array, to_ref } from "./refs.js"
 import { start_run } from "./run.js"
 import { check_snapshot_names } from "./subflows.js"
-const input_option_keys = new Set(
-	[
-		"catch",
-		"fallback",
-		"join",
-		"name",
-		"optional",
-		"timeout",
-		"when"
-	]
-)
+const input_option_keys = new Set([ "catch", "fallback", "join", "name", "optional", "timeout", "when" ])
 const joins = new Set([ "all", "any", "race" ])
 const node_option_keys = new Set(
 	[
@@ -44,17 +23,8 @@ const node_option_keys = new Set(
 		"when"
 	]
 )
-const run_option_keys = new Set(
-	[ "id", "signal", "snapshot", "trace" ]
-)
-const overlaps = new Set(
-	[
-		"ignore",
-		"queue",
-		"rerun",
-		"restart"
-	]
-)
+const run_option_keys = new Set([ "id", "signal", "snapshot", "trace" ])
+const overlaps = new Set([ "ignore", "queue", "rerun", "restart" ])
 /**
  * @param {FlowDefinition} definition
  * @returns {FlowBuilder}
@@ -101,9 +71,7 @@ export function create_builder(definition) {
 						? "task"
 						: void 0
 			if (!kind) {
-				throw TypeError(
-					"A flow node must be a function, an input, a flow or a stream"
-				)
+				throw TypeError("A flow node must be a function, an input, a flow or a stream")
 			}
 			const base = options.name ?? (is_stream(ref)
 				? "stream"
@@ -120,9 +88,7 @@ export function create_builder(definition) {
 				? added
 				: void 0
 			if (options.name != null && is_taken(base, replacing)) {
-				throw Error(
-					`Flow node "${base}" is already defined`
-				)
+				throw Error(`Flow node "${base}" is already defined`)
 			}
 			let name = base
 			for (let i = 2; is_taken(name, replacing); i++) {
@@ -154,34 +120,22 @@ export function create_builder(definition) {
 				}
 			}
 			if (options.catch != null && typeof options.catch != "function") {
-				throw TypeError(
-					`The catch of flow node "${name}" must be a function`
-				)
+				throw TypeError(`The catch of flow node "${name}" must be a function`)
 			}
 			if (options.release != null && typeof options.release != "function") {
-				throw TypeError(
-					`The release of flow node "${name}" must be a function`
-				)
+				throw TypeError(`The release of flow node "${name}" must be a function`)
 			}
 			if (options.when != null && typeof options.when != "function") {
-				throw TypeError(
-					`The when of flow node "${name}" must be a function`
-				)
+				throw TypeError(`The when of flow node "${name}" must be a function`)
 			}
 			if (options.finish != null && typeof options.finish != "boolean") {
-				throw TypeError(
-					`The finish of flow node "${name}" must be a boolean`
-				)
+				throw TypeError(`The finish of flow node "${name}" must be a boolean`)
 			}
 			if (options.optional != null && typeof options.optional != "boolean") {
-				throw TypeError(
-					`The optional of flow node "${name}" must be a boolean`
-				)
+				throw TypeError(`The optional of flow node "${name}" must be a boolean`)
 			}
 			if (options.catch != null && options.fallback != null) {
-				throw TypeError(
-					`Flow node "${name}" cannot have both catch and fallback`
-				)
+				throw TypeError(`Flow node "${name}" cannot have both catch and fallback`)
 			}
 			if (options.optional && (options.catch != null || options.fallback != null)) {
 				throw TypeError(
@@ -199,14 +153,10 @@ export function create_builder(definition) {
 				)
 			}
 			if (options.join != null && !joins.has(options.join)) {
-				throw TypeError(
-					`The join of flow node "${name}" must be "all", "any" or "race"`
-				)
+				throw TypeError(`The join of flow node "${name}" must be "all", "any" or "race"`)
 			}
 			if (options.join != null && !deps.length) {
-				throw TypeError(
-					`The join of flow node "${name}" needs dependencies to join`
-				)
+				throw TypeError(`The join of flow node "${name}" needs dependencies to join`)
 			}
 			if (options.concurrency != null && !ref[EACH]) {
 				throw TypeError(
@@ -214,14 +164,10 @@ export function create_builder(definition) {
 				)
 			}
 			if (options.concurrency != null && !is_count(options.concurrency)) {
-				throw TypeError(
-					`The concurrency of flow node "${name}" must be a positive integer or Infinity`
-				)
+				throw TypeError(`The concurrency of flow node "${name}" must be a positive integer or Infinity`)
 			}
 			if (options.retry != null && !is_retry(options.retry)) {
-				throw TypeError(
-					`The retry of flow node "${name}" must be a count or { count, delay, when }`
-				)
+				throw TypeError(`The retry of flow node "${name}" must be a count or { count, delay, when }`)
 			}
 			if (options.overlap != null && !overlaps.has(options.overlap)) {
 				throw TypeError(
@@ -237,19 +183,13 @@ export function create_builder(definition) {
 				)
 			}
 			if (options.limit != null && !is_count(options.limit)) {
-				throw TypeError(
-					`The limit of flow node "${name}" must be a positive integer or Infinity`
-				)
+				throw TypeError(`The limit of flow node "${name}" must be a positive integer or Infinity`)
 			}
 			if (options.overflow != null && options.overflow != "drop" && options.overflow != "wait") {
-				throw TypeError(
-					`The overflow of flow node "${name}" must be "drop" or "wait"`
-				)
+				throw TypeError(`The overflow of flow node "${name}" must be "drop" or "wait"`)
 			}
 			if (options.overflow != null && options.limit == null) {
-				throw TypeError(
-					`The overflow of flow node "${name}" needs a limit`
-				)
+				throw TypeError(`The overflow of flow node "${name}" needs a limit`)
 			}
 			if (options.overflow == "wait" && !deps.some(dep => is_stream(to_ref(dep)))) {
 				throw TypeError(
@@ -257,9 +197,7 @@ export function create_builder(definition) {
 				)
 			}
 			if (options.timeout != null && !(typeof options.timeout == "number" && options.timeout > 0)) {
-				throw TypeError(
-					`The timeout of flow node "${name}" must be a positive number of milliseconds`
-				)
+				throw TypeError(`The timeout of flow node "${name}" must be a positive number of milliseconds`)
 			}
 			const shared = list.length == count
 			const next_list = shared ? list : list.slice(0, count)
@@ -291,16 +229,8 @@ export function create_builder(definition) {
 					{
 						...definition,
 						list: replaced,
-						names: new Map(
-							replaced.map(
-								(node, index) => [ node.name, index ]
-							)
-						),
-						refs: new Map(
-							replaced.map(
-								(node, index) => [ node.ref, index ]
-							)
-						)
+						names: new Map(replaced.map((node, index) => [ node.name, index ])),
+						refs: new Map(replaced.map((node, index) => [ node.ref, index ]))
 					}
 				)
 			}
@@ -308,13 +238,7 @@ export function create_builder(definition) {
 			next_names.set(name, count)
 			next_refs.set(ref, count)
 			return create_builder(
-				{
-					...definition,
-					count: count + 1,
-					list: next_list,
-					names: next_names,
-					refs: next_refs
-				}
+				{ ...definition, count: count + 1, list: next_list, names: next_names, refs: next_refs }
 			)
 		},
 		/** @returns {string[]} */
@@ -324,11 +248,7 @@ export function create_builder(definition) {
 			try {
 				program = compile(definition)
 			} catch (error) {
-				return [
-					String(
-						/** @type {Error} */(error)/**/.message
-					)
-				]
+				return [ String(/** @type {Error} */(error)/**/.message) ]
 			}
 			/** @type {Set<string>} */
 			const reachable = new Set()
@@ -351,9 +271,7 @@ export function create_builder(definition) {
 					stack.push(target)
 				}
 			}
-			const problems = program.nodes.filter(
-				node => !reachable.has(node.name)
-			)
+			const problems = program.nodes.filter(node => !reachable.has(node.name))
 				.map(
 					node => `Flow node "${node.name}" never starts: it does not run with the flow, and no node that runs goes to it`
 				)
@@ -398,9 +316,7 @@ export function create_builder(definition) {
 			}
 			for (const node of program.nodes) {
 				if (node.options.finish && !racing.has(node.name)) {
-					problems.push(
-						`Flow node "${node.name}" has finish, but no race can abandon it`
-					)
+					problems.push(`Flow node "${node.name}" has finish, but no race can abandon it`)
 				}
 			}
 			check_snapshot_names(program, "", problems)
@@ -413,14 +329,10 @@ export function create_builder(definition) {
 		 */
 		edge(from, to, select) {
 			if (!is_ref(from)) {
-				throw TypeError(
-					"An edge must start from a function, an input, a flow or a stream"
-				)
+				throw TypeError("An edge must start from a function, an input, a flow or a stream")
 			}
 			if (definition.edges.some(edge => edge.from == from)) {
-				throw Error(
-					`The edge from ${describe(from)} is already defined`
-				)
+				throw Error(`The edge from ${describe(from)} is already defined`)
 			}
 			/** @type {DefinitionEdge} */
 			let edge
@@ -437,25 +349,11 @@ export function create_builder(definition) {
 				}
 			} else if (typeof select == "function") {
 				if (!Array.isArray(to) || !to.every(is_ref)) {
-					throw TypeError(
-						`The edge from ${describe(from)} must list its targets, or map keys to them`
-					)
+					throw TypeError(`The edge from ${describe(from)} must list its targets, or map keys to them`)
 				}
-				edge = {
-					from,
-					labels: to.map(target => [ "", target ]),
-					map: void 0,
-					select,
-					targets: [ ...to ]
-				}
+				edge = { from, labels: to.map(target => [ "", target ]), map: void 0, select, targets: [ ...to ] }
 			} else if (is_ref(to)) {
-				edge = {
-					from,
-					labels: [ [ "", to ] ],
-					map: void 0,
-					select: () => to,
-					targets: [ to ]
-				}
+				edge = { from, labels: [ [ "", to ] ], map: void 0, select: () => to, targets: [ to ] }
 			} else if (Array.isArray(to) && to.every(is_ref)) {
 				edge = {
 					from,
@@ -475,24 +373,13 @@ export function create_builder(definition) {
 					targets: [ ...new Set(Object.values(map)) ]
 				}
 			} else {
-				throw TypeError(
-					`Invalid edge from ${describe(from)}`
-				)
+				throw TypeError(`Invalid edge from ${describe(from)}`)
 			}
-			return create_builder(
-				{
-					...definition,
-					edges: [ ...definition.edges, edge ]
-				}
-			)
+			return create_builder({ ...definition, edges: [ ...definition.edges, edge ] })
 		},
 		mermaid() {
 			const program = compile(definition)
-			const ids = new Map(
-				program.nodes.map(
-					(node, i) => [ node.name, "n" + i ]
-				)
-			)
+			const ids = new Map(program.nodes.map((node, i) => [ node.name, "n" + i ]))
 			const lines = [ "flowchart TD" ]
 			for (const node of program.nodes) {
 				const id = ids.get(node.name)
@@ -502,13 +389,9 @@ export function create_builder(definition) {
 					join && join != "all" ? "join: " + join : "",
 					overlap && overlap != "restart" ? "overlap: " + overlap : ""
 				].filter(Boolean)
-				const label = escape(
-					marks.length ? `${node.name} (${marks.join(", ")})` : node.name
-				)
+				const label = escape(marks.length ? `${node.name} (${marks.join(", ")})` : node.name)
 				if (node.each) {
-					lines.push(
-						`\t${id}@{ shape: procs, label: "${label}" }`
-					)
+					lines.push(`\t${id}@{ shape: procs, label: "${label}" }`)
 				} else if (node.kind == "input") {
 					lines.push(`\t${id}[/"${label}"/]`)
 				} else if (node.kind == "flow") {
@@ -526,9 +409,7 @@ export function create_builder(definition) {
 			}
 			for (const node of program.nodes) {
 				for (const target of node.fallback) {
-					arrows.push(
-						[ node.name, "fallback", target ]
-					)
+					arrows.push([ node.name, "fallback", target ])
 				}
 			}
 			/** @type {Set<string>} */
@@ -575,11 +456,7 @@ export function create_builder(definition) {
 					throw TypeError(`Unknown run option "${key}"`)
 				}
 			}
-			return start_run(
-				compile(definition),
-				state,
-				options ?? {}
-			)
+			return start_run(compile(definition), state, options ?? {})
 		}
 	}
 	/**

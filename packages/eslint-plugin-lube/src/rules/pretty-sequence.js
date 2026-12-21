@@ -75,9 +75,7 @@ export default {
 			},
 			"Program:exit": () => {
 				for (let i = nodes.length - 1; i >= 0; i--) {
-					verify(
-						/** @type {import("../../private.js").AstNode} */(nodes[i])/**/
-					)
+					verify(/** @type {import("../../private.js").AstNode} */(nodes[i])/**/)
 				}
 			},
 			SequenceExpression: node => {
@@ -102,12 +100,7 @@ export default {
 		 */
 		function get_bracket_sequence(node, opener, closer, items, spacing) {
 			const end = node.typeAnnotation
-				? source_code.getTokenBefore(
-					node.typeAnnotation,
-					{
-						filter: token => token.value == closer
-					}
-				)?.range[0]
+				? source_code.getTokenBefore(node.typeAnnotation, { filter: token => token.value == closer })?.range[0]
 				: node.range[1] - 1
 			if (end == null || text[node.range[0]] != opener || text[end] != closer) {
 				return
@@ -165,13 +158,7 @@ export default {
 			switch (node.type) {
 			case "ArrayExpression":
 			case "ArrayPattern":
-				return get_bracket_sequence(
-					node,
-					"[",
-					"]",
-					node.elements,
-					array_bracket_spacing
-				)
+				return get_bracket_sequence(node, "[", "]", node.elements, array_bracket_spacing)
 			case "ArrowFunctionExpression":
 			case "FunctionDeclaration":
 			case "FunctionExpression": {
@@ -190,12 +177,7 @@ export default {
 					const before = node.typeParameters ?? (node.type == "ArrowFunctionExpression" ? void 0 : node.id)
 					open = before
 						? source_code.getTokenAfter(before)
-						: source_code.getFirstToken(
-							node,
-							{
-								filter: token => token.value == "("
-							}
-						)
+						: source_code.getFirstToken(node, { filter: token => token.value == "(" })
 					close = open && source_code.getTokenAfter(open)
 				}
 				if (
@@ -217,9 +199,7 @@ export default {
 			case "CallExpression":
 			case "NewExpression": {
 				const close = source_code.getLastToken(node)
-				let open = source_code.getTokenAfter(
-					node.typeArguments ?? node.typeParameters ?? node.callee
-				)
+				let open = source_code.getTokenAfter(node.typeArguments ?? node.typeParameters ?? node.callee)
 				while (open && open.value != "(" && open.range[0] < node.range[1]) {
 					open = source_code.getTokenAfter(open)
 				}
@@ -240,13 +220,7 @@ export default {
 			}
 			case "ObjectExpression":
 			case "ObjectPattern":
-				return get_bracket_sequence(
-					node,
-					"{",
-					"}",
-					node.properties,
-					object_curly_spacing
-				)
+				return get_bracket_sequence(node, "{", "}", node.properties, object_curly_spacing)
 			default:
 				return {
 					end: node.range[1],
@@ -288,12 +262,7 @@ export default {
 				if (!comment) {
 					continue
 				}
-				texts.push(
-					render(
-						comment.range[0],
-						comment.range[1]
-					)
-				)
+				texts.push(render(comment.range[0], comment.range[1]))
 				index = comment.range[1] - 1
 			}
 			return texts.join(" ")
@@ -338,9 +307,7 @@ export default {
 			}
 			const { end, line_indent, start } = sequence
 			const is_sequence_expression = node.type == "SequenceExpression"
-			const items = sequence.items.map(
-				item_node => item_node && get_item(item_node, start, end)
-			)
+			const items = sequence.items.map(item_node => item_node && get_item(item_node, start, end))
 			const last_index = items.length - 1
 			items.forEach(
 				(before, i) => {
@@ -353,11 +320,7 @@ export default {
 					}
 					const item = items[i + 1]
 					const comma_end = before.right + 1
-					const taken = take_same_line_comments(
-						comma_end,
-						items[next]?.code_start ?? end,
-						next - i - 1
-					)
+					const taken = take_same_line_comments(comma_end, items[next]?.code_start ?? end, next - i - 1)
 					if (taken == comma_end) {
 						return
 					}
@@ -378,18 +341,13 @@ export default {
 				if (comments && source.skip_right(comma_end, end) == end) {
 					const after_comma = render(comma_end, end).trimEnd()
 					let comment_end = end
-					while (source.is_space(
-						text.charCodeAt(comment_end - 1)
-					)) {
+					while (source.is_space(text.charCodeAt(comment_end - 1))) {
 						comment_end--
 					}
 					last.after_comma = after_comma.trimStart()
 					last.after_comma_comments = comments
 					last.after_comma_line_comment = source.comment_by_end.get(comment_end)?.type == "Line"
-					last.after_comma_newline = after_comma.slice(
-						0,
-						after_comma.length - last.after_comma.length
-					).includes("\n")
+					last.after_comma_newline = after_comma.slice(0, after_comma.length - last.after_comma.length).includes("\n")
 				}
 			}
 			let covered_comments = 0
@@ -490,10 +448,7 @@ export default {
 								eol == "\n" ? corrected_text : corrected_text.replace(lf_regex, eol)
 							)
 						},
-						loc: {
-							end: source_code.getLocFromIndex(end),
-							start: source_code.getLocFromIndex(start)
-						},
+						loc: { end: source_code.getLocFromIndex(end), start: source_code.getLocFromIndex(start) },
 						messageId: same_structure
 							? "indent"
 							: multiline

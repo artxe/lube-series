@@ -1,25 +1,13 @@
 /** @import { Change } from "data-lube" */
 /** @import { CaseConfig, Failure, GenOptions, Iso, Kind, Op, Rand, RefClone, Seg, Side, Spec, Val } from "./private.js" */
-import {
-	deepCopy,
-	deepDiff,
-	deepEqual,
-	deepFreeze,
-	deepMerge,
-	deepPatch,
-	deepUpdate
-} from "data-lube"
+import { deepCopy, deepDiff, deepEqual, deepFreeze, deepMerge, deepPatch, deepUpdate } from "data-lube"
 import { types } from "node:util"
 import { assert, describe, it } from "vitest"
 describe(
 	"reference oracle",
 	() => {
-		const seeds = Number(
-			process.env["DATA_LUBE_SEEDS"] ?? ""
-		) || 0
-		const first = Number(
-			process.env["DATA_LUBE_SEED"] ?? ""
-		) || 1
+		const seeds = Number(process.env["DATA_LUBE_SEEDS"] ?? "") || 0
+		const first = Number(process.env["DATA_LUBE_SEED"] ?? "") || 1
 		const only = process.env["DATA_LUBE_CASE"]
 		const timeout = seeds
 			? 86400000
@@ -52,20 +40,7 @@ describe(
 				this.label = label
 			}
 		}
-		const primitives = [
-			0,
-			1,
-			-1,
-			2,
-			NaN,
-			"s",
-			"",
-			"t",
-			null,
-			undefined,
-			true,
-			false
-		]
+		const primitives = [ 0, 1, -1, 2, NaN, "s", "", "t", null, undefined, true, false ]
 		const obj_keys = [ "a", "b", "c", "d", "x" ]
 		const map_keys = [ "k1", "k2", 3, "k4" ]
 		it(
@@ -85,9 +60,7 @@ describe(
 					/** @type {GenOptions} */
 					const opt = {
 						cycles: r.chance(0.4),
-						freeze: r.pick(
-							/** @type {const} */([ "none", "deep", "partial" ])/**/
-						),
+						freeze: r.pick(/** @type {const} */([ "none", "deep", "partial" ])/**/),
 						holes: true,
 						shared: r.chance(0.5),
 						size: 2 + r.int(10)
@@ -96,31 +69,19 @@ describe(
 					const b = r.chance(0.2)
 						? gen_value(r, opt)
 						: mutate_clone(r, a, r.int(4))
-					const ctx = {
-						failures,
-						label: `seed=${seed} a=${show(a)} b=${show(b)}`,
-						trace: []
-					}
+					const ctx = { failures, label: `seed=${seed} a=${show(a)} b=${show(b)}`, trace: [] }
 					const equal = deepEqual(a, b)
 					if (equal != deepEqual(b, a)) {
 						fail(ctx, "equal-symmetry", "")
 					}
 					if (equal != ref_equal(a, b)) {
-						fail(
-							ctx,
-							"equal-vs-reference",
-							`deepEqual is ${equal}`
-						)
+						fail(ctx, "equal-vs-reference", `deepEqual is ${equal}`)
 					}
 					if (!deepEqual(a, a) || !deepEqual(b, b)) {
 						fail(ctx, "equal-reflexive", "")
 					}
 					const copy = deepCopy(a)
-					const res = iso(
-						copy,
-						a,
-						v => typeof v == "function"
-					)
+					const res = iso(copy, a, v => typeof v == "function")
 					if (res.fail) {
 						fail(ctx, "copy-iso", res.fail)
 					}
@@ -142,11 +103,7 @@ describe(
 					if (is_drafted_kind(kind_of(a))
 						? kept !== a
 						: !(kept instanceof TypeError)) {
-						fail(
-							ctx,
-							"update-undrafted",
-							show(kept)
-						)
+						fail(ctx, "update-undrafted", show(kept))
 					}
 					if (!has_cycle(a) && !has_cycle(b)) {
 						const snap = snapshot(a)
@@ -155,15 +112,8 @@ describe(
 						try {
 							changes = deepDiff(a, b)
 							const patched = deepPatch(a, changes)
-							if (!ref_equal(
-								fill_holes(patched),
-								fill_holes(b)
-							)) {
-								fail(
-									ctx,
-									"diff-round-trip",
-									`patched=${show(patched)} changes=${show(changes)}`
-								)
+							if (!ref_equal(fill_holes(patched), fill_holes(b))) {
+								fail(ctx, "diff-round-trip", `patched=${show(patched)} changes=${show(changes)}`)
 							}
 							if (Object.isFrozen(a) && typeof patched == "object" && patched !== null && patched !== a && !Object.isFrozen(patched)) {
 								fail(ctx, "diff-frozen", show(patched))
@@ -172,11 +122,7 @@ describe(
 								fail(ctx, "diff-self", "")
 							}
 						} catch (error) {
-							fail(
-								ctx,
-								"diff-throw",
-								`${String(error)} changes=${show(changes)}`
-							)
+							fail(ctx, "diff-throw", `${String(error)} changes=${show(changes)}`)
 						}
 						const message = snap.check()
 						if (message) {
@@ -202,9 +148,7 @@ describe(
 					}
 					try {
 						/** @type {Change[]} */
-						const wire = JSON.parse(
-							JSON.stringify(deepDiff(j1, j2))
-						)
+						const wire = JSON.parse(JSON.stringify(deepDiff(j1, j2)))
 						const source = r.chance(0.5)
 							? deepFreeze(JSON.parse(JSON.stringify(j1)))
 							: j1
@@ -217,11 +161,7 @@ describe(
 							)
 						}
 					} catch (error) {
-						fail(
-							json_ctx,
-							"json-throw",
-							String(error)
-						)
+						fail(json_ctx, "json-throw", String(error))
 					}
 					const layers = [
 						j1,
@@ -237,11 +177,7 @@ describe(
 					const expected = ref_merge(layers, [])
 					if (!ref_equal(merged, expected) || JSON.stringify(merged) != JSON.stringify(expected)) {
 						fail(
-							{
-								failures,
-								label: `seed=${seed} layers=${JSON.stringify(layers)}`,
-								trace: []
-							},
+							{ failures, label: `seed=${seed} layers=${JSON.stringify(layers)}`, trace: [] },
 							"merge-vs-reference",
 							`${JSON.stringify(merged)} vs ${JSON.stringify(expected)}`
 						)
@@ -259,24 +195,13 @@ describe(
 				const configs = []
 				for (const shape of [ "tree", "graph", "shared" ]) {
 					for (const freeze of /** @type {const} */([ "none", "deep", "partial", "shallow" ])/**/) {
-						for (const returns of /** @type {const} */([
-							"mutate",
-							"draft",
-							"new",
-							"mutate+return"
-						])/**/) {
+						for (const returns of /** @type {const} */([ "mutate", "draft", "new", "mutate+return" ])/**/) {
 							for (const async of [ false, true ]) {
 								configs.push(
 									{
 										async,
 										chain: returns == "mutate",
-										gen: {
-											cycles: shape != "tree",
-											freeze,
-											holes: true,
-											shared: shape != "tree",
-											size: 8
-										},
+										gen: { cycles: shape != "tree", freeze, holes: true, shared: shape != "tree", size: 8 },
 										graph: shape == "graph",
 										returns
 									}
@@ -295,11 +220,7 @@ describe(
 							continue
 						}
 						cases++
-						await update_case(
-							seed,
-							/** @type {CaseConfig} */(configs[c])/**/,
-							failures
-						)
+						await update_case(seed, /** @type {CaseConfig} */(configs[c])/**/, failures)
 					}
 				}
 				report(failures, cases)
@@ -427,11 +348,7 @@ describe(
 			try {
 				if (op.mode == "equal") {
 					if (!deepEqual(d1, e1)) {
-						fail(
-							ctx,
-							"draft-equal",
-							`deepEqual(draft, reference) is false: ${show(e1)}`
-						)
+						fail(ctx, "draft-equal", `deepEqual(draft, reference) is false: ${show(e1)}`)
 					}
 					if (deepEqual(d1, d2) != ref_equal(e1, e2)) {
 						fail(
@@ -454,36 +371,18 @@ describe(
 						)
 					}
 					if (has_proxy(copy)) {
-						fail(
-							ctx,
-							"draft-copy-proxy",
-							"deepCopy(draft) holds a proxy"
-						)
+						fail(ctx, "draft-copy-proxy", "deepCopy(draft) holds a proxy")
 					}
-					snapshots.push(
-						{
-							copy,
-							expect: ref_clone(e1).root,
-							identity
-						}
-					)
+					snapshots.push({ copy, expect: ref_clone(e1).root, identity })
 				} else if (op.mode == "diff") {
 					const own = deepDiff(d1, e1)
 					if (own.length) {
-						fail(
-							ctx,
-							"draft-diff-self",
-							`deepDiff(draft, reference) is not empty: ${show(own)}`
-						)
+						fail(ctx, "draft-diff-self", `deepDiff(draft, reference) is not empty: ${show(own)}`)
 					}
 					const a = deepDiff(d1, d2)
 					const b = deepDiff(e1, e2)
 					if (!ref_equal(a, b)) {
-						fail(
-							ctx,
-							"draft-diff",
-							`deepDiff(a, b) differs: ${show(a)} vs ${show(b)}`
-						)
+						fail(ctx, "draft-diff", `deepDiff(a, b) differs: ${show(a)} vs ${show(b)}`)
 					}
 				} else {
 					const merged = deepMerge(d1, d2)
@@ -497,11 +396,7 @@ describe(
 					}
 				}
 			} catch (error) {
-				fail(
-					ctx,
-					`draft-${op.mode}-throw`,
-					String(error)
-				)
+				fail(ctx, `draft-${op.mode}-throw`, String(error))
 			}
 		}
 		/**
@@ -523,16 +418,7 @@ describe(
 		 * @returns {void}
 		 */
 		function define(o, k, value) {
-			Object.defineProperty(
-				o,
-				k,
-				{
-					configurable: true,
-					enumerable: true,
-					value,
-					writable: true
-				}
-			)
+			Object.defineProperty(o, k, { configurable: true, enumerable: true, value, writable: true })
 		}
 		/**
 		 * @param {{ failures: Failure[], label: string, trace: string[] }} ctx
@@ -541,13 +427,7 @@ describe(
 		 * @returns {void}
 		 */
 		function fail(ctx, kind, detail) {
-			ctx.failures.push(
-				{
-					detail,
-					kind,
-					text: `${ctx.label}\n  ${ctx.trace.join("\n  ")}`
-				}
-			)
+			ctx.failures.push({ detail, kind, text: `${ctx.label}\n  ${ctx.trace.join("\n  ")}` })
 		}
 		/**
 		 * @param {unknown} value
@@ -611,9 +491,7 @@ describe(
 			if (checks && r.chance(0.12)) {
 				return {
 					kind: "check",
-					mode: r.pick(
-						/** @type {const} */([ "copy", "diff", "equal", "merge" ])/**/
-					),
+					mode: r.pick(/** @type {const} */([ "copy", "diff", "equal", "merge" ])/**/),
 					path: pick_path(r, root, "container"),
 					path2: pick_path(r, root, "container")
 				}
@@ -624,11 +502,7 @@ describe(
 			if (kind == "obj") {
 				const keys = Object.keys(fields(target))
 				if (keys.length && r.chance(0.25)) {
-					return {
-						k: r.pick(keys),
-						kind: "o-delete",
-						path
-					}
+					return { k: r.pick(keys), kind: "o-delete", path }
 				}
 				return {
 					k: r.chance(0.6) && keys.length
@@ -654,19 +528,10 @@ describe(
 					]
 				)
 				if (which == "set") {
-					return {
-						i: r.int(length + 1),
-						kind: "a-set",
-						path,
-						v: gen_val(r, root)
-					}
+					return { i: r.int(length + 1), kind: "a-set", path, v: gen_val(r, root) }
 				}
 				if (which == "push" || which == "unshift") {
-					return {
-						args: [ gen_val(r, root) ],
-						kind: which,
-						path
-					}
+					return { args: [ gen_val(r, root) ], kind: which, path }
 				}
 				if ((which == "splice" || which == "hole") && length) {
 					return {
@@ -678,11 +543,7 @@ describe(
 					}
 				}
 				if (which == "length") {
-					return {
-						kind: "length",
-						n: r.int(length + 2),
-						path
-					}
+					return { kind: "length", n: r.int(length + 2), path }
 				}
 				if (which == "reverse") {
 					return { kind: "reverse", path }
@@ -695,11 +556,7 @@ describe(
 					return { kind: "clear", path }
 				}
 				if (keys.length && r.chance(0.25)) {
-					return {
-						k: r.pick(keys),
-						kind: "m-delete",
-						path
-					}
+					return { k: r.pick(keys), kind: "m-delete", path }
 				}
 				return {
 					k: r.chance(0.5) && keys.length
@@ -719,21 +576,11 @@ describe(
 					kind: "s-delete",
 					path,
 					v: r.chance(0.7)
-						? {
-							path: [
-								...path,
-								{ n: r.int(size), t: "s" }
-							],
-							t: "ref"
-						}
+						? { path: [ ...path, { n: r.int(size), t: "s" } ], t: "ref" }
 						: { t: "prim", v: r.pick(primitives) }
 				}
 			}
-			return {
-				kind: "s-add",
-				path,
-				v: gen_val(r, root)
-			}
+			return { kind: "s-add", path, v: gen_val(r, root) }
 		}
 		/**
 		 * @param {Rand} r
@@ -778,12 +625,7 @@ describe(
 				/** @type {[ string, Spec ][]} */
 				const entries = []
 				for (let i = 0; i < n; i++) {
-					entries.push(
-						[
-							r.pick(obj_keys),
-							gen_spec(r, depth + 1, refs)
-						]
-					)
+					entries.push([ r.pick(obj_keys), gen_spec(r, depth + 1, refs) ])
 				}
 				return { entries, t }
 			}
@@ -791,12 +633,7 @@ describe(
 				/** @type {[ unknown, Spec ][]} */
 				const entries = []
 				for (let i = 0; i < n; i++) {
-					entries.push(
-						[
-							r.pick(map_keys),
-							gen_spec(r, depth + 1, refs)
-						]
-					)
+					entries.push([ r.pick(map_keys), gen_spec(r, depth + 1, refs) ])
 				}
 				return { entries, t }
 			}
@@ -814,39 +651,20 @@ describe(
 		 */
 		function gen_val(r, root) {
 			const t = r.weighted(
-				/** @type {[ Val["t"] | "merge", number ][]} */([
-					[ "prim", 4 ],
-					[ "ref", 3 ],
-					[ "fresh", 3 ],
-					[ "merge", 1 ]
-				])/**/
+				/** @type {[ Val["t"] | "merge", number ][]} */([ [ "prim", 4 ], [ "ref", 3 ], [ "fresh", 3 ], [ "merge", 1 ] ])/**/
 			)
 			if (t == "prim") {
 				return { t, v: r.pick(primitives) }
 			}
 			if (t == "ref") {
-				return {
-					path: pick_path(r, root, "any"),
-					t
-				}
+				return { path: pick_path(r, root, "any"), t }
 			}
 			if (t == "merge") {
-				return {
-					path: pick_path(r, root, "any"),
-					spec: gen_spec(r, 0, 0),
-					t
-				}
+				return { path: pick_path(r, root, "any"), spec: gen_spec(r, 0, 0), t }
 			}
 			const count = r.int(3)
 			const spec = gen_spec(r, 0, count)
-			return {
-				refs: Array.from(
-					{ length: count },
-					() => pick_path(r, root, "any")
-				),
-				spec,
-				t
-			}
+			return { refs: Array.from({ length: count }, () => pick_path(r, root, "any")), spec, t }
 		}
 		/**
 		 * @param {Rand} r
@@ -860,12 +678,7 @@ describe(
 			for (let i = 0; i < n; i++) {
 				const kind = i == 0
 					? r.weighted(
-						/** @type {[ Kind, number ][]} */([
-							[ "obj", 6 ],
-							[ "arr", 2 ],
-							[ "map", 1 ],
-							[ "set", 1 ]
-						])/**/
+						/** @type {[ Kind, number ][]} */([ [ "obj", 6 ], [ "arr", 2 ], [ "map", 1 ], [ "set", 1 ] ])/**/
 					)
 					: r.weighted(
 						/** @type {[ Kind, number ][]} */([
@@ -1102,42 +915,27 @@ describe(
 				const kind = kind_of(e)
 				if (kind == "prim") {
 					if (!same_prim(r, e)) {
-						return {
-							fail: `${path}: ${show(r)} vs ${show(e)}`,
-							pairs: r2e
-						}
+						return { fail: `${path}: ${show(r)} vs ${show(e)}`, pairs: r2e }
 					}
 					continue
 				}
 				if (identity(e)) {
 					if (r !== e) {
-						return {
-							fail: `${path}: identity of ${kind} not kept`,
-							pairs: r2e
-						}
+						return { fail: `${path}: identity of ${kind} not kept`, pairs: r2e }
 					}
 					continue
 				}
 				if (e2r.has(e) || r2e.has(r)) {
 					if (e2r.get(e) !== r || r2e.get(r) !== e) {
-						return {
-							fail: `${path}: sharing differs`,
-							pairs: r2e
-						}
+						return { fail: `${path}: sharing differs`, pairs: r2e }
 					}
 					continue
 				}
 				if (kind_of(r) != kind) {
-					return {
-						fail: `${path}: kind ${kind_of(r)} vs ${kind}`,
-						pairs: r2e
-					}
+					return { fail: `${path}: kind ${kind_of(r)} vs ${kind}`, pairs: r2e }
 				}
 				if (Object.getPrototypeOf(r) !== Object.getPrototypeOf(e)) {
-					return {
-						fail: `${path}: prototype differs`,
-						pairs: r2e
-					}
+					return { fail: `${path}: prototype differs`, pairs: r2e }
 				}
 				r2e.set(r, e)
 				e2r.set(e, r)
@@ -1145,99 +943,56 @@ describe(
 					const left = Object.keys(fields(r))
 					const right = Object.keys(fields(e))
 					if (left.join("|") != right.join("|")) {
-						return {
-							fail: `${path}: keys [${left.join()}] vs [${right.join()}]`,
-							pairs: r2e
-						}
+						return { fail: `${path}: keys [${left.join()}] vs [${right.join()}]`, pairs: r2e }
 					}
 					for (const k of right) {
-						stack.push(
-							[
-								fields(r)[k],
-								fields(e)[k],
-								`${path}.${k}`
-							]
-						)
+						stack.push([ fields(r)[k], fields(e)[k], `${path}.${k}` ])
 					}
 				} else if (kind == "arr") {
 					const left = as_array(r)
 					const right = as_array(e)
 					if (left.length != right.length) {
-						return {
-							fail: `${path}: length ${left.length} vs ${right.length}`,
-							pairs: r2e
-						}
+						return { fail: `${path}: length ${left.length} vs ${right.length}`, pairs: r2e }
 					}
 					for (let i = 0; i < right.length; i++) {
 						if (i in left != i in right) {
-							return {
-								fail: `${path}[${i}]: hole`,
-								pairs: r2e
-							}
+							return { fail: `${path}[${i}]: hole`, pairs: r2e }
 						}
-						stack.push(
-							[ left[i], right[i], `${path}[${i}]` ]
-						)
+						stack.push([ left[i], right[i], `${path}[${i}]` ])
 					}
 				} else if (kind == "map") {
 					const left = [ ...as_map(r) ]
 					const right = [ ...as_map(e) ]
 					if (left.length != right.length) {
-						return {
-							fail: `${path}: map size ${left.length} vs ${right.length}`,
-							pairs: r2e
-						}
+						return { fail: `${path}: map size ${left.length} vs ${right.length}`, pairs: r2e }
 					}
 					for (let i = 0; i < right.length; i++) {
 						const [ rk, rv ] = /** @type {[ unknown, unknown ]} */(left[i])/**/
 						const [ ek, ev ] = /** @type {[ unknown, unknown ]} */(right[i])/**/
 						if (kind_of(ek) == "prim") {
 							if (!same_prim(rk, ek)) {
-								return {
-									fail: `${path}: map key #${i} ${show(rk)} vs ${show(ek)}`,
-									pairs: r2e
-								}
+								return { fail: `${path}: map key #${i} ${show(rk)} vs ${show(ek)}`, pairs: r2e }
 							}
 						} else {
 							stack.push([ rk, ek, `${path}.key#${i}` ])
 						}
-						stack.push(
-							[ rv, ev, `${path}.get(${show(ek)})` ]
-						)
+						stack.push([ rv, ev, `${path}.get(${show(ek)})` ])
 					}
 				} else if (kind == "set") {
 					const left = [ ...as_set(r) ]
 					const right = [ ...as_set(e) ]
 					if (left.length != right.length) {
-						return {
-							fail: `${path}: set size ${left.length} vs ${right.length}`,
-							pairs: r2e
-						}
+						return { fail: `${path}: set size ${left.length} vs ${right.length}`, pairs: r2e }
 					}
 					for (let i = 0; i < right.length; i++) {
-						stack.push(
-							[
-								left[i],
-								right[i],
-								`${path}.member#${i}`
-							]
-						)
+						stack.push([ left[i], right[i], `${path}.member#${i}` ])
 					}
 				} else if (kind == "date") {
-					if (!same_prim(
-						/** @type {Date} */(r)/**/.getTime(),
-						/** @type {Date} */(e)/**/.getTime()
-					)) {
-						return {
-							fail: `${path}: date`,
-							pairs: r2e
-						}
+					if (!same_prim(/** @type {Date} */(r)/**/.getTime(), /** @type {Date} */(e)/**/.getTime())) {
+						return { fail: `${path}: date`, pairs: r2e }
 					}
 				} else {
-					return {
-						fail: `${path}: unexpected ${kind}`,
-						pairs: r2e
-					}
+					return { fail: `${path}: unexpected ${kind}`, pairs: r2e }
 				}
 			}
 			return { pairs: r2e }
@@ -1252,31 +1007,17 @@ describe(
 				? 0
 				: r.int(4)
 			if (w == 0) {
-				return r.pick(
-					[ 0, 1, "s", "", null, true, false, 2.5 ]
-				)
+				return r.pick([ 0, 1, "s", "", null, true, false, 2.5 ])
 			}
 			if (w == 1) {
-				return Array.from(
-					{ length: r.int(4) },
-					() => json_safe(r, depth + 1)
-				)
+				return Array.from({ length: r.int(4) }, () => json_safe(r, depth + 1))
 			}
 			/** @type {Record<string, unknown>} */
 			const o = {}
 			for (let i = r.int(4); i > 0; i--) {
 				define(
 					o,
-					r.pick(
-						[
-							...obj_keys,
-							"__proto__",
-							"constructor",
-							"0",
-							"10",
-							"2"
-						]
-					),
+					r.pick([ ...obj_keys, "__proto__", "constructor", "0", "10", "2" ]),
 					json_safe(r, depth + 1)
 				)
 			}
@@ -1354,10 +1095,7 @@ describe(
 					return [ s.v, s.v ]
 				}
 				if (s.t == "ref") {
-					return [
-						ref_side(s.path),
-						draft_side(s.path)
-					]
+					return [ ref_side(s.path), draft_side(s.path) ]
 				}
 				if (s.t == "date") {
 					const date = new Date(s.at)
@@ -1448,9 +1186,7 @@ describe(
 				}
 				seen.add(v)
 				nodes.push(v)
-				stack.push(
-					...slots(v).map(([ , x ]) => x)
-				)
+				stack.push(...slots(v).map(([ , x ]) => x))
 			}
 			for (let i = 0; i < count && nodes.length; i++) {
 				const t = r.pick(nodes)
@@ -1503,9 +1239,7 @@ describe(
 				return json_safe(r, depth)
 			}
 			if (Array.isArray(v)) {
-				const out = v.map(
-					x => mutate_json(r, x, depth + 1)
-				)
+				const out = v.map(x => mutate_json(r, x, depth + 1))
 				if (r.chance(0.2)) {
 					out.push(json_safe(r, depth + 1))
 				}
@@ -1519,19 +1253,11 @@ describe(
 				const out = {}
 				for (const [ k, x ] of Object.entries(v)) {
 					if (!r.chance(0.15)) {
-						define(
-							out,
-							k,
-							mutate_json(r, x, depth + 1)
-						)
+						define(out, k, mutate_json(r, x, depth + 1))
 					}
 				}
 				if (r.chance(0.3)) {
-					define(
-						out,
-						r.pick(obj_keys),
-						json_safe(r, depth + 1)
-					)
+					define(out, r.pick(obj_keys), json_safe(r, depth + 1))
 				}
 				return out
 			}
@@ -1602,9 +1328,7 @@ describe(
 					fail(ctx, "input-changed", message)
 				}
 				const to_orig = to_orig_of(rc)
-				const mutated = [ ...rc.clone_to_orig ].some(
-					([ c, o ]) => !shallow_same(c, o, to_orig)
-				)
+				const mutated = [ ...rc.clone_to_orig ].some(([ c, o ]) => !shallow_same(c, o, to_orig))
 				if (mutated && !returned_draft_root && !(error instanceof TypeError)) {
 					fail(
 						ctx,
@@ -1630,20 +1354,12 @@ describe(
 				fail(ctx, "input-changed", message)
 			}
 			if (has_proxy(result)) {
-				fail(
-					ctx,
-					"proxy-leak",
-					"the result holds a draft"
-				)
+				fail(ctx, "proxy-leak", "the result holds a draft")
 			}
 			for (const s of snapshots) {
 				const res = iso(s.copy, s.expect, s.identity)
 				if (res.fail) {
-					fail(
-						ctx,
-						"snapshot-changed",
-						`a snapshot taken inside the recipe changed: ${res.fail}`
-					)
+					fail(ctx, "snapshot-changed", `a snapshot taken inside the recipe changed: ${res.fail}`)
 				}
 			}
 			if (!strict) {
@@ -1659,47 +1375,29 @@ describe(
 				return
 			}
 			if (!deepEqual(result, ref.root)) {
-				fail(
-					ctx,
-					"deepEqual-vs-iso",
-					"deepEqual(result, reference) is false while isomorphic"
-				)
+				fail(ctx, "deepEqual-vs-iso", "deepEqual(result, reference) is false while isomorphic")
 			}
 			const fresh = new Map(ref.fresh)
 			const to_orig = to_orig_of(rc)
 			const nodes = [ ...res.pairs.values() ]
 			const dirty = new Set()
 			for (const e of nodes) {
-				if (fresh.has(e) || rc.clone_to_orig.has(e) && !shallow_same(
-					e,
-					rc.clone_to_orig.get(e),
-					to_orig
-				)) {
+				if (fresh.has(e) || rc.clone_to_orig.has(e) && !shallow_same(e, rc.clone_to_orig.get(e), to_orig)) {
 					dirty.add(e)
 				}
 			}
 			const must_copy = reaches(dirty)
-			const maybe = reaches(
-				new Set([ ...dirty, ...touched ])
-			)
+			const maybe = reaches(new Set([ ...dirty, ...touched ]))
 			for (const [ rr, e ] of res.pairs) {
 				const orig = rc.clone_to_orig.get(e)
 				if (orig === undefined) {
 					continue
 				}
 				if (must_copy.has(e) && rr === orig) {
-					fail(
-						ctx,
-						"not-copied",
-						`a changed object kept its original: ${show(e)}`
-					)
+					fail(ctx, "not-copied", `a changed object kept its original: ${show(e)}`)
 				}
 				if (!maybe.has(e) && rr !== orig) {
-					fail(
-						ctx,
-						"not-shared",
-						`an unchanged object was copied: ${show(e)}`
-					)
+					fail(ctx, "not-shared", `an unchanged object was copied: ${show(e)}`)
 				}
 			}
 			/** @type {unknown[]} */
@@ -1725,9 +1423,7 @@ describe(
 				if (x instanceof Part) {
 					starts.push(x.ref)
 				} else {
-					starts.push(
-						...slots(x).map(([ , y ]) => y)
-					)
+					starts.push(...slots(x).map(([ , y ]) => y))
 				}
 			}
 			for (const [ rr, e ] of res.pairs) {
@@ -1775,21 +1471,8 @@ describe(
 				}
 			}
 			if (cfg.chain && !chained && result !== input) {
-				ctx.trace.push(
-					"--- chained update without the option ---"
-				)
-				await one_update(
-					r,
-					result,
-					{
-						...cfg,
-						chain: false,
-						gen: { ...cfg.gen, shared: true }
-					},
-					ctx,
-					false,
-					true
-				)
+				ctx.trace.push("--- chained update without the option ---")
+				await one_update(r, result, { ...cfg, chain: false, gen: { ...cfg.gen, shared: true } }, ctx, false, true)
 			}
 			/**
 			 * @param {unknown} draft
@@ -1840,31 +1523,17 @@ describe(
 			function make_return(draft) {
 				/** @type {Spec} */
 				const spec = r.chance(0.5)
-					? {
-						entries: [
-							[ "a", { path: 0, t: "ref" } ],
-							[ "b", gen_spec(r, 1, 0) ]
-						],
-						t: "obj"
-					}
+					? { entries: [ [ "a", { path: 0, t: "ref" } ], [ "b", gen_spec(r, 1, 0) ] ], t: "obj" }
 					: { path: 0, t: "ref" }
 				let refs = [ pick_path(r, ref.root, "any") ]
 				if (cfg.returns == "mutate+return" && spec.t == "ref") {
-					while (!refs[0]?.length && slots(ref.root).some(
-						([ , x ]) => typeof x == "object" && x !== null
-					) && r.chance(0.95)) {
+					while (!refs[0]?.length && slots(ref.root).some(([ , x ]) => typeof x == "object" && x !== null) && r.chance(0.95)) {
 						refs = [ pick_path(r, ref.root, "any") ]
 					}
 				}
 				returned_new = true
-				ctx.trace.push(
-					`return ${show_spec(spec, refs.map(path_text))}`
-				)
-				const [ a, b ] = resolve_val(
-					{ refs, spec, t: "fresh" },
-					ref,
-					{ fresh: [], root: draft }
-				)
+				ctx.trace.push(`return ${show_spec(spec, refs.map(path_text))}`)
+				const [ a, b ] = resolve_val({ refs, spec, t: "fresh" }, ref, { fresh: [], root: draft })
 				if (b === draft) {
 					returned_draft_root = true
 				}
@@ -1985,9 +1654,7 @@ describe(
 						? typeof x == "object" && x !== null
 						: is_drafted_kind(kind_of(x))
 				)
-				const drafted = options.filter(
-					([ , x ]) => is_drafted_kind(kind_of(x))
-				)
+				const drafted = options.filter(([ , x ]) => is_drafted_kind(kind_of(x)))
 				if (!options.length || r.chance(0.3)) {
 					break
 				}
@@ -2010,12 +1677,7 @@ describe(
 		 */
 		function rand(seed) {
 			let s = seed >>> 0
-			return {
-				chance: p => next() < p,
-				int,
-				pick,
-				weighted
-			}
+			return { chance: p => next() < p, int, pick, weighted }
 			/**
 			 * @param {number} n
 			 * @returns {number}
@@ -2153,10 +1815,7 @@ describe(
 			}
 			assume(pairs, a, b)
 			if (a instanceof Date) {
-				return same_prim(
-					a.getTime(),
-					/** @type {Date} */(b)/**/.getTime()
-				) && keys_equal(a, b, pairs)
+				return same_prim(a.getTime(), /** @type {Date} */(b)/**/.getTime()) && keys_equal(a, b, pairs)
 			}
 			if (Array.isArray(a)) {
 				const other = as_array(b)
@@ -2295,24 +1954,12 @@ describe(
 			/** @type {Map<string, Failure[]>} */
 			const groups = new Map()
 			for (const failure of failures) {
-				groups.set(
-					failure.kind,
-					[
-						...groups.get(failure.kind) ?? [],
-						failure
-					]
-				)
+				groups.set(failure.kind, [ ...groups.get(failure.kind) ?? [], failure ])
 			}
-			const lines = [
-				`${failures.length} failures in ${cases} cases`
-			]
+			const lines = [ `${failures.length} failures in ${cases} cases` ]
 			for (const [ kind, list ] of groups) {
-				const [ shortest ] = [ ...list ].sort(
-					(a, b) => a.text.length - b.text.length
-				)
-				lines.push(
-					`=== ${kind} x${list.length}\n${shortest?.text}\n  -> ${shortest?.detail}`
-				)
+				const [ shortest ] = [ ...list ].sort((a, b) => a.text.length - b.text.length)
+				lines.push(`=== ${kind} x${list.length}\n${shortest?.text}\n  -> ${shortest?.detail}`)
 			}
 			assert.fail(lines.join("\n\n"))
 		}
@@ -2327,40 +1974,21 @@ describe(
 				return [ x.v, x.v ]
 			}
 			if (x.t == "ref") {
-				return [
-					at(ref.root, x.path),
-					at(draft.root, x.path)
-				]
+				return [ at(ref.root, x.path), at(draft.root, x.path) ]
 			}
 			if (x.t == "merge") {
-				const patch = materialize(
-					x.spec,
-					() => undefined,
-					() => undefined
-				)
+				const patch = materialize(x.spec, () => undefined, () => undefined)
 				ref.fresh.push(...patch.pairs)
 				return [
-					ref_merge(
-						[ at(ref.root, x.path), patch.ref ],
-						ref.fresh
-					),
-					deepMerge(
-						at(draft.root, x.path),
-						patch.draft
-					)
+					ref_merge([ at(ref.root, x.path), patch.ref ], ref.fresh),
+					deepMerge(at(draft.root, x.path), patch.draft)
 				]
 			}
 			const refs = x.refs
 			const m = materialize(
 				x.spec,
-				i => at(
-					ref.root,
-					/** @type {Seg[]} */(refs[i])/**/
-				),
-				i => at(
-					draft.root,
-					/** @type {Seg[]} */(refs[i])/**/
-				)
+				i => at(ref.root, /** @type {Seg[]} */(refs[i])/**/),
+				i => at(draft.root, /** @type {Seg[]} */(refs[i])/**/)
 			)
 			ref.fresh.push(...m.pairs)
 			return [ m.ref, m.draft ]
@@ -2504,9 +2132,7 @@ describe(
 		function slots(v) {
 			const kind = kind_of(v)
 			if (kind == "obj") {
-				return Object.keys(fields(v)).map(
-					k => [ { k, t: "o" }, fields(v)[k] ]
-				)
+				return Object.keys(fields(v)).map(k => [ { k, t: "o" }, fields(v)[k] ])
 			}
 			if (kind == "arr") {
 				/** @type {[ Seg, unknown ][]} */
@@ -2520,9 +2146,7 @@ describe(
 				return out
 			}
 			if (kind == "map") {
-				return [ ...as_map(v) ].map(
-					([ k, x ]) => [ { k, t: "m" }, x ]
-				)
+				return [ ...as_map(v) ].map(([ k, x ]) => [ { k, t: "m" }, x ])
 			}
 			if (kind == "set") {
 				return [ ...as_set(v) ].map((x, n) => [ { n, t: "s" }, x ])
@@ -2568,16 +2192,9 @@ describe(
 						}
 					}
 					if (kind == "date") {
-						core.push(
-							"t",
-							/** @type {Date} */(v)/**/.getTime()
-						)
+						core.push("t", /** @type {Date} */(v)/**/.getTime())
 					}
-					return {
-						core,
-						frozen: Object.isFrozen(v),
-						writable
-					}
+					return { core, frozen: Object.isFrozen(v), writable }
 				}
 				const before = describe_value()
 				records.push(
@@ -2601,9 +2218,7 @@ describe(
 					}
 				)
 				for (const k of Reflect.ownKeys(v)) {
-					stack.push(
-						fields(v)[/** @type {string} */(k)/**/]
-					)
+					stack.push(fields(v)[/** @type {string} */(k)/**/])
 				}
 				if (kind == "map") {
 					for (const [ k, x ] of as_map(v)) {

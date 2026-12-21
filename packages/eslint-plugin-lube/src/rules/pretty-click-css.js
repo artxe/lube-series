@@ -25,19 +25,13 @@ export default {
 	create(context) {
 		/** @type {import("../../private.js").RuleOptions["pretty-click-css"]} */
 		const option = context.options[0]
-		const attributes = new Set(
-			option?.attributes ?? [ "class", "className" ]
-		)
+		const attributes = new Set(option?.attributes ?? [ "class", "className" ])
 		const functions = new Set(option?.functions ?? [])
 		const indent = option?.indent ?? "\t"
-		const properties = new Set(
-			option?.properties ?? [ "className" ]
-		)
+		const properties = new Set(option?.properties ?? [ "className" ])
 		const text = context.sourceCode.text
 		return /** @type {import("eslint").Rule.RuleListener} */(/** @type {unknown} */({
-			AssignmentExpression(
-				/** @type {import("estree").AssignmentExpression} */ node
-			) {
+			AssignmentExpression(/** @type {import("estree").AssignmentExpression} */ node) {
 				const left = node.left
 				if (
 					node.operator == "=" && left.type == "MemberExpression" && !left.computed && left.property.type == "Identifier" && properties.has(left.property.name)
@@ -45,9 +39,7 @@ export default {
 					check(node.right)
 				}
 			},
-			CallExpression(
-				/** @type {import("estree").CallExpression} */ node
-			) {
+			CallExpression(/** @type {import("estree").CallExpression} */ node) {
 				const callee = node.callee
 				const name = callee.type == "Identifier"
 					? callee.name
@@ -64,23 +56,15 @@ export default {
 					}
 				}
 			},
-			JSXAttribute(
-				/** @type {import("../../private.js").ClickJsxAttribute} */ node
-			) {
+			JSXAttribute(/** @type {import("../../private.js").ClickJsxAttribute} */ node) {
 				const value = node.value
 				if (node.name.type != "JSXIdentifier" || !attributes.has(String(node.name.name)) || !value) {
 					return
 				}
 				if (value.type == "JSXExpressionContainer") {
-					check(
-						/** @type {import("estree").Node} */(value.expression)/**/
-					)
+					check(/** @type {import("estree").Node} */(value.expression)/**/)
 				} else if (value.type == "Literal" && typeof value.value == "string") {
-					verify(
-						/** @type {import("estree").Literal} */(value)/**/,
-						value.raw.slice(1, -1),
-						true
-					)
+					verify(/** @type {import("estree").Literal} */(value)/**/, value.raw.slice(1, -1), true)
 				}
 			}
 		}))/**/
@@ -104,11 +88,7 @@ export default {
 				break
 			case "TemplateLiteral":
 				if (!node.expressions.length) {
-					verify(
-						node,
-						/** @type {string} */(node.quasis[0]?.value.cooked)/**/,
-						false
-					)
+					verify(node, /** @type {string} */(node.quasis[0]?.value.cooked)/**/, false)
 				}
 				break
 			}
@@ -128,22 +108,10 @@ export default {
 				return
 			}
 			for (const name of report.unknown) {
-				context.report(
-					{
-						data: { name },
-						messageId: "unknown",
-						node
-					}
-				)
+				context.report({ data: { name }, messageId: "unknown", node })
 			}
 			for (const name of report.duplicates) {
-				context.report(
-					{
-						data: { name },
-						messageId: "duplicate",
-						node
-					}
-				)
+				context.report({ data: { name }, messageId: "duplicate", node })
 			}
 			const formatted = report.formatted
 			if (formatted == value) {
@@ -157,9 +125,7 @@ export default {
 					: encode_string(formatted, quote)
 			context.report(
 				{
-					data: {
-						changes: report.changes.join(", ")
-					},
+					data: { changes: report.changes.join(", ") },
 					fix: verbatim && formatted.includes(quote)
 						? null
 						: fixer => fixer.replaceTextRange(range, encoded),
@@ -191,22 +157,10 @@ export default {
 			{
 				additionalProperties: false,
 				properties: {
-					attributes: {
-						default: [ "class", "className" ],
-						items: { type: "string" },
-						type: "array"
-					},
-					functions: {
-						default: [],
-						items: { type: "string" },
-						type: "array"
-					},
+					attributes: { default: [ "class", "className" ], items: { type: "string" }, type: "array" },
+					functions: { default: [], items: { type: "string" }, type: "array" },
 					indent: { default: "\t", type: "string" },
-					properties: {
-						default: [ "className" ],
-						items: { type: "string" },
-						type: "array"
-					}
+					properties: { default: [ "className" ], items: { type: "string" }, type: "array" }
 				},
 				type: "object"
 			}

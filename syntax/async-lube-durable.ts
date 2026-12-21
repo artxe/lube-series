@@ -21,19 +21,10 @@ declare const stored_order: StoredOrder
 async function durable_syntax() {
 	const checkout = durable(
 		sqlite(new DatabaseSync(":memory:")),
-		async (
-			cart: Cart,
-			{ sleep, step, wait }: DurableContext
-		) => {
-			const order = await step(
-				"order",
-				() => ({ id: 1, total: cart.amount })
-			)
+		async (cart: Cart, { sleep, step, wait }: DurableContext) => {
+			const order = await step("order", () => ({ id: 1, total: cart.amount }))
 			expect_type<typeof order, { id: number, total: number }>(true)
-			const paid = await step(
-				"charge",
-				async ({ key, signal }) => `${key} ${signal.aborted}`
-			)
+			const paid = await step("charge", async ({ key, signal }) => `${key} ${signal.aborted}`)
 			expect_type<typeof paid, string>(true)
 			const saved_order = await step("load", async () => stored_order)
 			expect_type<typeof saved_order, StoredOrder>(true)
@@ -54,10 +45,7 @@ async function durable_syntax() {
 			await sleep("cool off", 1000)
 			try {
 				const approved = await wait<boolean>("approve", { timeout: 1000 })
-				await wait(
-					"close",
-					{ until: Date.now() + 1000 }
-				)
+				await wait("close", { until: Date.now() + 1000 })
 				// @ts-expect-error: until is a number of milliseconds since the epoch
 				await wait("close", { until: new Date() })
 				return approved ? paid : "declined"
@@ -68,18 +56,10 @@ async function durable_syntax() {
 				throw error
 			}
 		},
-		{
-			idle: 1000,
-			lease: 30000,
-			migrate: run => run,
-			revision: 2
-		}
+		{ idle: 1000, lease: 30000, migrate: run => run, revision: 2 }
 	)
 	expect_type<typeof checkout, Durable<Cart, string>>(true)
-	const receipt = await checkout.run(
-		"order-1",
-		{ amount: 5, email: "a@b.c" }
-	)
+	const receipt = await checkout.run("order-1", { amount: 5, email: "a@b.c" })
 	expect_type<typeof receipt, string>(true)
 	await checkout.send("order-1", "approve", true)
 	await checkout.cancel("order-1")
@@ -119,17 +99,11 @@ async function durable_syntax() {
 		{ amount: 5, email: "a@b.c" }
 	)
 	expect_type<ReturnType<typeof checkout.start>, Promise<boolean>>(true)
-	const created: boolean = await checkout.start(
-		"order-3",
-		{ amount: 5, email: "a@b.c" }
-	)
+	const created: boolean = await checkout.start("order-3", { amount: 5, email: "a@b.c" })
 	void created
 	// @ts-expect-error: start needs the input
 	void checkout.start("order-3")
-	void durable(
-		memory(),
-		async (n: number) => n * 2
-	)
+	void durable(memory(), async (n: number) => n * 2)
 	void durable(
 		memory(),
 		async (n: number) => n,
@@ -138,26 +112,16 @@ async function durable_syntax() {
 	)
 	// @ts-expect-error: an unknown option is rejected
 	void checkout.serve({ intervl: 10 })
-	await checkout.send(
-		"order-1",
-		"approve",
-		{ at: "2026-01-01", ids: [ 1, 2 ] }
-	)
+	await checkout.send("order-1", "approve", { at: "2026-01-01", ids: [ 1, 2 ] })
 	await checkout.send("order-1", "approve", stored_order)
-	await checkout.send(
-		"order-1",
-		"approve",
-		null as unknown
-	)
+	await checkout.send("order-1", "approve", null as unknown)
 	// @ts-expect-error: a Date is not a JSON value
 	await checkout.send("order-1", "approve", new Date())
 	await checkout.send(
 		"order-1",
 		// @ts-expect-error: a Map is not a JSON value
 		"approve",
-		{
-			rows: new Map<string, number>()
-		}
+		{ rows: new Map<string, number>() }
 	)
 	// @ts-expect-error: undefined is not sent
 	await checkout.send("order-1", "approve", undefined)
@@ -169,10 +133,7 @@ async function durable_syntax() {
 	)
 	const stored = durable(
 		memory(),
-		async (
-			order: StoredOrder,
-			{ wait }: DurableContext
-		) => {
+		async (order: StoredOrder, { wait }: DurableContext) => {
 			const note = await wait<{ at: string, by?: string }>("note")
 			expect_type<typeof note, { at: string, by?: string }>(true)
 			const anything = await wait("anything")
@@ -190,10 +151,7 @@ async function durable_syntax() {
 	expect_type<typeof nothing, Durable<unknown, void>>(true)
 	await nothing.run("n")
 	await nothing.start("n")
-	const optional = durable(
-		memory(),
-		async (note: string | undefined) => note ?? ""
-	)
+	const optional = durable(memory(), async (note: string | undefined) => note ?? "")
 	await optional.run("o")
 	// @ts-expect-error: a Date is not a JSON value
 	void durable(memory(), async () => new Date())
@@ -210,9 +168,7 @@ async function durable_syntax() {
 	void durable(
 		memory(),
 		// @ts-expect-error: a function is not a JSON value
-		async (
-			input: { callback: () => void }
-		) => typeof input
+		async (input: { callback: () => void }) => typeof input
 	)
 }
 type Pool = { query<R>(sql: string, params: unknown[]): Promise<{ rowCount: number | null, rows: R[] }> }
@@ -227,10 +183,7 @@ function postgres_store(pool: Pool): DurableStore {
 			return rows.map(row => row.key)
 		},
 		async get(key) {
-			const { rows } = await pool.query<{ data: SavedRun }>(
-				"select data from durable_runs where key = $1",
-				[ key ]
-			)
+			const { rows } = await pool.query<{ data: SavedRun }>("select data from durable_runs where key = $1", [ key ])
 			return rows[0]?.data
 		},
 		async put(key, run, expected) {
@@ -241,13 +194,7 @@ function postgres_store(pool: Pool): DurableStore {
 				)
 				: await pool.query(
 					"update durable_runs set version = $2, due = $3, data = $4 where key = $1 and version = $5",
-					[
-						key,
-						run.version,
-						dueAt(run),
-						run,
-						expected
-					]
+					[ key, run.version, dueAt(run), run, expected ]
 				)
 			return rowCount == 1
 		}
@@ -258,19 +205,10 @@ void durable_syntax()
 type Book = { best: number, lot: string, part: number }
 const bids = durable(
 	memory(),
-	async (
-		{ best, lot, part }: Book,
-		{ step, wait }: DurableContext
-	) => {
+	async ({ best, lot, part }: Book, { step, wait }: DurableContext) => {
 		best = Math.max(best, await wait<number>("bid"))
 		const next = `${lot}:${part + 1}`
-		await step(
-			"continue",
-			() => bids.start(
-				next,
-				{ best, lot, part: part + 1 }
-			)
-		)
+		await step("continue", () => bids.start(next, { best, lot, part: part + 1 }))
 		return next
 	}
 )

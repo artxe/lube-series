@@ -7,35 +7,19 @@ describe(
 			"daylight saving gap at midnight",
 			() => {
 				assert.equal(
-					startOf(
-						new Date("2024-09-08T15:00:00.000Z"),
-						"D",
-						"America/Santiago"
-					).getTime(),
+					startOf(new Date("2024-09-08T15:00:00.000Z"), "D", "America/Santiago").getTime(),
 					Date.parse("2024-09-08T04:00:00.000Z")
 				)
 				assert.equal(
-					startOf(
-						new Date("1938-05-09T05:30:00.000Z"),
-						"W",
-						"America/St_Johns"
-					).getTime(),
+					startOf(new Date("1938-05-09T05:30:00.000Z"), "W", "America/St_Johns").getTime(),
 					Date.parse("1938-05-09T03:30:00.000Z")
 				)
 				assert.equal(
-					startOf(
-						new Date("1950-08-30T15:39:26.224Z"),
-						"Y",
-						"Pacific/Apia"
-					).getTime(),
+					startOf(new Date("1950-08-30T15:39:26.224Z"), "Y", "Pacific/Apia").getTime(),
 					Date.parse("1950-01-01T11:30:00.000Z")
 				)
 				assert.equal(
-					startOf(
-						new Date("1942-08-01T05:00:01.000Z"),
-						"M",
-						"America/Santiago"
-					).getTime(),
+					startOf(new Date("1942-08-01T05:00:01.000Z"), "M", "America/Santiago").getTime(),
 					Date.parse("1942-08-01T05:00:00.000Z")
 				)
 			}
@@ -57,27 +41,15 @@ describe(
 					Date.parse("2024-11-03T06:30:00.000Z")
 				)
 				assert.equal(
-					startOf(
-						new Date("2024-10-27T01:30:00.000Z"),
-						"H",
-						"Europe/London"
-					).getTime(),
+					startOf(new Date("2024-10-27T01:30:00.000Z"), "H", "Europe/London").getTime(),
 					Date.parse("2024-10-27T01:00:00.000Z")
 				)
 				assert.equal(
-					startOf(
-						new Date("1911-12-31T15:30:00.001Z"),
-						"H",
-						"Asia/Seoul"
-					).getTime(),
+					startOf(new Date("1911-12-31T15:30:00.001Z"), "H", "Asia/Seoul").getTime(),
 					Date.parse("1911-12-31T15:30:00.000Z")
 				)
 				assert.equal(
-					startOf(
-						new Date("1911-03-10T23:51:09.000Z"),
-						"H",
-						"Europe/Paris"
-					).getTime(),
+					startOf(new Date("1911-03-10T23:51:09.000Z"), "H", "Europe/Paris").getTime(),
 					Date.parse("1911-03-10T23:50:39.000Z")
 				)
 			}
@@ -87,25 +59,15 @@ describe(
 			() => {
 				const date = new Date("1916-07-27T22:40:00.000Z")
 				const start = Date.parse("1916-07-27T22:25:08.000Z")
+				assert.equal(startOf(date, "H", "Europe/Athens").getTime(), start)
 				assert.equal(
-					startOf(date, "H", "Europe/Athens").getTime(),
-					start
-				)
-				assert.equal(
-					dateToString(
-						new Date(start),
-						"YYYY-MM-DDTHH:mm:ss.sss",
-						"Europe/Athens"
-					),
+					dateToString(new Date(start), "YYYY-MM-DDTHH:mm:ss.sss", "Europe/Athens"),
 					"1916-07-28T00:00:00.000"
 				)
 				const tz = process.env["TZ"]
 				try {
 					process.env["TZ"] = "Europe/Athens"
-					assert.equal(
-						startOf(date, "H").getTime(),
-						start
-					)
+					assert.equal(startOf(date, "H").getTime(), start)
 				} finally {
 					if (tz === undefined) {
 						delete process.env["TZ"]
@@ -130,43 +92,15 @@ describe(
 				const tz = process.env["TZ"]
 				try {
 					for (const [ text, unit, zone, start ] of /** @type {const} */([
-						[
-							"1919-03-31T06:00:00.000Z",
-							"D",
-							"America/Toronto",
-							"1919-03-31T04:30:00.000Z"
-						],
-						[
-							"1938-06-01T12:00:00.000Z",
-							"Y",
-							"America/Lima",
-							"1938-01-01T05:00:00.000Z"
-						],
-						[
-							"1949-05-28T12:00:00.000Z",
-							"M",
-							"Asia/Shanghai",
-							"1949-04-30T16:00:00.000Z"
-						],
-						[
-							"2004-06-01T00:00:00.000Z",
-							"Y",
-							"Asia/Khandyga",
-							"2003-12-31T15:00:00.000Z"
-						]
+						[ "1919-03-31T06:00:00.000Z", "D", "America/Toronto", "1919-03-31T04:30:00.000Z" ],
+						[ "1938-06-01T12:00:00.000Z", "Y", "America/Lima", "1938-01-01T05:00:00.000Z" ],
+						[ "1949-05-28T12:00:00.000Z", "M", "Asia/Shanghai", "1949-04-30T16:00:00.000Z" ],
+						[ "2004-06-01T00:00:00.000Z", "Y", "Asia/Khandyga", "2003-12-31T15:00:00.000Z" ]
 					])/**/) {
 						process.env["TZ"] = zone
 						const date = new Date(text)
-						assert.equal(
-							startOf(date, unit, zone).getTime(),
-							Date.parse(start),
-							zone
-						)
-						assert.equal(
-							startOf(date, unit).getTime(),
-							Date.parse(start),
-							zone
-						)
+						assert.equal(startOf(date, unit, zone).getTime(), Date.parse(start), zone)
+						assert.equal(startOf(date, unit).getTime(), Date.parse(start), zone)
 					}
 				} finally {
 					process.env["TZ"] = tz
@@ -180,38 +114,19 @@ describe(
 				try {
 					process.env["TZ"] = "America/St_Johns"
 					const week = new Date("1919-05-12T02:30:51.999Z")
+					assert.equal(dateToString(startOf(week, "W")), "1919-05-05T00:00:00.000")
+					assert.equal(dateToString(startOf(week, "M")), "1919-05-01T00:00:00.000")
 					assert.equal(
-						dateToString(startOf(week, "W")),
-						"1919-05-05T00:00:00.000"
-					)
-					assert.equal(
-						dateToString(startOf(week, "M")),
-						"1919-05-01T00:00:00.000"
-					)
-					assert.equal(
-						dateToString(
-							startOf(
-								new Date("1921-06-01T02:30:51.999Z"),
-								"M"
-							)
-						),
+						dateToString(startOf(new Date("1921-06-01T02:30:51.999Z"), "M")),
 						"1921-05-01T00:00:00.000"
 					)
 					assert.equal(
-						dateToString(
-							startOf(
-								new Date("1919-12-31T12:00:00.000Z"),
-								"Y"
-							)
-						),
+						dateToString(startOf(new Date("1919-12-31T12:00:00.000Z"), "Y")),
 						"1919-01-01T00:00:00.000"
 					)
 					process.env["TZ"] = "Europe/Moscow"
 					assert.equal(
-						startOf(
-							new Date("1921-02-14T20:30:00.000Z"),
-							"D"
-						).getTime(),
+						startOf(new Date("1921-02-14T20:30:00.000Z"), "D").getTime(),
 						Date.parse("1921-02-14T20:00:00.000Z")
 					)
 				} finally {
@@ -226,15 +141,10 @@ describe(
 		it(
 			"invalid date",
 			() => {
-				assert.isNaN(
-					startOf(new Date(NaN), "D").getTime()
-				)
+				assert.isNaN(startOf(new Date(NaN), "D").getTime())
 				for (const unit of [ "x", "sss", "d", "toString", "" ]) {
 					assert.throws(
-						() => startOf(
-							new Date(0),
-							/** @type {never} */(unit)/**/
-						),
+						() => startOf(new Date(0), /** @type {never} */(unit)/**/),
 						RangeError,
 						"Invalid unit"
 					)
@@ -256,34 +166,16 @@ describe(
 				const tz = process.env["TZ"]
 				try {
 					for (const [ zone, text, unit ] of /** @type {const} */([
-						[
-							"America/St_Johns",
-							"1935-03-30T03:31:00.000Z",
-							"H"
-						],
-						[
-							"America/Caracas",
-							"1890-01-01T04:28:00.000Z",
-							"m"
-						],
-						[
-							"Asia/Kolkata",
-							"1854-06-27T18:06:32.000Z",
-							"H"
-						]
+						[ "America/St_Johns", "1935-03-30T03:31:00.000Z", "H" ],
+						[ "America/Caracas", "1890-01-01T04:28:00.000Z", "m" ],
+						[ "Asia/Kolkata", "1854-06-27T18:06:32.000Z", "H" ]
 					])/**/) {
 						process.env["TZ"] = zone
 						const date = new Date(text)
-						assert.equal(
-							startOf(date, unit).getTime(),
-							startOf(date, unit, zone).getTime(),
-							zone
-						)
+						assert.equal(startOf(date, unit).getTime(), startOf(date, unit, zone).getTime(), zone)
 					}
 					process.env["TZ"] = "Asia/Seoul"
-					assert.isNaN(
-						startOf(new Date(-8.64e15), "D").getTime()
-					)
+					assert.isNaN(startOf(new Date(-8.64e15), "D").getTime())
 				} finally {
 					process.env["TZ"] = tz
 				}
@@ -293,34 +185,15 @@ describe(
 			"time zone",
 			() => {
 				const date = new Date("2024-07-15T12:00:00.000Z")
+				assert.equal(startOf(date, "D", "Asia/Seoul").getTime(), Date.parse("2024-07-14T15:00:00.000Z"))
+				assert.equal(startOf(date, "D", "UTC").getTime(), Date.parse("2024-07-15T00:00:00.000Z"))
 				assert.equal(
-					startOf(date, "D", "Asia/Seoul").getTime(),
-					Date.parse("2024-07-14T15:00:00.000Z")
-				)
-				assert.equal(
-					startOf(date, "D", "UTC").getTime(),
-					Date.parse("2024-07-15T00:00:00.000Z")
-				)
-				assert.equal(
-					startOf(
-						new Date("2024-03-10T12:00:00.000Z"),
-						"D",
-						"America/New_York"
-					).getTime(),
+					startOf(new Date("2024-03-10T12:00:00.000Z"), "D", "America/New_York").getTime(),
 					Date.parse("2024-03-10T05:00:00.000Z")
 				)
-				assert.equal(
-					startOf(date, "M", "Asia/Seoul").getTime(),
-					Date.parse("2024-06-30T15:00:00.000Z")
-				)
-				assert.equal(
-					startOf(date, "W", "Asia/Seoul").getTime(),
-					Date.parse("2024-07-14T15:00:00.000Z")
-				)
-				assert.equal(
-					startOf(date, "Y", "UTC").getTime(),
-					Date.parse("2024-01-01T00:00:00.000Z")
-				)
+				assert.equal(startOf(date, "M", "Asia/Seoul").getTime(), Date.parse("2024-06-30T15:00:00.000Z"))
+				assert.equal(startOf(date, "W", "Asia/Seoul").getTime(), Date.parse("2024-07-14T15:00:00.000Z"))
+				assert.equal(startOf(date, "Y", "UTC").getTime(), Date.parse("2024-01-01T00:00:00.000Z"))
 			}
 		)
 		it(
@@ -331,14 +204,8 @@ describe(
 				try {
 					process.env["TZ"] = "Asia/Seoul"
 					for (const unit of /** @type {const} */([ "H", "m" ])/**/) {
-						assert.isNaN(
-							startOf(first, unit).getTime(),
-							unit
-						)
-						assert.isNaN(
-							startOf(first, unit, "Asia/Seoul").getTime(),
-							unit
-						)
+						assert.isNaN(startOf(first, unit).getTime(), unit)
+						assert.isNaN(startOf(first, unit, "Asia/Seoul").getTime(), unit)
 					}
 				} finally {
 					if (tz === undefined) {
@@ -353,43 +220,23 @@ describe(
 			"unit that starts inside a daylight saving gap",
 			() => {
 				assert.equal(
-					startOf(
-						new Date("1919-03-31T04:45:00.000Z"),
-						"D",
-						"America/Toronto"
-					).getTime(),
+					startOf(new Date("1919-03-31T04:45:00.000Z"), "D", "America/Toronto").getTime(),
 					Date.parse("1919-03-31T04:30:00.000Z")
 				)
 				assert.equal(
-					startOf(
-						new Date("1987-04-05T03:31:00.000Z"),
-						"H",
-						"America/St_Johns"
-					).getTime(),
+					startOf(new Date("1987-04-05T03:31:00.000Z"), "H", "America/St_Johns").getTime(),
 					Date.parse("1987-04-05T03:31:00.000Z")
 				)
 				assert.equal(
-					startOf(
-						new Date("1974-11-02T14:10:00.000Z"),
-						"H",
-						"Pacific/Chatham"
-					).getTime(),
+					startOf(new Date("1974-11-02T14:10:00.000Z"), "H", "Pacific/Chatham").getTime(),
 					Date.parse("1974-11-02T14:00:00.000Z")
 				)
 				assert.equal(
-					startOf(
-						new Date("1905-12-31T18:38:50.291Z"),
-						"m",
-						"Asia/Kolkata"
-					).getTime(),
+					startOf(new Date("1905-12-31T18:38:50.291Z"), "m", "Asia/Kolkata").getTime(),
 					Date.parse("1905-12-31T18:38:50.000Z")
 				)
 				assert.equal(
-					startOf(
-						new Date("1916-07-01T05:00:30.000Z"),
-						"m",
-						"America/Santiago"
-					).getTime(),
+					startOf(new Date("1916-07-01T05:00:30.000Z"), "m", "America/Santiago").getTime(),
 					Date.parse("1916-07-01T05:00:00.000Z")
 				)
 			}
@@ -398,40 +245,14 @@ describe(
 			"units",
 			() => {
 				const date = new Date(2024, 2, 4, 11, 22, 33, 444)
-				assert.equal(
-					dateToString(startOf(date, "Y")),
-					"2024-01-01T00:00:00.000"
-				)
-				assert.equal(
-					dateToString(startOf(date, "M")),
-					"2024-03-01T00:00:00.000"
-				)
-				assert.equal(
-					dateToString(startOf(date, "W")),
-					"2024-03-04T00:00:00.000"
-				)
-				assert.equal(
-					dateToString(
-						startOf(new Date(2024, 2, 3), "W")
-					),
-					"2024-02-26T00:00:00.000"
-				)
-				assert.equal(
-					dateToString(startOf(date, "D")),
-					"2024-03-04T00:00:00.000"
-				)
-				assert.equal(
-					dateToString(startOf(date, "H")),
-					"2024-03-04T11:00:00.000"
-				)
-				assert.equal(
-					dateToString(startOf(date, "m")),
-					"2024-03-04T11:22:00.000"
-				)
-				assert.equal(
-					dateToString(startOf(date, "s")),
-					"2024-03-04T11:22:33.000"
-				)
+				assert.equal(dateToString(startOf(date, "Y")), "2024-01-01T00:00:00.000")
+				assert.equal(dateToString(startOf(date, "M")), "2024-03-01T00:00:00.000")
+				assert.equal(dateToString(startOf(date, "W")), "2024-03-04T00:00:00.000")
+				assert.equal(dateToString(startOf(new Date(2024, 2, 3), "W")), "2024-02-26T00:00:00.000")
+				assert.equal(dateToString(startOf(date, "D")), "2024-03-04T00:00:00.000")
+				assert.equal(dateToString(startOf(date, "H")), "2024-03-04T11:00:00.000")
+				assert.equal(dateToString(startOf(date, "m")), "2024-03-04T11:22:00.000")
+				assert.equal(dateToString(startOf(date, "s")), "2024-03-04T11:22:33.000")
 			}
 		)
 		it(
@@ -447,13 +268,7 @@ describe(
 						"Asia/Kolkata",
 						"America/New_York"
 					])/**/) {
-						const format = new Intl.DateTimeFormat(
-							"en-US",
-							{
-								timeZone: zone,
-								timeZoneName: "longOffset"
-							}
-						)
+						const format = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" })
 						/**
 						 * @param {number} time
 						 * @returns {string}
@@ -491,11 +306,7 @@ describe(
 										assert.isAtMost(start, date.getTime(), label)
 										assert.isAtLeast(end, date.getTime(), label)
 										assert.isBelow(end - start, length, label)
-										assert.equal(
-											startOf(new Date(end + 1), unit, given).getTime(),
-											end + 1,
-											label
-										)
+										assert.equal(startOf(new Date(end + 1), unit, given).getTime(), end + 1, label)
 									}
 								}
 							}

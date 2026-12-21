@@ -26,22 +26,14 @@ function jsdoc_with(comment, indent, eol, tags) {
 	let rows = `/*${comment.value}*/`.split(line_terminator_regex)
 	if (rows.length < 2 || !/^\/\*\*\s*$/.test(row_at(0)) || !/^\s*\*\/$/.test(row_at(rows.length - 1))) {
 		const body = comment.value.slice(1).split(line_terminator_regex)
-			.map(
-				row => row.replace(/^\s*\*?\s?/, "").trimEnd()
-			)
+			.map(row => row.replace(/^\s*\*?\s?/, "").trimEnd())
 		while (body[0] === "") {
 			body.shift()
 		}
 		while (body.at(-1) === "") {
 			body.pop()
 		}
-		rows = [
-			"/**",
-			...body.map(
-				row => `${indent} * ${row}`.trimEnd()
-			),
-			`${indent} */`
-		]
+		rows = [ "/**", ...body.map(row => `${indent} * ${row}`.trimEnd()), `${indent} */` ]
 	}
 	for (const { index, tag } of tags) {
 		const rows_end = rows.length - 1
@@ -63,9 +55,7 @@ function jsdoc_with(comment, indent, eol, tags) {
 				? first.start
 				: /** @type {{ end: number, start: number }} */(blocks[Math.min(index, blocks.length) - 1])/**/.end
 		} else {
-			const tag_at = rows.findIndex(
-				row => tag_after_param_regex.test(row)
-			)
+			const tag_at = rows.findIndex(row => tag_after_param_regex.test(row))
 			if (tag_at >= 0) {
 				at = tag_at
 			}
@@ -94,13 +84,9 @@ export default {
 			FunctionDeclaration(node) {
 				/** @type {{ comment: import("estree").Comment, index: number, name: string, type: string }[]} */
 				const named = []
-				const data = {
-					name: node.id?.name ?? "default"
-				}
+				const data = { name: node.id?.name ?? "default" }
 				for (const [ index, param ] of node.params.entries()) {
-					const comment = source_code.getCommentsBefore(param).findLast(
-						item => item.type == "Block" && type_regex.test(item.value)
-					)
+					const comment = source_code.getCommentsBefore(param).findLast(item => item.type == "Block" && type_regex.test(item.value))
 					if (!comment) {
 						continue
 					}
@@ -150,22 +136,15 @@ export default {
 				const anchor = jsdoc ? comment_range(jsdoc)[0] : start
 				const indent = text.slice(line_start_of(anchor), anchor)
 				if (!space_regex.test(indent)) {
-					context.report(
-						{ data, loc, messageId: "hand" }
-					)
+					context.report({ data, loc, messageId: "hand" })
 					return
 				}
 				const eol = text.match(line_terminator_regex)?.[0] ?? "\n"
 				const tags = named.filter(
-					item => !jsdoc || !new RegExp(
-						`@param\\s+(?:\\{[^]*?\\}\\s+)?\\[?${escape_regex(item.name)}(?![\\w$])`
-					).test(jsdoc.value)
+					item => !jsdoc || !new RegExp(`@param\\s+(?:\\{[^]*?\\}\\s+)?\\[?${escape_regex(item.name)}(?![\\w$])`).test(jsdoc.value)
 				).map(
 					item => (
-						{
-							index: item.index,
-							tag: `@param ${item.type} ${item.name}`
-						}
+						{ index: item.index, tag: `@param ${item.type} ${item.name}` }
 					)
 				)
 				context.report(
@@ -184,10 +163,7 @@ export default {
 							)
 							if (jsdoc) {
 								fixes.push(
-									fixer.replaceTextRange(
-										comment_range(jsdoc),
-										jsdoc_with(jsdoc, indent, eol, tags)
-									)
+									fixer.replaceTextRange(comment_range(jsdoc), jsdoc_with(jsdoc, indent, eol, tags))
 								)
 							} else {
 								fixes.push(
@@ -229,9 +205,7 @@ export default {
 		 */
 		function starts_line(comment) {
 			const start = comment_range(comment)[0]
-			return space_regex.test(
-				text.slice(line_start_of(start), start)
-			)
+			return space_regex.test(text.slice(line_start_of(start), start))
 		}
 	},
 	meta: {

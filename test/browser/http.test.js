@@ -10,11 +10,7 @@ describe(
 			"closes a live ndjson stream when the loop is left",
 			async () => {
 				/** @type {AsyncIterable<unknown>} */
-				const lines = await create().get(
-					"/ndjson-live",
-					{ key: "browser-ndjson" },
-					{ as: "ndjson" }
-				)
+				const lines = await create().get("/ndjson-live", { key: "browser-ndjson" }, { as: "ndjson" })
 				/** @type {unknown[]} */
 				const seen = []
 				for await (const line of lines) {
@@ -23,10 +19,7 @@ describe(
 						break
 					}
 				}
-				assert.deepEqual(
-					seen,
-					[ { n: 1 }, { n: 2 }, { n: 3 } ]
-				)
+				assert.deepEqual(seen, [ { n: 1 }, { n: 2 }, { n: 3 } ])
 				await sleep(50)
 			}
 		)
@@ -36,30 +29,17 @@ describe(
 				/** @type {Progress[]} */
 				const progress = []
 				/** @type {number[]} */
-				const numbers = await create().get(
-					"/gzip",
-					{},
-					{
-						progress: value => progress.push(value)
-					}
-				)
+				const numbers = await create().get("/gzip", {}, { progress: value => progress.push(value) })
 				assert.equal(numbers.length, 2000)
 				assert.isUndefined(progress[0]?.total)
-				assert.equal(
-					progress[progress.length - 1]?.ratio,
-					1
-				)
+				assert.equal(progress[progress.length - 1]?.ratio, 1)
 			}
 		)
 		it(
 			"reads a file name from a real Content-Disposition",
 			async () => {
 				/** @type {DownloadedFile} */
-				const file = await create().get(
-					"/file",
-					{ lang: 1 },
-					{ as: "file" }
-				)
+				const file = await create().get("/file", { lang: 1 }, { as: "file" })
 				assert.equal(file.name, "€ rates.txt")
 				assert.instanceOf(file.blob, Blob)
 				assert.isAbove(file.blob.size, 0)
@@ -77,9 +57,7 @@ describe(
 					"Äß Müßig.txt",
 					"¿Qué?.txt"
 				]
-				const raw = names.map(
-					name => name.charCodeAt(0) < 0x100 ? name : encode_cp949(name)
-				)
+				const raw = names.map(name => name.charCodeAt(0) < 0x100 ? name : encode_cp949(name))
 				const api = http(
 					{
 						base,
@@ -94,15 +72,8 @@ describe(
 					}
 				)
 				/** @type {DownloadedFile[]} */
-				const files = await Promise.all(
-					raw.map(
-						(_, i) => api.get("/:i", { i }, { as: "file" })
-					)
-				)
-				assert.deepEqual(
-					files.map(file => file.name),
-					names
-				)
+				const files = await Promise.all(raw.map((_, i) => api.get("/:i", { i }, { as: "file" })))
+				assert.deepEqual(files.map(file => file.name), names)
 			}
 		)
 		it(
@@ -119,10 +90,7 @@ describe(
 				}
 				assert.equal(events[0]?.id, "1")
 				assert.equal(events[1]?.id, "2")
-				assert.include(
-					/** @type {string} */(events[1]?.data)/**/,
-					"text/event-stream 1"
-				)
+				assert.include(/** @type {string} */(events[1]?.data)/**/, "text/event-stream 1")
 				assert.equal(stream.lastEventId, "2")
 			}
 		)
@@ -131,41 +99,19 @@ describe(
 			async () => {
 				/** @type {Progress[]} */
 				const progress = []
-				const data = await create().get(
-					"/big",
-					{},
-					{
-						as: "arrayBuffer",
-						progress: value => progress.push(value)
-					}
-				)
-				assert.equal(
-					/** @type {ArrayBuffer} */(data)/**/.byteLength,
-					64 * 1024
-				)
+				const data = await create().get("/big", {}, { as: "arrayBuffer", progress: value => progress.push(value) })
+				assert.equal(/** @type {ArrayBuffer} */(data)/**/.byteLength, 64 * 1024)
 				assert.isAbove(progress.length, 1)
 				assert.equal(progress[0]?.total, 64 * 1024)
-				assert.equal(
-					progress[progress.length - 1]?.ratio,
-					1
-				)
+				assert.equal(progress[progress.length - 1]?.ratio, 1)
 			}
 		)
 		it(
 			"sends credentials across origins",
 			async () => {
 				/** @type {{ headers: Record<string, string> }} */
-				const echo = await create({ credentials: "include" }).post(
-					"/echo",
-					{ a: 1 },
-					{
-						headers: { "X-Trace": "browser" }
-					}
-				)
-				assert.equal(
-					echo.headers["x-trace"],
-					"browser"
-				)
+				const echo = await create({ credentials: "include" }).post("/echo", { a: 1 }, { headers: { "X-Trace": "browser" } })
+				assert.equal(echo.headers["x-trace"], "browser")
 			}
 		)
 		it(
@@ -173,10 +119,7 @@ describe(
 			async () => {
 				const error = await rejection(create().get("/no-cors"))
 				assert.instanceOf(error, NetworkError)
-				assert.equal(
-					/** @type {NetworkError} */(error)/**/.request.method,
-					"GET"
-				)
+				assert.equal(/** @type {NetworkError} */(error)/**/.request.method, "GET")
 			}
 		)
 		/**
@@ -192,19 +135,14 @@ describe(
 		 */
 		function rejection(promise) {
 			return Promise.resolve(promise)
-				.then(
-					() => assert.fail("No error occurred"),
-					error => error
-				)
+				.then(() => assert.fail("No error occurred"), error => error)
 		}
 		/**
 		 * @param {number} ms
 		 * @returns {Promise<void>}
 		 */
 		function sleep(ms) {
-			return new Promise(
-				resolve => setTimeout(resolve, ms)
-			)
+			return new Promise(resolve => setTimeout(resolve, ms))
 		}
 	}
 )

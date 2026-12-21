@@ -1,24 +1,9 @@
-import {
-	HttpError,
-	NetworkError,
-	TimeoutError
-} from "../errors.js"
+import { HttpError, NetworkError, TimeoutError } from "../errors.js"
 import { check_options } from "../options.js"
-const idempotent_methods = new Set(
-	[
-		"DELETE",
-		"GET",
-		"HEAD",
-		"OPTIONS",
-		"PUT",
-		"TRACE"
-	]
-)
+const idempotent_methods = new Set([ "DELETE", "GET", "HEAD", "OPTIONS", "PUT", "TRACE" ])
 const max_delay = 30000
 const max_retry_after = 60000
-const retry_statuses = new Set(
-	[ 408, 425, 429, 500, 502, 503, 504 ]
-)
+const retry_statuses = new Set([ 408, 425, 429, 500, 502, 503, 504 ])
 /**
  * @param {unknown} delay
  * @param {string} name
@@ -28,9 +13,7 @@ function check_delay(delay, name) {
 	if (delay == null || typeof delay == "function" || typeof delay == "number" && delay >= 0) {
 		return
 	}
-	throw TypeError(
-		`${name} must be non-negative milliseconds or a function`
-	)
+	throw TypeError(`${name} must be non-negative milliseconds or a function`)
 }
 /**
  * @param {unknown} reconnect
@@ -42,27 +25,15 @@ export function check_reconnect(reconnect, kind) {
 		return
 	}
 	if (typeof reconnect != "object") {
-		throw TypeError(
-			`The reconnect of ${kind}() must be a boolean or { count, delay }`
-		)
+		throw TypeError(`The reconnect of ${kind}() must be a boolean or { count, delay }`)
 	}
-	check_options(
-		reconnect,
-		[ "count", "delay" ],
-		kind,
-		"reconnect."
-	)
+	check_options(reconnect, [ "count", "delay" ], kind, "reconnect.")
 	/** @type {import("../../public.js").ReconnectOptions} */
 	const { count, delay } = reconnect
 	if (count != null && !is_count(count)) {
-		throw TypeError(
-			`The reconnect count of ${kind}() must be a non-negative integer or Infinity`
-		)
+		throw TypeError(`The reconnect count of ${kind}() must be a non-negative integer or Infinity`)
 	}
-	check_delay(
-		delay,
-		`The reconnect delay of ${kind}()`
-	)
+	check_delay(delay, `The reconnect delay of ${kind}()`)
 }
 /**
  * @param {unknown} retry
@@ -75,9 +46,7 @@ export function check_retry(retry, kind) {
 	}
 	if (typeof retry == "number") {
 		if (!is_count(retry)) {
-			throw TypeError(
-				`The retry count of ${kind}() must be a non-negative integer or Infinity`
-			)
+			throw TypeError(`The retry count of ${kind}() must be a non-negative integer or Infinity`)
 		}
 		return
 	}
@@ -86,26 +55,14 @@ export function check_retry(retry, kind) {
 			`The retry of ${kind}() must be a non-negative integer or { count, delay, when }`
 		)
 	}
-	check_options(
-		retry,
-		[ "count", "delay", "when" ],
-		kind,
-		"retry."
-	)
+	check_options(retry, [ "count", "delay", "when" ], kind, "retry.")
 	const { count, delay, when } = /** @type {import("../../public.js").RetryOptions} */(retry)/**/
 	if (!is_count(count)) {
-		throw TypeError(
-			`The retry count of ${kind}() must be a non-negative integer or Infinity`
-		)
+		throw TypeError(`The retry count of ${kind}() must be a non-negative integer or Infinity`)
 	}
-	check_delay(
-		delay,
-		`The retry delay of ${kind}()`
-	)
+	check_delay(delay, `The retry delay of ${kind}()`)
 	if (when != null && typeof when != "function") {
-		throw TypeError(
-			`The retry when of ${kind}() must be a function`
-		)
+		throw TypeError(`The retry when of ${kind}() must be a function`)
 	}
 }
 /**
@@ -113,10 +70,7 @@ export function check_retry(retry, kind) {
  * @returns {number}
  */
 function get_backoff(attempt) {
-	const base = Math.min(
-		500 * 2 ** (attempt - 1),
-		max_delay
-	)
+	const base = Math.min(500 * 2 ** (attempt - 1), max_delay)
 	return base / 2 + Math.random() * base / 2
 }
 /**
@@ -125,10 +79,7 @@ function get_backoff(attempt) {
  * @returns {number}
  */
 export function get_reconnect_delay(error, failures) {
-	return Math.max(
-		get_backoff(failures),
-		read_retry_after(error) ?? 0
-	)
+	return Math.max(get_backoff(failures), read_retry_after(error) ?? 0)
 }
 /**
  * @param {import("../../public.js").ReconnectOptions | boolean | undefined} reconnect

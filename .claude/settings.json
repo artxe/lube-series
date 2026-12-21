@@ -34,6 +34,18 @@
           }
         ],
         "matcher": "Edit|Write|NotebookEdit|Agent|Task"
+      },
+      {
+        "hooks": [
+          {
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/scripts/shell_guard.js"
+            ],
+            "command": "node",
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash|PowerShell"
       }
     ],
     "Stop": [
@@ -71,6 +83,7 @@
       "Bash(awk *)",
       "Bash(cat *)",
       "Bash(cd *)",
+      "Bash(claude --version)",
       "Bash(cmp *)",
       "Bash(cp *)",
       "Bash(curl *://127.0.0.1*)",
@@ -108,6 +121,7 @@
       "Bash(netstat -an -p tcp)",
       "Bash(netstat -ano -p tcp)",
       "Bash(node *)",
+      "Bash(node .claude/scripts/*)",
       "Bash(node .tmp/*)",
       "Bash(npm *)",
       "Bash(nproc)",
@@ -183,6 +197,7 @@
       "PowerShell(Write-Host *)",
       "PowerShell(Write-Output *)",
       "PowerShell(cd *)",
+      "PowerShell(claude --version)",
       "PowerShell(curl.exe *://127.0.0.1*)",
       "PowerShell(curl.exe *://localhost*)",
       "PowerShell(echo *)",
@@ -203,6 +218,7 @@
       "PowerShell(netstat -an -p tcp)",
       "PowerShell(netstat -ano -p tcp)",
       "PowerShell(node *)",
+      "PowerShell(node .claude/scripts/*)",
       "PowerShell(node .tmp/*)",
       "PowerShell(npm *)",
       "PowerShell(npx *)",

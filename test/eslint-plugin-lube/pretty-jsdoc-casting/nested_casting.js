@@ -5,19 +5,11 @@
  */
 export function cases(valid, invalid) {
 	valid.push(
-		{
-			code: "var v = /** @type {A} */(a)/**//**/"
-		},
-		{
-			code: "var v = /** @type {X} */(/** @type {A} */(a)/**/.b)/**/"
-		},
+		{ code: "var v = /** @type {A} */(a)/**//**/" },
+		{ code: "var v = /** @type {X} */(/** @type {A} */(a)/**/.b)/**/" },
 		{ code: "var v = (a)" },
-		{
-			code: "var v = /** @type {A} */(/** @type {B} */(a))/**/"
-		},
-		{
-			code: "var v = (/** @type {A} */(a)/**/)"
-		}
+		{ code: "var v = /** @type {A} */(/** @type {B} */(a))/**/" },
+		{ code: "var v = (/** @type {A} */(a)/**/)" }
 	)
 	invalid.push(
 		{
@@ -32,10 +24,7 @@ export function cases(valid, invalid) {
 		},
 		{
 			code: "var v = /** @type {X} */(/** @type {A} */(a).b)",
-			errors: [
-				{ messageId: "marker" },
-				{ messageId: "marker" }
-			],
+			errors: [ { messageId: "marker" }, { messageId: "marker" } ],
 			output: "var v = /** @type {X} */(/** @type {A} */(a)/**/.b)/**/"
 		},
 		{
@@ -45,10 +34,7 @@ export function cases(valid, invalid) {
 		},
 		{
 			code: "var v = /** @type {X} */(a + /** @type {B} */(b))",
-			errors: [
-				{ messageId: "marker" },
-				{ messageId: "marker" }
-			],
+			errors: [ { messageId: "marker" }, { messageId: "marker" } ],
 			output: "var v = /** @type {X} */(a + /** @type {B} */(b)/**/)/**/"
 		}
 	)

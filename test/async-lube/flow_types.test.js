@@ -2,10 +2,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import ts from "typescript"
 import { assert, describe, it } from "vitest"
-const root = join(
-	dirname(fileURLToPath(import.meta.url)),
-	"../.."
-)
+const root = join(dirname(fileURLToPath(import.meta.url)), "../..")
 /**
  * @param {string} code
  * @returns {string[]}
@@ -14,38 +11,19 @@ function type_errors(code) {
 	const config = ts.getParsedCommandLineOfConfigFile(
 		join(root, "tsconfig.json"),
 		{},
-		{
-			...ts.sys,
-			onUnRecoverableConfigFileDiagnostic: () => {}
-		}
+		{ ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} }
 	)
-	const file = join(
-		root,
-		"syntax",
-		"flow_types_fixture.ts"
-	).replace(/\\/g, "/")
-	const host = ts.createCompilerHost(
-		/** @type {ts.ParsedCommandLine} */(config)/**/.options
-	)
-	const {
-		fileExists,
-		getSourceFile,
-		readFile
-	} = host
+	const file = join(root, "syntax", "flow_types_fixture.ts").replace(/\\/g, "/")
+	const host = ts.createCompilerHost(/** @type {ts.ParsedCommandLine} */(config)/**/.options)
+	const { fileExists, getSourceFile, readFile } = host
 	host.fileExists = name => name == file || fileExists(name)
 	host.readFile = name => name == file ? code : readFile(name)
 	host.getSourceFile = (name, version, ...rest) => name == file
 		? ts.createSourceFile(name, code, version)
 		: getSourceFile(name, version, ...rest)
-	const program = ts.createProgram(
-		[ file ],
-		/** @type {ts.ParsedCommandLine} */(config)/**/.options,
-		host
-	)
+	const program = ts.createProgram([ file ], /** @type {ts.ParsedCommandLine} */(config)/**/.options, host)
 	return ts.getPreEmitDiagnostics(program)
-		.map(
-			diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")
-		)
+		.map(diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"))
 }
 describe(
 	"flow types",
@@ -66,14 +44,8 @@ describe(
 					].join("\n")
 				)
 				assert.lengthOf(errors, 2)
-				assert.include(
-					errors[0],
-					"The state of the sub-flow does not match"
-				)
-				assert.include(
-					errors[1],
-					"Type '\"timeout\"' is not assignable to type 'Caught<boolean>'"
-				)
+				assert.include(errors[0], "The state of the sub-flow does not match")
+				assert.include(errors[1], "Type '\"timeout\"' is not assignable to type 'Caught<boolean>'")
 			},
 			30000
 		)

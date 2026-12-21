@@ -26,36 +26,28 @@ export function cases(valid, invalid) {
 	invalid.push(
 		{
 			code: "<script>\n\tconst fooBar = 1\n</script>\n<p>{fooBar}</p>",
-			errors: [
-				...new Array(2).fill({ messageId: "rename" })
-			],
+			errors: [ ...new Array(2).fill({ messageId: "rename" }) ],
 			filename: "a.svelte",
 			languageOptions: language_options,
 			output: "<script>\n\tconst foo_bar = 1\n</script>\n<p>{foo_bar}</p>"
 		},
 		{
 			code: "<script>\n\tconst fooBar = 1\n</script>\n<Comp {fooBar} />",
-			errors: [
-				...new Array(2).fill({ messageId: "rename" })
-			],
+			errors: [ ...new Array(2).fill({ messageId: "rename" }) ],
 			filename: "a.svelte",
 			languageOptions: language_options,
 			output: "<script>\n\tconst foo_bar = 1\n</script>\n<Comp fooBar={foo_bar} />"
 		},
 		{
 			code: "<script>\n\tconst fooBar = 1\n</script>\n<Comp attr={fooBar} {...fooBar} />",
-			errors: [
-				...new Array(3).fill({ messageId: "rename" })
-			],
+			errors: [ ...new Array(3).fill({ messageId: "rename" }) ],
 			filename: "a.svelte",
 			languageOptions: language_options,
 			output: "<script>\n\tconst foo_bar = 1\n</script>\n<Comp attr={foo_bar} {...foo_bar} />"
 		},
 		{
 			code: "<script>\n\tconst fooBar = []\n</script>\n{#if fooBar}a{/if}\n{#each fooBar as v}{v}{/each}\n{#key fooBar}x{/key}",
-			errors: [
-				...new Array(4).fill({ messageId: "rename" })
-			],
+			errors: [ ...new Array(4).fill({ messageId: "rename" }) ],
 			filename: "a.svelte",
 			languageOptions: language_options,
 			output: "<script>\n\tconst foo_bar = []\n</script>\n{#if foo_bar}a{/if}\n{#each foo_bar as v}{v}{/each}\n{#key foo_bar}x{/key}"

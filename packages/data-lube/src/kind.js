@@ -1,9 +1,5 @@
 /** @import { Prototype } from "../private.js" */
-const {
-	getOwnPropertyDescriptor,
-	getOwnPropertyNames,
-	getPrototypeOf
-} = Object
+const { getOwnPropertyDescriptor, getOwnPropertyNames, getPrototypeOf } = Object
 const global = /** @type {typeof globalThis & Partial<Record<string, { prototype: Prototype }>>} */(globalThis)/**/
 const object_prototype = Object.prototype
 const to_string = object_prototype.toString
@@ -19,20 +15,14 @@ function getter(constructor, key) {
 	return /** @type {{ get: (this: unknown) => R }} */(getOwnPropertyDescriptor(constructor.prototype, key))/**/.get
 }
 /** @type {(this: unknown) => string | undefined} */
-const typed_array_name = getter(
-	getPrototypeOf(Uint8Array),
-	Symbol.toStringTag
-)
+const typed_array_name = getter(getPrototypeOf(Uint8Array), Symbol.toStringTag)
 const array_buffer_byte_length = getter(ArrayBuffer, "byteLength")
 const data_view_buffer = getter(DataView, "buffer")
 const dom_exception_code = global.DOMException && getter(global.DOMException, "code")
 const map_size = getter(Map, "size")
 const regexp_source = getter(RegExp, "source")
 const set_size = getter(Set, "size")
-const shared_array_buffer_byte_length = global.SharedArrayBuffer && getter(
-	global.SharedArrayBuffer,
-	"byteLength"
-)
+const shared_array_buffer_byte_length = global.SharedArrayBuffer && getter(global.SharedArrayBuffer, "byteLength")
 const names = new Set(
 	[
 		"Array",
@@ -65,10 +55,7 @@ for (const name of names) {
 		kinds.set(global[name].prototype, name)
 	}
 }
-kinds.set(
-	getPrototypeOf(Uint8Array.prototype),
-	"TypedArray"
-)
+kinds.set(getPrototypeOf(Uint8Array.prototype), "TypedArray")
 /** @type {Set<Prototype>} */
 const builtins = new Set(kinds.keys())
 for (const name of [
@@ -244,9 +231,7 @@ function sparse_indices(array) {
 	}
 	let present = 0
 	for (let i = 1; i <= 16; i++) {
-		if (Math.floor(
-			length * (Math.imul(i, 0x9e3779b1) >>> 0) / 0x100000000
-		) in array) {
+		if (Math.floor(length * (Math.imul(i, 0x9e3779b1) >>> 0) / 0x100000000) in array) {
 			present++
 		}
 	}

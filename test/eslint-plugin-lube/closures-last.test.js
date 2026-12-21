@@ -12,12 +12,7 @@ new RuleTester().run(
 		invalid: [
 			{
 				code: "function outer() {\n\tfunction inner() {}\n\treturn inner\n}",
-				errors: [
-					{
-						data: { name: "inner" },
-						messageId: "last"
-					}
-				],
+				errors: [ { data: { name: "inner" }, messageId: "last" } ],
 				output: "function outer() {\n\treturn inner\n\tfunction inner() {}\n}"
 			},
 			{
@@ -27,10 +22,7 @@ new RuleTester().run(
 			},
 			{
 				code: "function f() {\n\tfunction a() {}\n\tconst x = 1\n\tfunction b() {}\n\treturn x\n}",
-				errors: [
-					{ messageId: "last" },
-					{ messageId: "last" }
-				],
+				errors: [ { messageId: "last" }, { messageId: "last" } ],
 				output: "function f() {\n\tconst x = 1\n\treturn x\n\tfunction a() {}\n\tfunction b() {}\n}"
 			},
 			{
@@ -45,11 +37,7 @@ new RuleTester().run(
 			},
 			{
 				code: "function f() {\n\tfunction g(a: string): void\n\tfunction g(a: number): void\n\tfunction g(a: string | number) {}\n\treturn g\n}",
-				errors: [
-					{ messageId: "last" },
-					{ messageId: "last" },
-					{ messageId: "last" }
-				],
+				errors: [ { messageId: "last" }, { messageId: "last" }, { messageId: "last" } ],
 				languageOptions: { parser: ts_parser },
 				output: "function f() {\n\treturn g\n\tfunction g(a: string): void\n\tfunction g(a: number): void\n\tfunction g(a: string | number) {}\n}"
 			},
@@ -75,10 +63,7 @@ new RuleTester().run(
 			},
 			{
 				code: "function a() {\n\tfunction b() {\n\t\tfunction c() {}\n\t\treturn c\n\t}\n\treturn b\n}",
-				errors: [
-					{ messageId: "last" },
-					{ messageId: "last" }
-				],
+				errors: [ { messageId: "last" }, { messageId: "last" } ],
 				output: "function a() {\n\treturn b\n\tfunction b() {\n\t\treturn c\n\t\tfunction c() {}\n\t}\n}"
 			},
 			{
@@ -108,10 +93,7 @@ new RuleTester().run(
 			},
 			{
 				code: "function f() {\n\tconst b = 1\n\tfunction a() {}\n\t// c\n\t[ b ].map(a)\n\tfunction d() {}\n\t`${b}`.at(0)\n}",
-				errors: [
-					{ messageId: "last" },
-					{ messageId: "last" }
-				],
+				errors: [ { messageId: "last" }, { messageId: "last" } ],
 				output: "function f() {\n\tconst b = 1\n\t// c\n\t;[ b ].map(a)\n\t;`${b}`.at(0)\n\tfunction a() {}\n\tfunction d() {}\n}"
 			},
 			{
@@ -158,15 +140,10 @@ function fix_closures_last(code, rules) {
 		{
 			languageOptions: { parser: ts_parser },
 			plugins: { lube },
-			rules: {
-				"lube/closures-last": "error",
-				...rules
-			}
+			rules: { "lube/closures-last": "error", ...rules }
 		}
 	)
-		.filter(
-			message => message.ruleId == "lube/closures-last"
-		)
+		.filter(message => message.ruleId == "lube/closures-last")
 	const fix = /** @type {NonNullable<(typeof messages)[number]["fix"]>} */(messages[0]?.fix)/**/
 	return code.slice(0, fix.range[0]) + fix.text + code.slice(fix.range[1])
 }
@@ -199,15 +176,7 @@ describe(
 			"keeps the source order when ascii-order skips declarations",
 			() => {
 				assert.equal(
-					fix_closures_last(
-						code,
-						{
-							"lube/ascii-order": [
-								"error",
-								{ checkDeclarations: false }
-							]
-						}
-					),
+					fix_closures_last(code, { "lube/ascii-order": [ "error", { checkDeclarations: false } ] }),
 					"function f() {\n\tx()\n\tfunction b() {}\n\tfunction a() {}\n}"
 				)
 			}
@@ -216,10 +185,7 @@ describe(
 			"moves functions in ascii-order's order when it checks declarations",
 			() => {
 				assert.equal(
-					fix_closures_last(
-						code,
-						{ "lube/ascii-order": "error" }
-					),
+					fix_closures_last(code, { "lube/ascii-order": "error" }),
 					"function f() {\n\tx()\n\tfunction a() {}\n\tfunction b() {}\n}"
 				)
 			}

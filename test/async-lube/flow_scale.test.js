@@ -23,37 +23,18 @@ describe(
 				)
 				const controller = new AbortController()
 				const run = flow().add(hang, { name: "hang" })
-					.run(
-						items,
-						{ signal: controller.signal }
-					)
-				await new Promise(
-					resolve => setImmediate(resolve)
-				)
+					.run(items, { signal: controller.signal })
+				await new Promise(resolve => setImmediate(resolve))
 				assert.equal(run.nodes["hang"], "running")
-				assert.equal(
-					getEventListeners(controller.signal, "abort").length,
-					1
-				)
-				assert.equal(
-					getEventListeners(
-						/** @type {AbortSignal} */(signals[0])/**/,
-						"abort"
-					).length,
-					1
-				)
+				assert.equal(getEventListeners(controller.signal, "abort").length, 1)
+				assert.equal(getEventListeners(/** @type {AbortSignal} */(signals[0])/**/, "abort").length, 1)
 				controller.abort("closed")
 				await run.catch(() => {})
 				assert.equal(run.status, "cancelled")
 				assert.equal(signals.length, items.length)
-				assert.isTrue(
-					signals.every(signal => signal.aborted)
-				)
+				assert.isTrue(signals.every(signal => signal.aborted))
 				assert.equal(new Set(signals).size, 1)
-				assert.equal(
-					getEventListeners(controller.signal, "abort").length,
-					0
-				)
+				assert.equal(getEventListeners(controller.signal, "abort").length, 0)
 			},
 			20000
 		)
@@ -106,20 +87,11 @@ describe(
 							wide = wide.add(node, root)
 						}
 						at = performance.now()
-						const fanned = wide.run(
-							void 0,
-							{ signal: controller.signal }
-						)
+						const fanned = wide.run(void 0, { signal: controller.signal })
 						assert.equal(await fanned, 2)
 						const spread = performance.now() - at
-						assert.equal(
-							Object.keys(fanned.results).length,
-							size + 1
-						)
-						assert.equal(
-							getEventListeners(controller.signal, "abort").length,
-							0
-						)
+						assert.equal(Object.keys(fanned.results).length, size + 1)
+						assert.equal(getEventListeners(controller.signal, "abort").length, 0)
 						return [ built, ran, reloaded, spread ]
 						/** @returns {number} */
 						function root() {
@@ -129,11 +101,7 @@ describe(
 					2500,
 					20000
 				)
-				assert.isBelow(
-					Math.max(...ratios),
-					32,
-					ratios.join(" ")
-				)
+				assert.isBelow(Math.max(...ratios), 32, ratios.join(" "))
 			},
 			60000
 		)
@@ -145,11 +113,7 @@ describe(
 						const message = flow.input("message")
 						const queued = flow()
 							.add(message)
-							.add(
-								handle,
-								message,
-								{ overlap: "queue" }
-							)
+							.add(handle, message, { overlap: "queue" })
 							.run()
 						const started = performance.now()
 						for (let i = 0; i < size; i++) {
@@ -168,34 +132,22 @@ describe(
 					5000,
 					40000
 				)
-				assert.isBelow(
-					Math.max(...queues),
-					32,
-					queues.join(" ")
-				)
+				assert.isBelow(Math.max(...queues), 32, queues.join(" "))
 				const batches = await growth(
 					async size => {
 						const approve = flow.input("approve")
 						const review = flow()
 							.add(summarize)
 							.add(approve, summarize)
-						const reviews = flow().add(
-							flow.each(review),
-							{ name: "review" }
-						)
+						const reviews = flow().add(flow.each(review), { name: "review" })
 						const nested = flow()
 							.add(reviews, { name: "batch" })
-							.run(
-								Array.from({ length: size }, (_, i) => i)
-							)
+							.run(Array.from({ length: size }, (_, i) => i))
 						await nested.idle()
 						assert.equal(nested.status, "waiting")
 						const sending = performance.now()
 						for (let i = 0; i < size; i++) {
-							nested.send(
-								`batch.review.${i}.approve`,
-								true
-							)
+							nested.send(`batch.review.${i}.approve`, true)
 						}
 						await nested
 						return [ performance.now() - sending ]
@@ -211,11 +163,7 @@ describe(
 					500,
 					4000
 				)
-				assert.isBelow(
-					Math.max(...batches),
-					32,
-					batches.join(" ")
-				)
+				assert.isBelow(Math.max(...batches), 32, batches.join(" "))
 				/** @type {DynamicFlow} */
 				let wide = flow().add(root)
 				for (const node of steps(200000)) {
@@ -243,13 +191,8 @@ describe(
 			const order = reverse ? [ ...nodes.keys() ].reverse() : [ ...nodes.keys() ]
 			for (const i of order) {
 				definition = i
-					? definition.add(
-						/** @type {Ref} */(nodes[i])/**/,
-						/** @type {Ref} */(nodes[i - 1])/**/
-					)
-					: definition.add(
-						/** @type {Ref} */(nodes[i])/**/
-					)
+					? definition.add(/** @type {Ref} */(nodes[i])/**/, /** @type {Ref} */(nodes[i - 1])/**/)
+					: definition.add(/** @type {Ref} */(nodes[i])/**/)
 			}
 			return /** @type {import("async-lube").Flow<unknown, number>} */(/** @type {unknown} */(definition))/**/
 		}
@@ -261,9 +204,7 @@ describe(
 		 */
 		async function growth(work, small, large) {
 			const low = await best(small)
-			return (await best(large)).map(
-				(ms, phase) => ms / Math.max(low[phase] ?? 0, 1)
-			)
+			return (await best(large)).map((ms, phase) => ms / Math.max(low[phase] ?? 0, 1))
 			/**
 			 * @param {number} size
 			 * @returns {Promise<number[]>}

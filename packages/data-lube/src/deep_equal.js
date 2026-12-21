@@ -1,12 +1,7 @@
 /** @import { BisimGroup, BisimNode, HashGroups, Memo, Prototype } from "../private.js" */
 import { drafts, snapshot } from "./draft.js"
 import { hash_candidates, hash_groups } from "./hash.js"
-import {
-	foreign_kind,
-	prototype_kind,
-	resolve,
-	sparse_indices
-} from "./kind.js"
+import { foreign_kind, prototype_kind, resolve, sparse_indices } from "./kind.js"
 const { getPrototypeOf, keys } = Object
 const array_prototype = Array.prototype
 const has_own = Object.prototype.hasOwnProperty
@@ -152,14 +147,7 @@ function compare_objects(a, b, proto, memo) {
 }
 /** @returns {Memo} */
 function create_memo() {
-	return {
-		assumed: 0,
-		attempts: 0,
-		budget: 100000,
-		depth: 0,
-		matched: 0,
-		tentative: 0
-	}
+	return { assumed: 0, attempts: 0, budget: 100000, depth: 0, matched: 0, tentative: 0 }
 }
 /**
  * @param {BisimNode} node
@@ -360,10 +348,7 @@ function equal_maps(a, b, memo) {
 			unmatched.push(key)
 		} else if (a.size == 1) {
 			return equal(value, b.get(key), memo)
-		} else if (!attempt(
-			memo,
-			() => equal(value, b.get(key), memo)
-		)) {
+		} else if (!attempt(memo, () => equal(value, b.get(key), memo))) {
 			unmatched ??= []
 			unmatched.push(key)
 			mismatched ??= new Set()
@@ -446,22 +431,14 @@ function equal_other(a, b, proto, memo) {
 	}
 	switch (kind) {
 	case "Array":
-		return equal_arrays(
-			/** @type {unknown[]} */(a)/**/,
-			/** @type {unknown[]} */(b)/**/,
-			memo
-		)
+		return equal_arrays(/** @type {unknown[]} */(a)/**/, /** @type {unknown[]} */(b)/**/, memo)
 	case "ArrayBuffer":
 	case "SharedArrayBuffer":
 		return /** @type {ArrayBufferLike} */(a)/**/.byteLength === /** @type {ArrayBufferLike} */(b)/**/.byteLength
 			&& (
 				!/** @type {ArrayBufferLike} */(a)/**/.byteLength || equal_bytes(
-					new Uint8Array(
-						/** @type {ArrayBufferLike} */(a)/**/
-					),
-					new Uint8Array(
-						/** @type {ArrayBufferLike} */(b)/**/
-					)
+					new Uint8Array(/** @type {ArrayBufferLike} */(a)/**/),
+					new Uint8Array(/** @type {ArrayBufferLike} */(b)/**/)
 				)
 			)
 			&& equal_keys(a, b, memo)
@@ -478,11 +455,7 @@ function equal_other(a, b, proto, memo) {
 		)
 			&& equal_keys(a, b, memo)
 	case "Date":
-		return equal(
-			Date.prototype.getTime.call(a),
-			Date.prototype.getTime.call(b),
-			memo
-		)
+		return equal(Date.prototype.getTime.call(a), Date.prototype.getTime.call(b), memo)
 			&& equal_keys(a, b, memo)
 	case "DOMException":
 	case "Error":
@@ -490,11 +463,7 @@ function equal_other(a, b, proto, memo) {
 		return /** @type {Error} */(a)/**/.name === /** @type {Error} */(b)/**/.name
 			&& /** @type {Error} */(a)/**/.message === /** @type {Error} */(b)/**/.message
 			&& has_own.call(a, "cause") === has_own.call(b, "cause")
-			&& equal(
-				/** @type {Error} */(a)/**/.cause,
-				/** @type {Error} */(b)/**/.cause,
-				memo
-			)
+			&& equal(/** @type {Error} */(a)/**/.cause, /** @type {Error} */(b)/**/.cause, memo)
 			&& equal(
 				/** @type {Error & { errors?: unknown }} */(a)/**/.errors,
 				/** @type {Error & { errors?: unknown }} */(b)/**/.errors,
@@ -516,11 +485,7 @@ function equal_other(a, b, proto, memo) {
 		)
 			&& equal_keys(a, b, memo)
 	case "Number":
-		return equal(
-			Number.prototype.valueOf.call(a),
-			Number.prototype.valueOf.call(b),
-			memo
-		)
+		return equal(Number.prototype.valueOf.call(a), Number.prototype.valueOf.call(b), memo)
 			&& equal_keys(a, b, memo)
 	case "RegExp":
 		return /** @type {RegExp} */(a)/**/.source === /** @type {RegExp} */(b)/**/.source
@@ -529,11 +494,7 @@ function equal_other(a, b, proto, memo) {
 			&& equal_keys(a, b, memo)
 	case "Set":
 		register(a, b, memo)
-		return equal_sets(
-			/** @type {Set<unknown>} */(a)/**/,
-			/** @type {Set<unknown>} */(b)/**/,
-			memo
-		)
+		return equal_sets(/** @type {Set<unknown>} */(a)/**/, /** @type {Set<unknown>} */(b)/**/, memo)
 			&& equal_keys(a, b, memo)
 	case "String":
 		return String.prototype.valueOf.call(a) === String.prototype.valueOf.call(b)
@@ -597,12 +558,7 @@ function equal_sets(a, b, memo) {
 			others.push(value)
 		}
 	}
-	return match_all(
-		unmatched,
-		others,
-		(value, other) => equal(value, other, memo),
-		memo
-	)
+	return match_all(unmatched, others, (value, other) => equal(value, other, memo), memo)
 }
 /**
  * @param {ArrayBufferView & ArrayLike<bigint | number>} a
@@ -616,16 +572,8 @@ function equal_typed_arrays(a, b) {
 	}
 	if (
 		!length || equal_bytes(
-			new Uint8Array(
-				a.buffer,
-				a.byteOffset,
-				a.byteLength
-			),
-			new Uint8Array(
-				b.buffer,
-				b.byteOffset,
-				b.byteLength
-			)
+			new Uint8Array(a.buffer, a.byteOffset, a.byteLength),
+			new Uint8Array(b.buffer, b.byteOffset, b.byteLength)
 		)
 	) {
 		return true
@@ -694,11 +642,7 @@ function expand_pair(node, pairs, nodes) {
 		for (const [ key, value ] of /** @type {Map<unknown, unknown>} */(a)/**/) {
 			if (typeof key == "object" && key !== null) {
 				left.push([ key, value ])
-			} else if (!/** @type {Map<unknown, unknown>} */(b)/**/.has(key) || !equal(
-				value,
-				/** @type {Map<unknown, unknown>} */(b)/**/.get(key),
-				memo
-			)) {
+			} else if (!/** @type {Map<unknown, unknown>} */(b)/**/.has(key) || !equal(value, /** @type {Map<unknown, unknown>} */(b)/**/.get(key), memo)) {
 				return false
 			}
 		}
@@ -725,19 +669,12 @@ function expand_pair(node, pairs, nodes) {
 			const needs = []
 			if (key !== other) {
 				needs.push(
-					pair_node(
-						/** @type {WeakKey} */(key)/**/,
-						/** @type {WeakKey} */(other)/**/,
-						pairs,
-						nodes
-					)
+					pair_node(/** @type {WeakKey} */(key)/**/, /** @type {WeakKey} */(other)/**/, pairs, nodes)
 				)
 			}
 			if (value !== item) {
 				if (typeof value == "object" && value !== null && typeof item == "object" && item !== null) {
-					needs.push(
-						pair_node(value, item, pairs, nodes)
-					)
+					needs.push(pair_node(value, item, pairs, nodes))
 				} else if (!Number.isNaN(value) || !Number.isNaN(item)) {
 					continue
 				}
@@ -843,9 +780,7 @@ function match_all(values, others, match, memo) {
 			continue
 		}
 		groups ??= hash_groups(others.slice())
-		const candidates = hash_candidates(groups, value).filter(
-			i => others[i] !== taken && (deep || i !== k && i !== mirror)
-		)
+		const candidates = hash_candidates(groups, value).filter(i => others[i] !== taken && (deep || i !== k && i !== mirror))
 		if (!candidates.length) {
 			return false
 		}
@@ -889,14 +824,7 @@ function pair_node(a, b, pairs, nodes) {
 	}
 	let node = others.get(b)
 	if (!node) {
-		node = {
-			a,
-			alive: true,
-			b,
-			groups: [],
-			owned: [],
-			parents: []
-		}
+		node = { a, alive: true, b, groups: [], owned: [], parents: [] }
 		others.set(b, node)
 		nodes.push(node)
 	}
@@ -955,11 +883,7 @@ function rollback(memo, mark) {
  */
 function view_bytes(view) {
 	try {
-		return new Uint8Array(
-			view.buffer,
-			view.byteOffset,
-			view.byteLength
-		)
+		return new Uint8Array(view.buffer, view.byteOffset, view.byteLength)
 	} catch {
 		return new Uint8Array(0)
 	}

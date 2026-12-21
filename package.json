@@ -1,8 +1,6 @@
 {
 	"author": "artxe",
-	"bugs": {
-		"url": "https://github.com/artxe/lube-series/issues"
-	},
+	"bugs": { "url": "https://github.com/artxe/lube-series/issues" },
 	"description": "Simple tools to lubricate JavaScript",
 	"devDependencies": {
 		"@js-temporal/polyfill": "^0.5.1",
@@ -24,16 +22,11 @@
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vitest": "^5.1.2"
 	},
-	"engines": {
-		"node": "^22.13.0 || ^24.0.0 || >=26.0.0"
-	},
+	"engines": { "node": "^22.13.0 || ^24.0.0 || >=26.0.0" },
 	"license": "MIT",
 	"name": "lube-series",
 	"private": true,
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/artxe/lube-series"
-	},
+	"repository": { "type": "git", "url": "https://github.com/artxe/lube-series" },
 	"scripts": {
 		"dts": "pnpm -r dts",
 		"lint": "eslint --cache --fix . && tsc && tsc --noEmit --strict --skipLibCheck false --ignoreConfig packages/async-lube/public.d.ts packages/data-lube/public.d.ts packages/datetime-lube/public.d.ts",

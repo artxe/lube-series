@@ -2,25 +2,10 @@
 /** @import { Echo, Flaky } from "./private.js" */
 import { encode_cp949 } from "./cp949.js"
 import { start_server } from "./server.js"
-import {
-	CancelError,
-	HttpError,
-	NetworkError,
-	TimeoutError,
-	http,
-	isCancel
-} from "async-lube"
+import { CancelError, HttpError, NetworkError, TimeoutError, http, isCancel } from "async-lube"
 import { execFile } from "node:child_process"
 import { getEventListeners } from "node:events"
-import {
-	afterAll,
-	afterEach,
-	assert,
-	beforeAll,
-	describe,
-	it,
-	vi
-} from "vitest"
+import { afterAll, afterEach, assert, beforeAll, describe, it, vi } from "vitest"
 describe(
 	"http",
 	() => {
@@ -42,13 +27,7 @@ describe(
 			"body drops",
 			async () => {
 				const error = await rejection(
-					create().get(
-						"/body-drop",
-						{ key: "body-drop" },
-						{
-							retry: { count: 1, delay: () => 0 }
-						}
-					)
+					create().get("/body-drop", { key: "body-drop" }, { retry: { count: 1, delay: () => 0 } })
 				)
 				assert.instanceOf(error, NetworkError)
 				assert.equal(server.hits.get("body-drop"), 2)
@@ -60,21 +39,12 @@ describe(
 				const api = create()
 				/** @type {Echo} */
 				const json = await api.post("/echo", { a: [ 1 ], b: "c" })
-				assert.equal(
-					json.body,
-					"{\"a\":[1],\"b\":\"c\"}"
-				)
-				assert.equal(
-					json.headers["content-type"],
-					"application/json"
-				)
+				assert.equal(json.body, "{\"a\":[1],\"b\":\"c\"}")
+				assert.equal(json.headers["content-type"], "application/json")
 				/** @type {Echo} */
 				const text = await api.put("/echo", "plain")
 				assert.equal(text.body, "plain")
-				assert.equal(
-					text.headers["content-type"],
-					"text/plain;charset=UTF-8"
-				)
+				assert.equal(text.headers["content-type"], "text/plain;charset=UTF-8")
 				const form = new FormData()
 				form.append("name", "value")
 				/** @type {Echo} */
@@ -85,40 +55,17 @@ describe(
 				)
 				assert.include(multipart.body, "value")
 				/** @type {Echo} */
-				const configured = await create(
-					{
-						headers: {
-							"Content-Type": "application/json"
-						}
-					}
-				)
+				const configured = await create({ headers: { "Content-Type": "application/json" } })
 					.post("/echo", form)
 				assert.match(
 					/** @type {string} */(configured.headers["content-type"])/**/,
 					/^multipart\/form-data; boundary=/
 				)
 				/** @type {Echo} */
-				const custom = await api.post(
-					"/echo",
-					{ a: 1 },
-					{
-						headers: {
-							"Content-Type": "application/vnd.api+json"
-						}
-					}
-				)
-				assert.equal(
-					custom.headers["content-type"],
-					"application/vnd.api+json"
-				)
+				const custom = await api.post("/echo", { a: 1 }, { headers: { "Content-Type": "application/vnd.api+json" } })
+				assert.equal(custom.headers["content-type"], "application/vnd.api+json")
 				/** @type {Echo} */
-				const encoded = await api.request(
-					"post",
-					"/echo",
-					{
-						body: new URLSearchParams({ a: "1 2" })
-					}
-				)
+				const encoded = await api.request("post", "/echo", { body: new URLSearchParams({ a: "1 2" }) })
 				assert.equal(encoded.method, "POST")
 				assert.equal(encoded.body, "a=1+2")
 			}
@@ -128,38 +75,20 @@ describe(
 			async () => {
 				const api = create()
 				/** @type {Echo} */
-				const blob = await api.post(
-					"/echo",
-					new Blob(
-						[ "blob body" ],
-						{ type: "text/x-custom" }
-					)
-				)
+				const blob = await api.post("/echo", new Blob([ "blob body" ], { type: "text/x-custom" }))
 				assert.equal(blob.body, "blob body")
-				assert.equal(
-					blob.headers["content-type"],
-					"text/x-custom"
-				)
+				assert.equal(blob.headers["content-type"], "text/x-custom")
 				/** @type {Echo} */
-				const bytes = await api.post(
-					"/echo",
-					new TextEncoder().encode("bytes")
-				)
+				const bytes = await api.post("/echo", new TextEncoder().encode("bytes"))
 				assert.equal(bytes.body, "bytes")
 				assert.isUndefined(bytes.headers["content-type"])
 				/** @type {Echo} */
-				const buffer = await api.post(
-					"/echo",
-					new TextEncoder().encode("buffer").buffer
-				)
+				const buffer = await api.post("/echo", new TextEncoder().encode("buffer").buffer)
 				assert.equal(buffer.body, "buffer")
 				/** @type {Echo} */
 				const json_null = await api.post("/echo", null)
 				assert.equal(json_null.body, "null")
-				assert.equal(
-					json_null.headers["content-type"],
-					"application/json"
-				)
+				assert.equal(json_null.headers["content-type"], "application/json")
 				/** @type {Echo} */
 				const none = await api.post("/echo")
 				assert.equal(none.body, "")
@@ -176,11 +105,7 @@ describe(
 				assert.instanceOf(error, CancelError)
 				assert.isTrue(isCancel(error))
 				const controller = new AbortController()
-				const signalled = api.get(
-					"/slow",
-					{ ms: 500 },
-					{ signal: controller.signal }
-				)
+				const signalled = api.get("/slow", { ms: 500 }, { signal: controller.signal })
 				controller.abort("unmounted")
 				const signal_error = await rejection(signalled)
 				assert.isTrue(isCancel(signal_error))
@@ -228,10 +153,7 @@ describe(
 				)
 				await eventually(() => waiting)
 				request.cancel()
-				assert.instanceOf(
-					await rejection(request),
-					CancelError
-				)
+				assert.instanceOf(await rejection(request), CancelError)
 				assert.equal(server.hits.get("retry-wait"), 1)
 			}
 		)
@@ -243,10 +165,7 @@ describe(
 				const api = http(
 					{
 						base: "http://localhost",
-						fetch: async () => Response.json(
-							{ message: "Expired" },
-							{ status: 401 }
-						),
+						fetch: async () => Response.json({ message: "Expired" }, { status: 401 }),
 						refresh: () => new Promise(
 							resolve => {
 								finish_refresh = () => resolve(void 0)
@@ -255,14 +174,7 @@ describe(
 					}
 				)
 				const controller = new AbortController()
-				const request = api.get(
-					"/feed",
-					{},
-					{
-						as: "ndjson",
-						signal: controller.signal
-					}
-				)
+				const request = api.get("/feed", {}, { as: "ndjson", signal: controller.signal })
 				await eventually(() => !!finish_refresh)
 				controller.abort("unmounted")
 				const error = await rejection(request)
@@ -295,12 +207,7 @@ describe(
 						}
 					}
 				)
-				assert.strictEqual(
-					await rejection(
-						api.get("/live", {}, { as: "stream" })
-					),
-					failure
-				)
+				assert.strictEqual(await rejection(api.get("/live", {}, { as: "stream" })), failure)
 				assert.isTrue(cancelled)
 			}
 		)
@@ -309,57 +216,28 @@ describe(
 			async () => {
 				const api = create()
 				const requests = [ "a", "ab", "abc" ].map(
-					q => api.get(
-						"/count",
-						{ key: "debounce", q },
-						{ debounce: 30 }
-					)
+					q => api.get("/count", { key: "debounce", q }, { debounce: 30 })
 						.safe()
 				)
 				const results = await Promise.all(requests)
 				assert.isTrue(isCancel(results[0]?.[0]))
 				assert.isTrue(isCancel(results[1]?.[0]))
-				assert.deepEqual(
-					results[2],
-					[ void 0, { count: 1 } ]
-				)
+				assert.deepEqual(results[2], [ void 0, { count: 1 } ])
 				assert.equal(server.hits.get("debounce"), 1)
-				const drafts = http(
-					{
-						base: "http://localhost",
-						fetch: async url => new Response(url)
-					}
-				)
+				const drafts = http({ base: "http://localhost", fetch: async url => new Response(url) })
 				const rooms = await Promise.all(
 					[ "r1", "r2" ].map(
-						room => drafts.put(
-							"/rooms/:room",
-							{ room },
-							{ debounce: 30, params: { room } }
-						).safe()
+						room => drafts.put("/rooms/:room", { room }, { debounce: 30, params: { room } }).safe()
 					)
 				)
-				assert.deepEqual(
-					rooms.map(([ error ]) => error),
-					[ void 0, void 0 ]
-				)
+				assert.deepEqual(rooms.map(([ error ]) => error), [ void 0, void 0 ])
 			}
 		)
 		it(
 			"decodes a filename* without a charset as UTF-8",
 			async () => {
-				assert.equal(
-					await file_name(
-						"attachment; filename*=%E2%82%AC.txt"
-					),
-					"€.txt"
-				)
-				assert.equal(
-					await file_name(
-						"attachment; filename*=''%E2%82%AC.txt"
-					),
-					"€.txt"
-				)
+				assert.equal(await file_name("attachment; filename*=%E2%82%AC.txt"), "€.txt")
+				assert.equal(await file_name("attachment; filename*=''%E2%82%AC.txt"), "€.txt")
 			}
 		)
 		it(
@@ -373,53 +251,24 @@ describe(
 						api.get("/count", { key: "dedupe" })
 					]
 				)
-				assert.deepEqual(
-					[ a, b, c ],
-					[
-						{ count: 1 },
-						{ count: 1 },
-						{ count: 1 }
-					]
-				)
+				assert.deepEqual([ a, b, c ], [ { count: 1 }, { count: 1 }, { count: 1 } ])
 				const cancelled = api.get("/count", { key: "dedupe" })
 				const kept = api.get("/count", { key: "dedupe" })
 				cancelled.cancel()
-				assert.isTrue(
-					isCancel(await rejection(cancelled))
-				)
+				assert.isTrue(isCancel(await rejection(cancelled)))
 				assert.deepEqual(await kept, { count: 2 })
 				await Promise.all(
 					[
-						api.get(
-							"/count",
-							{ key: "dedupe" },
-							{ dedupe: false }
-						),
-						api.get(
-							"/count",
-							{ key: "dedupe" },
-							{ dedupe: false }
-						)
+						api.get("/count", { key: "dedupe" }, { dedupe: false }),
+						api.get("/count", { key: "dedupe" }, { dedupe: false })
 					]
 				)
 				assert.equal(server.hits.get("dedupe"), 4)
 				const controller = new AbortController()
-				const aborted = api.get(
-					"/count",
-					{ key: "dedupe" },
-					{ signal: controller.signal }
-				)
-				const signalled = api.get(
-					"/count",
-					{ key: "dedupe" },
-					{
-						signal: new AbortController().signal
-					}
-				)
+				const aborted = api.get("/count", { key: "dedupe" }, { signal: controller.signal })
+				const signalled = api.get("/count", { key: "dedupe" }, { signal: new AbortController().signal })
 				controller.abort()
-				assert.isTrue(
-					isCancel(await rejection(aborted))
-				)
+				assert.isTrue(isCancel(await rejection(aborted)))
 				assert.deepEqual(await signalled, { count: 5 })
 				assert.equal(server.hits.get("dedupe"), 5)
 			}
@@ -428,12 +277,7 @@ describe(
 			"dedupe copies",
 			async () => {
 				const api = create()
-				const [ first, second ] = /** @type {[Echo, Echo]} */(await Promise.all(
-					[
-						api.get("/echo", { key: "copy" }),
-						api.get("/echo", { key: "copy" })
-					]
-				))/**/
+				const [ first, second ] = /** @type {[Echo, Echo]} */(await Promise.all([ api.get("/echo", { key: "copy" }), api.get("/echo", { key: "copy" }) ]))/**/
 				first.method = "changed"
 				assert.equal(second.method, "GET")
 				assert.equal(server.hits.get("copy"), 1)
@@ -446,43 +290,21 @@ describe(
 				const cancelled = api.get("/slow", { ms: 30 })
 				cancelled.cancel()
 				await cancelled.safe()
-				assert.deepEqual(
-					await api.get("/slow", { ms: 30 }),
-					{ slow: true }
-				)
-				const alice = create(
-					{
-						headers: { Authorization: "alice" }
-					}
-				)
-				const bob = alice.extend(
-					{
-						headers: { Authorization: "bob" }
-					}
-				)
+				assert.deepEqual(await api.get("/slow", { ms: 30 }), { slow: true })
+				const alice = create({ headers: { Authorization: "alice" } })
+				const bob = alice.extend({ headers: { Authorization: "bob" } })
 				const [ from_alice, from_bob ] = /** @type {[Echo, Echo]} */(await Promise.all(
-					[
-						alice.get("/echo", { key: "isolation" }),
-						bob.get("/echo", { key: "isolation" })
-					]
+					[ alice.get("/echo", { key: "isolation" }), bob.get("/echo", { key: "isolation" }) ]
 				))/**/
-				assert.equal(
-					from_alice.headers.authorization,
-					"alice"
-				)
-				assert.equal(
-					from_bob.headers.authorization,
-					"bob"
-				)
+				assert.equal(from_alice.headers.authorization, "alice")
+				assert.equal(from_bob.headers.authorization, "bob")
 				const [ plain, parsed ] = /** @type {[Echo, string]} */(await Promise.all(
 					[
 						api.get("/echo", { key: "parse" }),
 						api.get(
 							"/echo",
 							{ key: "parse" },
-							{
-								parse: data => /** @type {Echo} */(data)/**/.method + "!"
-							}
+							{ parse: data => /** @type {Echo} */(data)/**/.method + "!" }
 						)
 					]
 				))/**/
@@ -501,9 +323,7 @@ describe(
 							new Blob([ "" ]),
 							{
 								headers: url.endsWith("/json")
-									? {
-										"Content-Type": "application/json"
-									}
+									? { "Content-Type": "application/json" }
 									: url.endsWith("/text")
 										? { "Content-Type": "text/plain" }
 										: {}
@@ -514,13 +334,8 @@ describe(
 				assert.isUndefined(await api.get("/json"))
 				assert.equal(await api.get("/text"), "")
 				assert.isUndefined(await api.get("/none"))
-				assert.isUndefined(
-					await api.get("/none", {}, { as: "json" })
-				)
-				assert.equal(
-					await api.get("/json", {}, { as: "text" }),
-					""
-				)
+				assert.isUndefined(await api.get("/none", {}, { as: "json" }))
+				assert.equal(await api.get("/json", {}, { as: "text" }), "")
 			}
 		)
 		it(
@@ -529,23 +344,12 @@ describe(
 				const api = http(
 					{
 						base: "http://localhost",
-						fetch: async () => new Response(
-							null,
-							{
-								headers: {
-									"Content-Type": "text/event-stream"
-								}
-							}
-						)
+						fetch: async () => new Response(null, { headers: { "Content-Type": "text/event-stream" } })
 					}
 				)
 				/** @type {unknown[]} */
 				const events = []
-				for await (const event of api.sse(
-					"/events",
-					{},
-					{ reconnect: false }
-				)) {
+				for await (const event of api.sse("/events", {}, { reconnect: false })) {
 					events.push(event)
 				}
 				assert.deepEqual(events, [])
@@ -560,10 +364,7 @@ describe(
 						fetch: async (_, init) => new Response(
 							new ReadableStream(
 								{
-									start: controller => init.signal?.addEventListener(
-										"abort",
-										() => controller.error(init.signal?.reason)
-									)
+									start: controller => init.signal?.addEventListener("abort", () => controller.error(init.signal?.reason))
 								}
 							)
 						)
@@ -573,22 +374,10 @@ describe(
 				const lines = await api.get("/live", {}, { as: "ndjson" })
 				const reader = lines[Symbol.asyncIterator]()
 				const pending = reader.next()
-				assert.deepEqual(
-					await reader.return?.(),
-					{ done: true, value: void 0 }
-				)
-				assert.deepEqual(
-					await pending,
-					{ done: true, value: void 0 }
-				)
-				assert.deepEqual(
-					await reader.next(),
-					{ done: true, value: void 0 }
-				)
-				assert.deepEqual(
-					await reader.return?.(),
-					{ done: true, value: void 0 }
-				)
+				assert.deepEqual(await reader.return?.(), { done: true, value: void 0 })
+				assert.deepEqual(await pending, { done: true, value: void 0 })
+				assert.deepEqual(await reader.next(), { done: true, value: void 0 })
+				assert.deepEqual(await reader.return?.(), { done: true, value: void 0 })
 			}
 		)
 		it(
@@ -597,19 +386,10 @@ describe(
 				const api = create()
 				const error = await rejection(api.get("/bad-json"))
 				assert.instanceOf(error, HttpError)
-				assert.equal(
-					error.data,
-					"<html>proxy error</html>"
-				)
+				assert.equal(error.data, "<html>proxy error</html>")
 				/** @type {unknown[]} */
 				const statuses = []
-				const busy = api.sse(
-					"/sse-busy",
-					{ key: "busy" },
-					{
-						onStatus: status => void statuses.push(status)
-					}
-				)
+				const busy = api.sse("/sse-busy", { key: "busy" }, { onStatus: status => void statuses.push(status) })
 				const next = busy[Symbol.asyncIterator]()
 					.next()
 				await eventually(() => server.hits.has("busy"))
@@ -617,29 +397,17 @@ describe(
 				assert.equal(server.hits.get("busy"), 1)
 				assert.deepEqual(statuses, [ "connecting" ])
 				busy.cancel()
-				assert.deepEqual(
-					await next,
-					{ done: true, value: void 0 }
-				)
-				const now = api.sse(
-					"/sse-busy",
-					{ after: 0, key: "busy-now" }
-				)
+				assert.deepEqual(await next, { done: true, value: void 0 })
+				const now = api.sse("/sse-busy", { after: 0, key: "busy-now" })
 				const now_next = now[Symbol.asyncIterator]()
 					.next()
-				await eventually(
-					() => server.hits.has("busy-now")
-				)
+				await eventually(() => server.hits.has("busy-now"))
 				await sleep(200)
 				assert.equal(server.hits.get("busy-now"), 1)
 				now.cancel()
 				await now_next
 				const refused = await rejection(
-					api.sse(
-						"/sse-busy",
-						{ key: "busy-once" },
-						{ reconnect: { count: 0 } }
-					)[Symbol.asyncIterator]()
+					api.sse("/sse-busy", { key: "busy-once" }, { reconnect: { count: 0 } })[Symbol.asyncIterator]()
 						.next()
 				)
 				assert.instanceOf(refused, HttpError)
@@ -661,21 +429,8 @@ describe(
 						}
 					}
 				)
-				assert.instanceOf(
-					await rejection(
-						api.get("/status", { code: 404 })
-					),
-					HttpError
-				)
-				assert.instanceOf(
-					await rejection(
-						api.get(
-							"/users/:id",
-							/** @type {never} */({})/**/
-						)
-					),
-					TypeError
-				)
+				assert.instanceOf(await rejection(api.get("/status", { code: 404 })), HttpError)
+				assert.instanceOf(await rejection(api.get("/users/:id", /** @type {never} */({})/**/)), TypeError)
 				assert.equal(errors.length, 2)
 			}
 		)
@@ -686,21 +441,14 @@ describe(
 				const calls = []
 				const api = create(
 					{
-						headers: {
-							"X-App": "web",
-							"X-Scope": "base"
-						},
-						on: {
-							request: () => void calls.push("base")
-						}
+						headers: { "X-App": "web", "X-Scope": "base" },
+						on: { request: () => void calls.push("base") }
 					}
 				)
 				const admin = api.extend(
 					{
 						headers: async () => ({ "X-Scope": "admin" }),
-						on: {
-							request: () => void calls.push("admin")
-						}
+						on: { request: () => void calls.push("admin") }
 					}
 				)
 				/** @type {Echo} */
@@ -713,13 +461,9 @@ describe(
 		it(
 			"extend config",
 			async () => {
-				const api = create(
-					{ headers: { "X-App": "web" } }
-				)
+				const api = create({ headers: { "X-App": "web" } })
 				/** @type {Echo} */
-				const echo = await api.extend(
-					/** @type {never} */({ headers: void 0, timeout: 1000 })/**/
-				)
+				const echo = await api.extend(/** @type {never} */({ headers: void 0, timeout: 1000 })/**/)
 					.get("/echo")
 				assert.equal(echo.headers["x-app"], "web")
 			}
@@ -730,37 +474,14 @@ describe(
 				const api = create()
 				const file = await api.get("/file", {}, { as: "file" })
 				assert.equal(file.name, "거래내역.csv")
-				assert.equal(
-					await file.blob.text(),
-					"a,b\n1,2"
-				)
+				assert.equal(await file.blob.text(), "a,b\n1,2")
 				/** @type {import("async-lube").Progress[]} */
 				const progress = []
-				const blob = await api.get(
-					"/big",
-					{},
-					{
-						progress: value => progress.push(value)
-					}
-				)
+				const blob = await api.get("/big", {}, { progress: value => progress.push(value) })
 				assert.instanceOf(blob, Blob)
 				assert.equal(blob.size, 64 * 1024)
-				assert.deepEqual(
-					progress[0],
-					{
-						loaded: 0,
-						ratio: 0,
-						total: 64 * 1024
-					}
-				)
-				assert.deepEqual(
-					progress[progress.length - 1],
-					{
-						loaded: 64 * 1024,
-						ratio: 1,
-						total: 64 * 1024
-					}
-				)
+				assert.deepEqual(progress[0], { loaded: 0, ratio: 0, total: 64 * 1024 })
+				assert.deepEqual(progress[progress.length - 1], { loaded: 64 * 1024, ratio: 1, total: 64 * 1024 })
 			}
 		)
 		it(
@@ -768,26 +489,11 @@ describe(
 			async () => {
 				/** @type {Record<string, [string, string]>} */
 				const cases = {
-					"iso-8859-1": [
-						"attachment; filename*=ISO-8859-1''caf%E9.txt",
-						"café.txt"
-					],
-					"latin1-plain": [
-						"attachment; filename=\"café.txt\"",
-						"café.txt"
-					],
-					"lower-charset": [
-						"attachment; filename*=utf-8''%EC%98%88%EC%95%BD.csv",
-						"예약.csv"
-					],
-					"percent": [
-						`attachment; filename="${encodeURIComponent("예약 목록.csv")}"`,
-						"예약 목록.csv"
-					],
-					"percent-invalid": [
-						"attachment; filename=\"100%.txt\"",
-						"100%.txt"
-					],
+					"iso-8859-1": [ "attachment; filename*=ISO-8859-1''caf%E9.txt", "café.txt" ],
+					"latin1-plain": [ "attachment; filename=\"café.txt\"", "café.txt" ],
+					"lower-charset": [ "attachment; filename*=utf-8''%EC%98%88%EC%95%BD.csv", "예약.csv" ],
+					"percent": [ `attachment; filename="${encodeURIComponent("예약 목록.csv")}"`, "예약 목록.csv" ],
+					"percent-invalid": [ "attachment; filename=\"100%.txt\"", "100%.txt" ],
 					"raw-cp949": [
 						`attachment; filename="${String.fromCharCode(0xBD, 0xBA, 0xC5, 0xCD, 0xB5, 0xF0)}.csv"`,
 						"스터디.csv"
@@ -808,26 +514,14 @@ describe(
 						`attachment; filename="${String.fromCharCode(0xBF, 0xB5, 0xBC, 0xF6, 0xC1, 0xF5, 0xA1, 0xA4, 0xB9, 0xE8, 0xB4, 0xDE)}.pdf"`,
 						"영수증·배달.pdf"
 					],
-					"raw-latin1": [
-						"attachment; filename=\"Müßig.txt\"",
-						"Müßig.txt"
-					],
-					"raw-latin1-hanja": [
-						"attachment; filename=\"Äß Müßig.txt\"",
-						"Äß Müßig.txt"
-					],
-					"raw-latin1-letter": [
-						"attachment; filename=\"Ärger.txt\"",
-						"Ärger.txt"
-					],
+					"raw-latin1": [ "attachment; filename=\"Müßig.txt\"", "Müßig.txt" ],
+					"raw-latin1-hanja": [ "attachment; filename=\"Äß Müßig.txt\"", "Äß Müßig.txt" ],
+					"raw-latin1-letter": [ "attachment; filename=\"Ärger.txt\"", "Ärger.txt" ],
 					"raw-utf8": [
 						`attachment; filename="${String.fromCharCode(...new TextEncoder().encode("예약 목록.csv"))}"`,
 						"예약 목록.csv"
 					],
-					"unknown-charset": [
-						"attachment; filename*=x-unknown''a.txt; filename=\"b.txt\"",
-						"b.txt"
-					]
+					"unknown-charset": [ "attachment; filename*=x-unknown''a.txt; filename=\"b.txt\"", "b.txt" ]
 				}
 				const api = http(
 					{
@@ -845,11 +539,7 @@ describe(
 					}
 				)
 				for (const [ key, [ , name ] ] of Object.entries(cases)) {
-					assert.equal(
-						(await api.get("/:key", { key }, { as: "file" })).name,
-						name,
-						key
-					)
+					assert.equal((await api.get("/:key", { key }, { as: "file" })).name, name, key)
 				}
 			}
 		)
@@ -903,10 +593,7 @@ describe(
 				for (const name of korean) {
 					const bytes = encode_cp949(name)
 					assert.isString(bytes, name)
-					names.set(
-						/** @type {string} */(bytes)/**/,
-						name
-					)
+					names.set(/** @type {string} */(bytes)/**/, name)
 				}
 				for (const name of latin) {
 					names.set(name, name)
@@ -924,28 +611,14 @@ describe(
 						)
 					}
 				)
-				const files = await Promise.all(
-					[ ...names.keys() ].map(
-						(_, i) => api.get("/:i", { i }, { as: "file" })
-					)
-				)
-				assert.deepEqual(
-					files.map(file => file.name),
-					[ ...names.values() ]
-				)
+				const files = await Promise.all([ ...names.keys() ].map((_, i) => api.get("/:i", { i }, { as: "file" })))
+				assert.deepEqual(files.map(file => file.name), [ ...names.values() ])
 				const uhc = "\x8c\x63\xb9\xe6.txt"
 				assert.equal(
 					(await http(
 						{
 							base: "http://localhost",
-							fetch: async () => new Response(
-								"x",
-								{
-									headers: {
-										"Content-Disposition": `attachment; filename="${uhc}"`
-									}
-								}
-							)
+							fetch: async () => new Response("x", { headers: { "Content-Disposition": `attachment; filename="${uhc}"` } })
 						}
 					)
 						.get("/a", {}, { as: "file" })).name,
@@ -958,17 +631,9 @@ describe(
 		it(
 			"fills a date path parameter with its ISO string",
 			async () => {
-				const api = http(
-					{
-						base: "https://api.example.com",
-						fetch: async url => new Response(url)
-					}
-				)
+				const api = http({ base: "https://api.example.com", fetch: async url => new Response(url) })
 				assert.equal(
-					await api.get(
-						"/days/:day",
-						{ day: new Date(0) }
-					),
+					await api.get("/days/:day", { day: new Date(0) }),
 					"https://api.example.com/days/1970-01-01T00%3A00%3A00.000Z"
 				)
 			}
@@ -987,59 +652,23 @@ describe(
 					}
 				)
 				const [ first, second ] = await Promise.all(
-					[
-						api.get("/echo", { key: "uncloneable" }),
-						api.get("/echo", { key: "uncloneable" })
-					]
+					[ api.get("/echo", { key: "uncloneable" }), api.get("/echo", { key: "uncloneable" }) ]
 				)
 				assert.strictEqual(first, second)
-				assert.equal(
-					server.hits.get("uncloneable"),
-					1
-				)
+				assert.equal(server.hits.get("uncloneable"), 1)
 			}
 		)
 		it(
 			"header precedence",
 			async () => {
-				const api = create(
-					{
-						headers: {
-							"X-Only": "config",
-							"X-Token": "config"
-						}
-					}
-				)
+				const api = create({ headers: { "X-Only": "config", "X-Token": "config" } })
 				/** @type {Echo} */
-				const echo = await api.get(
-					"/echo",
-					{},
-					{
-						headers: new Headers({ "x-token": "options" })
-					}
-				)
-				assert.equal(
-					echo.headers["x-token"],
-					"options"
-				)
+				const echo = await api.get("/echo", {}, { headers: new Headers({ "x-token": "options" }) })
+				assert.equal(echo.headers["x-token"], "options")
 				assert.equal(echo.headers["x-only"], "config")
 				/** @type {Echo} */
-				const typed = await api.post(
-					"/echo",
-					{ a: 1 },
-					{
-						headers: [
-							[
-								"content-type",
-								"application/x-custom+json"
-							]
-						]
-					}
-				)
-				assert.equal(
-					typed.headers["content-type"],
-					"application/x-custom+json"
-				)
+				const typed = await api.post("/echo", { a: 1 }, { headers: [ [ "content-type", "application/x-custom+json" ] ] })
+				assert.equal(typed.headers["content-type"], "application/x-custom+json")
 				assert.equal(typed.body, "{\"a\":1}")
 			}
 		)
@@ -1047,39 +676,19 @@ describe(
 			"hook timing",
 			async () => {
 				assert.instanceOf(
-					await rejection(
-						create(
-							{ headers: never, timeout: 30 }
-						).get("/echo")
-					),
+					await rejection(create({ headers: never, timeout: 30 }).get("/echo")),
 					TimeoutError
 				)
 				assert.instanceOf(
-					await rejection(
-						create(
-							{
-								on: { request: never },
-								timeout: 30
-							}
-						).get("/echo")
-					),
+					await rejection(create({ on: { request: never }, timeout: 30 }).get("/echo")),
 					TimeoutError
 				)
 				assert.instanceOf(
-					await rejection(
-						create(
-							{
-								on: { response: never },
-								timeout: 30
-							}
-						).get("/echo")
-					),
+					await rejection(create({ on: { response: never }, timeout: 30 }).get("/echo")),
 					TimeoutError
 				)
 				assert.instanceOf(
-					await rejection(
-						create({ on: { error: never } }).get("/status", { code: 404 })
-					),
+					await rejection(create({ on: { error: never } }).get("/status", { code: 404 })),
 					HttpError
 				)
 				/** @type {string[]} */
@@ -1094,25 +703,13 @@ describe(
 						}
 					}
 				)
-					.extend(
-						{
-							on: {
-								error: () => void calls.push("child")
-							}
-						}
-					)
-				await rejection(
-					child.get("/status", { code: 404 })
-				)
+					.extend({ on: { error: () => void calls.push("child") } })
+				await rejection(child.get("/status", { code: 404 }))
 				await sleep(0)
 				assert.deepEqual(calls, [ "parent", "child" ])
 				const shared_error = Error("invalid")
 				let reported = 0
-				const api = create(
-					{
-						on: { error: () => void reported++ }
-					}
-				)
+				const api = create({ on: { error: () => void reported++ } })
 				for (let i = 0; i < 2; i++) {
 					await rejection(
 						api.get(
@@ -1145,10 +742,7 @@ describe(
 						on: {
 							error: error => void errors.push(error),
 							request: context => {
-								context.headers.set(
-									"X-Trace",
-									"trace-" + context.attempt
-								)
+								context.headers.set("X-Trace", "trace-" + context.attempt)
 							},
 							response: context => void durations.push(context.duration)
 						}
@@ -1156,16 +750,10 @@ describe(
 				)
 				/** @type {Echo} */
 				const echo = await api.get("/echo")
-				assert.equal(
-					echo.headers["x-trace"],
-					"trace-1"
-				)
+				assert.equal(echo.headers["x-trace"], "trace-1")
 				assert.equal(durations.length, 1)
 				await Promise.all(
-					[
-						api.get("/status", { code: 500 }).safe(),
-						api.get("/status", { code: 500 }).safe()
-					]
+					[ api.get("/status", { code: 500 }).safe(), api.get("/status", { code: 500 }).safe() ]
 				)
 				assert.equal(errors.length, 1)
 				const cancelled = api.get("/slow")
@@ -1178,63 +766,32 @@ describe(
 			"http errors",
 			async () => {
 				const api = create()
-				const error = await rejection(
-					api.get("/status", { code: 422 })
-				)
+				const error = await rejection(api.get("/status", { code: 422 }))
 				assert.instanceOf(error, HttpError)
 				assert.equal(error.status, 422)
 				assert.equal(error.message, "Status 422")
-				assert.deepEqual(
-					error.data,
-					{ detail: "Status 422" }
-				)
-				assert.deepEqual(
-					error.request,
-					{
-						method: "GET",
-						url: server.base + "/status?code=422"
-					}
-				)
+				assert.deepEqual(error.data, { detail: "Status 422" })
+				assert.deepEqual(error.request, { method: "GET", url: server.base + "/status?code=422" })
 				const [ safe_error, data ] = await api.get("/status", { code: 404 }).safe()
 				assert.instanceOf(safe_error, HttpError)
 				assert.isUndefined(data)
-				const accepted = await api.get(
-					"/status",
-					{ code: 404 },
-					{
-						ok: response => response.status < 500
-					}
-				)
-				assert.deepEqual(
-					accepted,
-					{ detail: "Status 404" }
-				)
+				const accepted = await api.get("/status", { code: 404 }, { ok: response => response.status < 500 })
+				assert.deepEqual(accepted, { detail: "Status 404" })
 				const offline = http({ base: "http://127.0.0.1:1" })
-				assert.instanceOf(
-					await rejection(offline.get("/")),
-					NetworkError
-				)
+				assert.instanceOf(await rejection(offline.get("/")), NetworkError)
 			}
 		)
 		it(
 			"keeps a raw file name that is neither UTF-8 nor CP949 as Latin-1",
 			async () => {
-				assert.equal(
-					await file_name(
-						"attachment; filename=\"\xa5\xab.txt\""
-					),
-					"\xa5\xab.txt"
-				)
+				assert.equal(await file_name("attachment; filename=\"\xa5\xab.txt\""), "\xa5\xab.txt")
 			}
 		)
 		it(
 			"keeps no data for an HTTP error with a null body status",
 			async () => {
 				const api = http(
-					{
-						base: "http://localhost",
-						fetch: async () => new Response(null, { status: 304 })
-					}
+					{ base: "http://localhost", fetch: async () => new Response(null, { status: 304 }) }
 				)
 				const error = await rejection(api.get("/cached"))
 				assert.instanceOf(error, HttpError)
@@ -1246,46 +803,17 @@ describe(
 			"latest",
 			async () => {
 				const api = create()
-				const first = api.get(
-					"/count",
-					{ key: "latest", q: "a" },
-					{ latest: "search" }
-				)
-				const second = api.get(
-					"/count",
-					{ key: "latest", q: "ab" },
-					{ latest: "search" }
-				)
-				assert.isTrue(
-					isCancel(await rejection(first))
-				)
+				const first = api.get("/count", { key: "latest", q: "a" }, { latest: "search" })
+				const second = api.get("/count", { key: "latest", q: "ab" }, { latest: "search" })
+				assert.isTrue(isCancel(await rejection(first)))
 				assert.deepEqual(await second, { count: 1 })
-				const kept = api.get(
-					"/slow",
-					{ ms: 20 },
-					{ latest: "kept" }
-				)
-				const debounced = api.get(
-					"/slow",
-					{ ms: 20 },
-					{ debounce: 10 }
-				)
-				for (const options of [
-					{ latest: "kept" },
-					{ debounce: 10 },
-					{ throttle: 10 }
-				]) {
+				const kept = api.get("/slow", { ms: 20 }, { latest: "kept" })
+				const debounced = api.get("/slow", { ms: 20 }, { debounce: 10 })
+				for (const options of [ { latest: "kept" }, { debounce: 10 }, { throttle: 10 } ]) {
 					assert.isTrue(
 						isCancel(
 							await rejection(
-								api.get(
-									"/slow",
-									{ ms: 20 },
-									{
-										...options,
-										signal: AbortSignal.abort("unmounted")
-									}
-								)
+								api.get("/slow", { ms: 20 }, { ...options, signal: AbortSignal.abort("unmounted") })
 							)
 						)
 					)
@@ -1298,18 +826,10 @@ describe(
 			"latest streams and clients",
 			async () => {
 				const api = create()
-				const first = /** @type {ReadableStream<Uint8Array>} */(await api.get(
-					"/sse-live",
-					{ key: "latest-a" },
-					{ as: "stream", latest: "feed" }
-				))/**/
+				const first = /** @type {ReadableStream<Uint8Array>} */(await api.get("/sse-live", { key: "latest-a" }, { as: "stream", latest: "feed" }))/**/
 				const reader = first.getReader()
 				await reader.read()
-				const second = /** @type {ReadableStream<Uint8Array>} */(await api.get(
-					"/sse-live",
-					{ key: "latest-b" },
-					{ as: "stream", latest: "feed" }
-				))/**/
+				const second = /** @type {ReadableStream<Uint8Array>} */(await api.get("/sse-live", { key: "latest-b" }, { as: "stream", latest: "feed" }))/**/
 				const error = await rejection(
 					(async () => {
 						for (;;) {
@@ -1321,57 +841,27 @@ describe(
 				)
 				assert.isTrue(isCancel(error))
 				await second.cancel()
-				await eventually(
-					() => server.hits.has("latest-a-closed")
-				)
-				assert.equal(
-					server.hits.get("latest-a-closed"),
-					1
-				)
+				await eventually(() => server.hits.has("latest-a-closed"))
+				assert.equal(server.hits.get("latest-a-closed"), 1)
 				const results = await Promise.allSettled(
 					[
-						create().get(
-							"/slow",
-							{ key: "client-1", ms: 20 },
-							{ latest: "search" }
-						),
-						create().get(
-							"/slow",
-							{ key: "client-2", ms: 20 },
-							{ latest: "search" }
-						)
+						create().get("/slow", { key: "client-1", ms: 20 }, { latest: "search" }),
+						create().get("/slow", { key: "client-2", ms: 20 }, { latest: "search" })
 					]
 				)
-				assert.deepEqual(
-					results.map(result => result.status),
-					[ "fulfilled", "fulfilled" ]
-				)
+				assert.deepEqual(results.map(result => result.status), [ "fulfilled", "fulfilled" ])
 			}
 		)
 		it(
 			"latest supersedes",
 			async () => {
 				const api = create()
-				const first = api.delete(
-					"/slow",
-					{ ms: 50 },
-					{ latest: "supersede" }
-				)
-				const second = api.post(
-					"/slow",
-					{},
-					{
-						latest: "supersede",
-						params: { ms: 1 }
-					}
-				)
+				const first = api.delete("/slow", { ms: 50 }, { latest: "supersede" })
+				const second = api.post("/slow", {}, { latest: "supersede", params: { ms: 1 } })
 				const error = await rejection(first)
 				assert.isTrue(isCancel(error))
 				assert.instanceOf(error, CancelError)
-				assert.equal(
-					/** @type {RequestSummary} */(error.request)/**/.method,
-					"DELETE"
-				)
+				assert.equal(/** @type {RequestSummary} */(error.request)/**/.method, "DELETE")
 				assert.deepEqual(await second, { slow: true })
 			}
 		)
@@ -1381,38 +871,17 @@ describe(
 				const api = create()
 				const controller = new AbortController()
 				for (let i = 0; i < 3; i++) {
-					const stream = await api.get(
-						"/text",
-						{},
-						{
-							as: "stream",
-							signal: controller.signal
-						}
-					)
+					const stream = await api.get("/text", {}, { as: "stream", signal: controller.signal })
 					await new Response(stream).text()
 				}
 				for (let i = 0; i < 3; i++) {
-					await api.get(
-						"/status",
-						{ code: 404 },
-						{
-							as: "stream",
-							signal: controller.signal
-						}
-					)
+					await api.get("/status", { code: 404 }, { as: "stream", signal: controller.signal })
 						.safe()
 				}
-				for await (const event of api.sse(
-					"/sse",
-					{ key: "listeners" },
-					{ signal: controller.signal }
-				)) {
+				for await (const event of api.sse("/sse", { key: "listeners" }, { signal: controller.signal })) {
 					void event
 				}
-				assert.equal(
-					getEventListeners(controller.signal, "abort").length,
-					0
-				)
+				assert.equal(getEventListeners(controller.signal, "abort").length, 0)
 			}
 		)
 		it(
@@ -1421,28 +890,11 @@ describe(
 				const api = create()
 				const orders = await Promise.all(
 					[
-						api.post(
-							"/count",
-							{ qty: 1 },
-							{
-								lock: "order",
-								params: { key: "lock" }
-							}
-						),
-						api.post(
-							"/count",
-							{ qty: 1 },
-							{
-								lock: "order",
-								params: { key: "lock" }
-							}
-						)
+						api.post("/count", { qty: 1 }, { lock: "order", params: { key: "lock" } }),
+						api.post("/count", { qty: 1 }, { lock: "order", params: { key: "lock" } })
 					]
 				)
-				assert.deepEqual(
-					orders,
-					[ { count: 1 }, { count: 1 } ]
-				)
+				assert.deepEqual(orders, [ { count: 1 }, { count: 1 } ])
 				assert.equal(server.hits.get("lock"), 1)
 			}
 		)
@@ -1465,11 +917,7 @@ describe(
 					[
 						api.post("/orders", {}, { lock: "submit" }),
 						api.post("/carts", {}, { lock: "submit" }),
-						api.post(
-							"/orders?draft=1",
-							{},
-							{ lock: "submit" }
-						),
+						api.post("/orders?draft=1", {}, { lock: "submit" }),
 						api.put("/orders", {}, { lock: "submit" })
 					]
 				)
@@ -1481,90 +929,38 @@ describe(
 						"PUT https://lock.test/orders"
 					]
 				)
-				assert.deepEqual(
-					first,
-					{
-						url: "https://lock.test/orders"
-					}
-				)
-				assert.deepEqual(
-					second,
-					{ url: "https://lock.test/carts" }
-				)
+				assert.deepEqual(first, { url: "https://lock.test/orders" })
+				assert.deepEqual(second, { url: "https://lock.test/carts" })
 				assert.deepEqual(same, first)
-				assert.deepEqual(
-					other,
-					{
-						url: "https://lock.test/orders"
-					}
-				)
+				assert.deepEqual(other, { url: "https://lock.test/orders" })
 			}
 		)
 		it(
 			"lock streams",
 			async () => {
 				const api = create()
-				const error = await rejection(
-					api.get(
-						"/ndjson",
-						{},
-						{ as: "ndjson", lock: "feed" }
-					)
-				)
+				const error = await rejection(api.get("/ndjson", {}, { as: "ndjson", lock: "feed" }))
 				assert.instanceOf(error, TypeError)
-				assert.match(
-					/** @type {Error} */(error)/**/.message,
-					/cannot be locked/
-				)
+				assert.match(/** @type {Error} */(error)/**/.message, /cannot be locked/)
 				const shared = await Promise.all(
 					[
-						api.get(
-							"/count",
-							{ key: "lock-stream" },
-							{ lock: "feed" }
-						),
-						api.get(
-							"/count",
-							{ key: "lock-stream" },
-							{ lock: "feed" }
-						)
+						api.get("/count", { key: "lock-stream" }, { lock: "feed" }),
+						api.get("/count", { key: "lock-stream" }, { lock: "feed" })
 					]
 				)
-				assert.deepEqual(
-					shared,
-					[ { count: 1 }, { count: 1 } ]
-				)
+				assert.deepEqual(shared, [ { count: 1 }, { count: 1 } ])
 			}
 		)
 		it(
 			"names a download without Content-Disposition after the last segment of its URL",
 			async () => {
-				const api = http(
-					{
-						base: "http://localhost",
-						fetch: async () => new Response("x")
-					}
-				)
+				const api = http({ base: "http://localhost", fetch: async () => new Response("x") })
 				assert.equal(
-					(await api.get(
-						"/files/report%20v2.pdf",
-						{},
-						{ as: "file" }
-					)).name,
+					(await api.get("/files/report%20v2.pdf", {}, { as: "file" })).name,
 					"report v2.pdf"
 				)
-				assert.equal(
-					(await api.get("/", {}, { as: "file" })).name,
-					"download"
-				)
-				assert.equal(
-					(await api.get(
-						"/files/100%25%E0",
-						{},
-						{ as: "file" }
-					)).name,
-					"100%25%E0"
-				)
+				assert.equal((await api.get("/", {}, { as: "file" })).name, "download")
+				assert.equal((await api.get("/files/100%25%E0", {}, { as: "file" })).name, "100%25%E0")
 			}
 		)
 		it(
@@ -1573,25 +969,10 @@ describe(
 				const api = create()
 				/** @type {unknown[]} */
 				const lines = []
-				for await (const line of await api.post(
-					"/ndjson",
-					{ q: 1 },
-					{ as: "ndjson" }
-				)) {
+				for await (const line of await api.post("/ndjson", { q: 1 }, { as: "ndjson" })) {
 					lines.push(line)
 				}
-				assert.deepEqual(
-					lines,
-					[
-						{
-							body: "{\"q\":1}",
-							method: "POST"
-						},
-						{ a: 1 },
-						{ b: 2 },
-						{ c: 3 }
-					]
-				)
+				assert.deepEqual(lines, [ { body: "{\"q\":1}", method: "POST" }, { a: 1 }, { b: 2 }, { c: 3 } ])
 				/** @type {string[]} */
 				const keys = []
 				for await (const key of await api.get(
@@ -1599,18 +980,13 @@ describe(
 					{},
 					{
 						as: "ndjson",
-						parse: line => Object.keys(
-							/** @type {Record<string, unknown>} */(line)/**/
-						)[0] ?? ""
+						parse: line => Object.keys(/** @type {Record<string, unknown>} */(line)/**/)[0] ?? ""
 					}
 				)) {
 					keys.push(key)
 				}
 				assert.deepEqual(keys, [ "body", "a", "b", "c" ])
-				assert.equal(
-					typeof await api.get("/ndjson"),
-					"string"
-				)
+				assert.equal(typeof await api.get("/ndjson"), "string")
 				/** @type {unknown[]} */
 				const empty = []
 				for await (const line of await api.get("/empty", {}, { as: "ndjson" })) {
@@ -1626,36 +1002,19 @@ describe(
 				assert.deepEqual(last, { c: 3 })
 				/** @type {(number | undefined)[]} */
 				const ratios = []
-				for await (const line of await api.get(
-					"/ndjson",
-					{},
-					{
-						as: "ndjson",
-						progress: progress => ratios.push(progress.ratio)
-					}
-				)) {
+				for await (const line of await api.get("/ndjson", {}, { as: "ndjson", progress: progress => ratios.push(progress.ratio) })) {
 					void line
 				}
 				assert.equal(ratios.at(-1), 1)
 				const counts = []
 				for (const stream of await Promise.all(
 					[
-						api.get(
-							"/count",
-							{ key: "ndjson-dedupe", ms: 1 },
-							{ as: "ndjson" }
-						),
-						api.get(
-							"/count",
-							{ key: "ndjson-dedupe", ms: 1 },
-							{ as: "ndjson" }
-						)
+						api.get("/count", { key: "ndjson-dedupe", ms: 1 }, { as: "ndjson" }),
+						api.get("/count", { key: "ndjson-dedupe", ms: 1 }, { as: "ndjson" })
 					]
 				)) {
 					for await (const line of stream) {
-						counts.push(
-							/** @type {{ count: number }} */(line)/**/.count
-						)
+						counts.push(/** @type {{ count: number }} */(line)/**/.count)
 					}
 				}
 				assert.deepEqual(counts.sort(), [ 1, 2 ])
@@ -1665,16 +1024,9 @@ describe(
 			"ndjson errors",
 			async () => {
 				const api = create()
-				const bad = await api.get(
-					"/ndjson-bad",
-					{},
-					{ as: "ndjson" }
-				)
+				const bad = await api.get("/ndjson-bad", {}, { as: "ndjson" })
 				const iterator = bad[Symbol.asyncIterator]()
-				assert.deepEqual(
-					(await iterator.next()).value,
-					{ a: 1 }
-				)
+				assert.deepEqual((await iterator.next()).value, { a: 1 })
 				const invalid = await rejection(iterator.next())
 				assert.equal(
 					/** @type {{ request: RequestSummary }} */(invalid)/**/.request.url,
@@ -1684,11 +1036,7 @@ describe(
 				assert.include(invalid.message, "Invalid JSON")
 				const dropped = await rejection(
 					(async () => {
-						for await (const line of await api.get(
-							"/ndjson-drop",
-							{},
-							{ as: "ndjson" }
-						)) {
+						for await (const line of await api.get("/ndjson-drop", {}, { as: "ndjson" })) {
 							void line
 						}
 					})()
@@ -1712,21 +1060,8 @@ describe(
 				)
 				assert.instanceOf(failing, TypeError)
 				assert.equal(failing.message, "Invalid line")
-				assert.instanceOf(
-					await rejection(
-						api.get(
-							"/status",
-							{ code: 500 },
-							{ as: "ndjson" }
-						)
-					),
-					HttpError
-				)
-				const request = api.get(
-					"/ndjson-live",
-					{ key: "ndjson-cancel" },
-					{ as: "ndjson" }
-				)
+				assert.instanceOf(await rejection(api.get("/status", { code: 500 }, { as: "ndjson" })), HttpError)
+				const request = api.get("/ndjson-live", { key: "ndjson-cancel" }, { as: "ndjson" })
 				const live = await request
 				const cancelled = await rejection(
 					(async () => {
@@ -1744,10 +1079,7 @@ describe(
 						for await (const line of await api.get(
 							"/ndjson-live",
 							{ key: "ndjson-signal" },
-							{
-								as: "ndjson",
-								signal: controller.signal
-							}
+							{ as: "ndjson", signal: controller.signal }
 						)) {
 							if (/** @type {{ n: number }} */(line)/**/.n == 2) {
 								controller.abort()
@@ -1756,15 +1088,8 @@ describe(
 					})()
 				)
 				assert.isTrue(isCancel(signalled))
-				assert.equal(
-					getEventListeners(controller.signal, "abort").length,
-					0
-				)
-				for await (const line of await api.get(
-					"/ndjson-live",
-					{ key: "ndjson-break" },
-					{ as: "ndjson" }
-				)) {
+				assert.equal(getEventListeners(controller.signal, "abort").length, 0)
+				for await (const line of await api.get("/ndjson-live", { key: "ndjson-break" }, { as: "ndjson" })) {
 					if (/** @type {{ n: number }} */(line)/**/.n == 2) {
 						break
 					}
@@ -1772,14 +1097,8 @@ describe(
 				await eventually(
 					() => server.hits.has("ndjson-break-closed") && server.hits.has("ndjson-cancel-closed")
 				)
-				assert.equal(
-					server.hits.get("ndjson-break-closed"),
-					1
-				)
-				assert.equal(
-					server.hits.get("ndjson-cancel-closed"),
-					1
-				)
+				assert.equal(server.hits.get("ndjson-break-closed"), 1)
+				assert.equal(server.hits.get("ndjson-cancel-closed"), 1)
 			}
 		)
 		it(
@@ -1800,19 +1119,10 @@ describe(
 									release = () => resolve({})
 								}
 							),
-							on: {
-								request: () => void hooked.push(controller.signal.aborted)
-							}
+							on: { request: () => void hooked.push(controller.signal.aborted) }
 						}
 					)
-					const request = api.get(
-						"/a",
-						{},
-						{
-							as: "ndjson",
-							signal: controller.signal
-						}
-					)
+					const request = api.get("/a", {}, { as: "ndjson", signal: controller.signal })
 					release?.()
 					after_microtasks(hops, () => controller.abort())
 					await request.safe()
@@ -1827,9 +1137,7 @@ describe(
 				 */
 				function after_microtasks(hops, callback) {
 					if (hops) {
-						queueMicrotask(
-							() => after_microtasks(hops - 1, callback)
-						)
+						queueMicrotask(() => after_microtasks(hops - 1, callback))
 					} else {
 						callback()
 					}
@@ -1842,30 +1150,15 @@ describe(
 				const slow_parse = create({ timeout: 30 }).get(
 					"/echo",
 					{},
-					{
-						parse: data => new Promise(
-							resolve => setTimeout(() => resolve(data), 200)
-						)
-					}
+					{ parse: data => new Promise(resolve => setTimeout(() => resolve(data), 200)) }
 				)
-				assert.instanceOf(
-					await rejection(slow_parse),
-					TimeoutError
-				)
+				assert.instanceOf(await rejection(slow_parse), TimeoutError)
 			}
 		)
 		it(
 			"parses event stream lines split between chunks",
 			async () => {
-				const chunks = [
-					"data: a\r",
-					"\n",
-					"\n",
-					"data\n\n",
-					"foo: bar\n",
-					"data: b\r",
-					"\n\n"
-				]
+				const chunks = [ "data: a\r", "\n", "\n", "data\n\n", "foo: bar\n", "data: b\r", "\n\n" ]
 				const api = http(
 					{
 						base: "http://localhost",
@@ -1874,29 +1167,19 @@ describe(
 								{
 									start: controller => {
 										for (const chunk of chunks) {
-											controller.enqueue(
-												new TextEncoder().encode(chunk)
-											)
+											controller.enqueue(new TextEncoder().encode(chunk))
 										}
 										controller.close()
 									}
 								}
 							),
-							{
-								headers: {
-									"Content-Type": "text/event-stream"
-								}
-							}
+							{ headers: { "Content-Type": "text/event-stream" } }
 						)
 					}
 				)
 				/** @type {string[]} */
 				const data = []
-				for await (const event of api.sse(
-					"/events",
-					{},
-					{ reconnect: false }
-				)) {
+				for await (const event of api.sse("/events", {}, { reconnect: false })) {
 					data.push(event.data)
 				}
 				assert.deepEqual(data, [ "a", "", "b" ])
@@ -1909,42 +1192,15 @@ describe(
 				/** @type {import("async-lube").Progress[]} */
 				const zipped = []
 				/** @type {number[]} */
-				const numbers = await api.get(
-					"/gzip",
-					{},
-					{
-						progress: value => zipped.push(value)
-					}
-				)
+				const numbers = await api.get("/gzip", {}, { progress: value => zipped.push(value) })
 				assert.equal(numbers.length, 2000)
-				assert.isTrue(
-					zipped.every(
-						value => value.total === void 0 || value.ratio == 1
-					)
-				)
-				assert.equal(
-					zipped[zipped.length - 1]?.ratio,
-					1
-				)
+				assert.isTrue(zipped.every(value => value.total === void 0 || value.ratio == 1))
+				assert.equal(zipped[zipped.length - 1]?.ratio, 1)
 				/** @type {import("async-lube").Progress[]} */
 				const empty = []
-				await api.get(
-					"/zero",
-					{},
-					{
-						as: "blob",
-						progress: value => empty.push(value)
-					}
-				)
-				assert.deepEqual(
-					empty[empty.length - 1],
-					{ loaded: 0, ratio: 1, total: 0 }
-				)
-				const file = await api.get(
-					"/file",
-					{ lang: 1 },
-					{ as: "file" }
-				)
+				await api.get("/zero", {}, { as: "blob", progress: value => empty.push(value) })
+				assert.deepEqual(empty[empty.length - 1], { loaded: 0, ratio: 1, total: 0 })
+				const file = await api.get("/file", { lang: 1 }, { as: "file" })
 				assert.equal(file.name, "€ rates.txt")
 				/** @type {import("async-lube").Progress[]} */
 				const unknown_length = []
@@ -1952,32 +1208,15 @@ describe(
 					{
 						fetch: async () => new Response(
 							"hello",
-							{
-								headers: {
-									"Content-Length": "unknown",
-									"Content-Type": "text/plain"
-								}
-							}
+							{ headers: { "Content-Length": "unknown", "Content-Type": "text/plain" } }
 						)
 					}
 				)
-					.get(
-						"/text",
-						{},
-						{
-							as: "text",
-							progress: value => unknown_length.push(value)
-						}
-					)
+					.get("/text", {}, { as: "text", progress: value => unknown_length.push(value) })
 				assert.isTrue(
-					unknown_length.every(
-						value => value.total === void 0 || Number.isFinite(value.total)
-					)
+					unknown_length.every(value => value.total === void 0 || Number.isFinite(value.total))
 				)
-				assert.equal(
-					unknown_length[unknown_length.length - 1]?.ratio,
-					1
-				)
+				assert.equal(unknown_length[unknown_length.length - 1]?.ratio, 1)
 			}
 		)
 		it(
@@ -2014,19 +1253,10 @@ describe(
 			"puts the query of the base before the query of the path",
 			async () => {
 				const api = http(
-					{
-						base: "https://api.example.com/v1?app=web",
-						fetch: async url => new Response(url)
-					}
+					{ base: "https://api.example.com/v1?app=web", fetch: async url => new Response(url) }
 				)
-				assert.equal(
-					await api.get("/items?page=2"),
-					"https://api.example.com/v1/items?app=web&page=2"
-				)
-				assert.equal(
-					await api.get("/items?"),
-					"https://api.example.com/v1/items?app=web"
-				)
+				assert.equal(await api.get("/items?page=2"), "https://api.example.com/v1/items?app=web&page=2")
+				assert.equal(await api.get("/items?"), "https://api.example.com/v1/items?app=web")
 			}
 		)
 		it(
@@ -2056,9 +1286,7 @@ describe(
 				)
 				const custom = create(
 					{
-						query: params => new URLSearchParams(
-							/** @type {Record<string, string>} */(params)/**/
-						).toString()
+						query: params => new URLSearchParams(/** @type {Record<string, string>} */(params)/**/).toString()
 					}
 				)
 				assert.equal(
@@ -2075,12 +1303,7 @@ describe(
 						base: "http://localhost",
 						fetch: async () => new Response(
 							new Uint8Array([ 1, 2 ]),
-							{
-								headers: {
-									"Content-Type": "application/octet-stream"
-								},
-								status: 500
-							}
+							{ headers: { "Content-Type": "application/octet-stream" }, status: 500 }
 						)
 					}
 				)
@@ -2095,9 +1318,7 @@ describe(
 				const api = http(
 					{
 						base: "http://localhost",
-						fetch: async () => new Response(
-							new URLSearchParams({ a: "1" })
-						)
+						fetch: async () => new Response(new URLSearchParams({ a: "1" }))
 					}
 				)
 				/** @type {FormData} */
@@ -2109,25 +1330,15 @@ describe(
 			"reads a response without a body as a null stream",
 			async () => {
 				const api = http(
-					{
-						base: "http://localhost",
-						fetch: async () => new Response(null, { status: 204 })
-					}
+					{ base: "http://localhost", fetch: async () => new Response(null, { status: 204 }) }
 				)
-				assert.isNull(
-					await api.get("/empty", {}, { as: "stream" })
-				)
+				assert.isNull(await api.get("/empty", {}, { as: "stream" }))
 			}
 		)
 		it(
 			"reads an unquoted file name",
 			async () => {
-				assert.equal(
-					await file_name(
-						"attachment; filename=report.pdf"
-					),
-					"report.pdf"
-				)
+				assert.equal(await file_name("attachment; filename=report.pdf"), "report.pdf")
 			}
 		)
 		it(
@@ -2155,14 +1366,10 @@ describe(
 				const api = create(
 					{
 						fetch: auth_fetch,
-						headers: () => ({
-							Authorization: "Bearer " + token
-						}),
+						headers: () => ({ Authorization: "Bearer " + token }),
 						refresh: async () => {
 							refreshes++
-							await new Promise(
-								resolve => setTimeout(resolve, 20)
-							)
+							await new Promise(resolve => setTimeout(resolve, 20))
 							token = "fresh"
 						}
 					}
@@ -2171,51 +1378,28 @@ describe(
 					[
 						api.get("/auth", { key: "refresh-1" }),
 						api.get("/auth", { key: "refresh-2" }),
-						api.post(
-							"/auth",
-							{},
-							{ params: { key: "refresh-3" } }
-						)
+						api.post("/auth", {}, { params: { key: "refresh-3" } })
 					]
 				)
-				assert.deepEqual(
-					results,
-					[
-						{ ok: true },
-						{ ok: true },
-						{ ok: true }
-					]
-				)
+				assert.deepEqual(results, [ { ok: true }, { ok: true }, { ok: true } ])
 				assert.equal(refreshes, 1)
 				/** @type {HttpError[]} */
 				const unauthorized = []
 				const failing = create(
 					{
 						fetch: auth_fetch,
-						on: {
-							unauthorized: error => void unauthorized.push(error)
-						},
+						on: { unauthorized: error => void unauthorized.push(error) },
 						refresh: () => Promise.reject(Error("Refresh token expired"))
 					}
 				)
 				const errors = await Promise.all(
 					[
-						rejection(
-							failing.get("/auth", { key: "refresh-4" })
-						),
-						rejection(
-							failing.get("/auth", { key: "refresh-5" })
-						)
+						rejection(failing.get("/auth", { key: "refresh-4" })),
+						rejection(failing.get("/auth", { key: "refresh-5" }))
 					]
 				)
-				assert.equal(
-					/** @type {HttpError} */(errors[0])/**/.status,
-					401
-				)
-				assert.equal(
-					/** @type {HttpError} */(errors[1])/**/.status,
-					401
-				)
+				assert.equal(/** @type {HttpError} */(errors[0])/**/.status, 401)
+				assert.equal(/** @type {HttpError} */(errors[1])/**/.status, 401)
 				assert.equal(unauthorized.length, 1)
 			}
 		)
@@ -2228,20 +1412,14 @@ describe(
 					{
 						fetch: auth_fetch,
 						headers: { Authorization: "Bearer stale" },
-						on: {
-							unauthorized: (error, reason) => void calls.push([ error, reason ])
-						},
+						on: { unauthorized: (error, reason) => void calls.push([ error, reason ]) },
 						refresh: async () => {}
 					}
 				)
 				const errors = await Promise.all(
 					[
-						rejection(
-							api.get("/auth", { key: "refused-1" })
-						),
-						rejection(
-							api.get("/auth", { key: "refused-2" })
-						)
+						rejection(api.get("/auth", { key: "refused-1" })),
+						rejection(api.get("/auth", { key: "refused-2" }))
 					]
 				)
 				assert.instanceOf(errors[0], HttpError)
@@ -2252,13 +1430,7 @@ describe(
 				assert.isUndefined(calls[0]?.[1])
 				const started = Date.now()
 				const hanging = await rejection(
-					create(
-						{
-							fetch: auth_fetch,
-							refresh: () => new Promise(() => void 0),
-							timeout: 50
-						}
-					).get("/auth", { key: "refresh-hang" })
+					create({ fetch: auth_fetch, refresh: () => new Promise(() => void 0), timeout: 50 }).get("/auth", { key: "refresh-hang" })
 				)
 				assert.instanceOf(hanging, TimeoutError)
 				assert.equal(hanging.timeout, 50)
@@ -2273,9 +1445,7 @@ describe(
 				let token_y = "stale"
 				const x = create(
 					{
-						headers: () => ({
-							Authorization: "Bearer " + token_x
-						}),
+						headers: () => ({ Authorization: "Bearer " + token_x }),
 						refresh: async () => {
 							refreshes.x++
 							token_x = "fresh"
@@ -2284,21 +1454,14 @@ describe(
 				)
 				const y = x.extend(
 					{
-						headers: () => ({
-							Authorization: "Bearer " + token_y
-						}),
+						headers: () => ({ Authorization: "Bearer " + token_y }),
 						refresh: async () => {
 							refreshes.y++
 							token_y = "fresh"
 						}
 					}
 				)
-				await Promise.all(
-					[
-						x.get("/auth", { key: "x" }),
-						y.get("/auth", { key: "y" })
-					]
-				)
+				await Promise.all([ x.get("/auth", { key: "x" }), y.get("/auth", { key: "y" }) ])
 				assert.deepEqual(refreshes, { x: 1, y: 1 })
 				let stream_refreshes = 0
 				/** @type {unknown[]} */
@@ -2306,9 +1469,7 @@ describe(
 				const stale = create(
 					{
 						headers: { Authorization: "Bearer stale" },
-						on: {
-							unauthorized: (_, reason) => void unauthorized.push(reason)
-						},
+						on: { unauthorized: (_, reason) => void unauthorized.push(reason) },
 						refresh: async () => {
 							if (++stream_refreshes > 1) {
 								throw Error("Logged out")
@@ -2316,46 +1477,24 @@ describe(
 						}
 					}
 				)
-				const error = await rejection(
-					stale.post(
-						"/auth",
-						body(),
-						{ params: { key: "stream-401" } }
-					)
-				)
+				const error = await rejection(stale.post("/auth", body(), { params: { key: "stream-401" } }))
 				assert.instanceOf(error, HttpError)
 				assert.equal(error.status, 401)
 				assert.equal(stream_refreshes, 1)
 				assert.equal(server.hits.get("stream-401"), 1)
 				assert.deepEqual(unauthorized, [])
-				const failed = await rejection(
-					stale.post(
-						"/auth",
-						body(),
-						{
-							params: { key: "stream-401-again" }
-						}
-					)
-				)
+				const failed = await rejection(stale.post("/auth", body(), { params: { key: "stream-401-again" } }))
 				assert.instanceOf(failed, HttpError)
 				assert.equal(stream_refreshes, 2)
-				assert.equal(
-					server.hits.get("stream-401-again"),
-					1
-				)
+				assert.equal(server.hits.get("stream-401-again"), 1)
 				assert.lengthOf(unauthorized, 1)
-				assert.equal(
-					/** @type {Error} */(unauthorized[0])/**/.message,
-					"Logged out"
-				)
+				assert.equal(/** @type {Error} */(unauthorized[0])/**/.message, "Logged out")
 				/** @returns {ReadableStream<Uint8Array>} */
 				function body() {
 					return new ReadableStream(
 						{
 							start(controller) {
-								controller.enqueue(
-									new TextEncoder().encode("body")
-								)
+								controller.enqueue(new TextEncoder().encode("body"))
 								controller.close()
 							}
 						}
@@ -2370,21 +1509,8 @@ describe(
 				let refreshes = 0
 				await Promise.all(
 					[
-						create(
-							{
-								fetch: auth_fetch,
-								headers,
-								refresh
-							}
-						).get("/auth", { key: "shared-1" }),
-						create(
-							{
-								fetch: auth_fetch,
-								headers,
-								refresh,
-								timeout: 5000
-							}
-						).get("/auth", { key: "shared-2" })
+						create({ fetch: auth_fetch, headers, refresh }).get("/auth", { key: "shared-1" }),
+						create({ fetch: auth_fetch, headers, refresh, timeout: 5000 }).get("/auth", { key: "shared-2" })
 					]
 				)
 				assert.equal(refreshes, 1)
@@ -2395,27 +1521,18 @@ describe(
 				const api = create(
 					{
 						headers,
-						on: {
-							unauthorized: (_, reason) => void reasons.push(reason)
-						},
+						on: { unauthorized: (_, reason) => void reasons.push(reason) },
 						refresh: () => api.extend({ refresh: null }).get("/auth", { key: "refresh-self" })
 					}
 				)
-				const error = await rejection(
-					api.get(
-						"/auth",
-						{ key: "refresh-outer" }
-					)
-				)
+				const error = await rejection(api.get("/auth", { key: "refresh-outer" }))
 				assert.instanceOf(error, HttpError)
 				assert.equal(error.status, 401)
 				assert.equal(reasons.length, 1)
 				assert.instanceOf(reasons[0], HttpError)
 				/** @returns {{ Authorization: string; }} */
 				function headers() {
-					return {
-						Authorization: "Bearer " + token
-					}
+					return { Authorization: "Bearer " + token }
 				}
 				/** @returns {Promise<void>} */
 				async function refresh() {
@@ -2438,21 +1555,12 @@ describe(
 				const api = create(
 					{
 						fetch: auth_fetch,
-						headers: () => ({
-							Authorization: "Bearer " + token
-						}),
-						on: {
-							unauthorized: (error, reason) => void calls.push([ error, reason ])
-						},
+						headers: () => ({ Authorization: "Bearer " + token }),
+						on: { unauthorized: (error, reason) => void calls.push([ error, reason ]) },
 						refresh: async signal => {
 							signals.push(signal)
 							if (++refreshes == 1) {
-								await new Promise(
-									(_, reject) => signal.addEventListener(
-										"abort",
-										() => reject(signal.reason)
-									)
-								)
+								await new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)))
 							}
 							token = "fresh"
 						},
@@ -2462,19 +1570,8 @@ describe(
 				const errors = await settled(
 					Promise.all(
 						[
-							rejection(
-								api.get(
-									"/auth",
-									{ key: "refresh-timeout-1" }
-								)
-							),
-							rejection(
-								api.get(
-									"/auth",
-									{ key: "refresh-timeout-2" },
-									{ timeout: 1000 }
-								)
-							)
+							rejection(api.get("/auth", { key: "refresh-timeout-1" })),
+							rejection(api.get("/auth", { key: "refresh-timeout-2" }, { timeout: 1000 }))
 						]
 					),
 					50
@@ -2482,10 +1579,7 @@ describe(
 				assert.instanceOf(errors[0], TimeoutError)
 				assert.instanceOf(errors[1], TimeoutError)
 				assert.equal(errors[1].timeout, 50)
-				assert.include(
-					errors[1].request?.url,
-					"refresh-timeout-2"
-				)
+				assert.include(errors[1].request?.url, "refresh-timeout-2")
 				assert.equal(refreshes, 1)
 				assert.isTrue(signals[0]?.aborted)
 				assert.equal(calls.length, 1)
@@ -2493,13 +1587,7 @@ describe(
 				assert.instanceOf(calls[0]?.[1], TimeoutError)
 				await vi.advanceTimersByTimeAsync(10)
 				assert.equal(calls.length, 1)
-				assert.deepEqual(
-					await api.get(
-						"/auth",
-						{ key: "refresh-timeout-3" }
-					),
-					{ ok: true }
-				)
+				assert.deepEqual(await api.get("/auth", { key: "refresh-timeout-3" }), { ok: true })
 				assert.equal(refreshes, 2)
 				assert.isFalse(signals[1]?.aborted)
 				let late_token = "stale"
@@ -2507,12 +1595,8 @@ describe(
 				const late = create(
 					{
 						fetch: auth_fetch,
-						headers: () => ({
-							Authorization: "Bearer " + late_token
-						}),
-						on: {
-							unauthorized: (error, reason) => void calls.push([ error, reason ])
-						},
+						headers: () => ({ Authorization: "Bearer " + late_token }),
+						on: { unauthorized: (error, reason) => void calls.push([ error, reason ]) },
 						refresh: async () => {
 							if (++late_refreshes == 1) {
 								await sleep(100)
@@ -2526,18 +1610,8 @@ describe(
 				const late_errors = await settled(
 					Promise.all(
 						[
-							rejection(
-								late.get(
-									"/auth",
-									{ key: "refresh-late-1" }
-								)
-							),
-							rejection(
-								late.get(
-									"/auth",
-									{ key: "refresh-late-2" }
-								)
-							)
+							rejection(late.get("/auth", { key: "refresh-late-1" })),
+							rejection(late.get("/auth", { key: "refresh-late-2" }))
 						]
 					),
 					30
@@ -2546,13 +1620,7 @@ describe(
 				assert.instanceOf(late_errors[1], TimeoutError)
 				assert.equal(calls.length, 2)
 				await vi.advanceTimersByTimeAsync(120)
-				assert.deepEqual(
-					await late.get(
-						"/auth",
-						{ key: "refresh-late-3" }
-					),
-					{ ok: true }
-				)
+				assert.deepEqual(await late.get("/auth", { key: "refresh-late-3" }), { ok: true })
 				assert.equal(late_refreshes, 2)
 				assert.equal(calls.length, 2)
 			}
@@ -2571,12 +1639,8 @@ describe(
 				const api = create(
 					{
 						fetch: auth_fetch,
-						headers: () => ({
-							Authorization: "Bearer " + token
-						}),
-						on: {
-							unauthorized: (_, reason) => void reasons.push(reason)
-						},
+						headers: () => ({ Authorization: "Bearer " + token }),
+						on: { unauthorized: (_, reason) => void reasons.push(reason) },
 						refresh: async signal => {
 							signals.push(signal)
 							refreshes++
@@ -2592,21 +1656,11 @@ describe(
 							.safe(),
 						api.get("/auth", { key: "waiter-2" })
 							.safe(),
-						api.get(
-							"/auth",
-							{ key: "waiter-short" },
-							{ timeout: 40 }
-						)
+						api.get("/auth", { key: "waiter-short" }, { timeout: 40 })
 							.safe()
 					]
 				)
-				assert.deepEqual(
-					results.slice(0, 2),
-					[
-						[ void 0, { ok: true } ],
-						[ void 0, { ok: true } ]
-					]
-				)
+				assert.deepEqual(results.slice(0, 2), [ [ void 0, { ok: true } ], [ void 0, { ok: true } ] ])
 				assert.instanceOf(results[2][0], TimeoutError)
 				assert.equal(results[2][0].timeout, 40)
 				assert.equal(refreshes, 1)
@@ -2615,20 +1669,8 @@ describe(
 				token = "stale"
 				const alone = await Promise.all(
 					[
-						rejection(
-							api.get(
-								"/auth",
-								{ key: "waiter-alone-1" },
-								{ timeout: 30 }
-							)
-						),
-						rejection(
-							api.get(
-								"/auth",
-								{ key: "waiter-alone-2" },
-								{ timeout: 50 }
-							)
-						)
+						rejection(api.get("/auth", { key: "waiter-alone-1" }, { timeout: 30 })),
+						rejection(api.get("/auth", { key: "waiter-alone-2" }, { timeout: 50 }))
 					]
 				)
 				assert.instanceOf(alone[0], TimeoutError)
@@ -2640,13 +1682,7 @@ describe(
 				assert.instanceOf(reasons[0], TimeoutError)
 				token = "stale"
 				const controller = new AbortController()
-				const cancelled = rejection(
-					api.get(
-						"/auth",
-						{ key: "waiter-cancel" },
-						{ signal: controller.signal }
-					)
-				)
+				const cancelled = rejection(api.get("/auth", { key: "waiter-cancel" }, { signal: controller.signal }))
 				await sleep(20)
 				controller.abort()
 				assert.instanceOf(await cancelled, CancelError)
@@ -2676,14 +1712,9 @@ describe(
 									}
 								)
 							}
-							return Response.json(
-								{ message: "Expired" },
-								{ status: 401 }
-							)
+							return Response.json({ message: "Expired" }, { status: 401 })
 						},
-						on: {
-							unauthorized: (_, reason) => void reasons.push(reason)
-						},
+						on: { unauthorized: (_, reason) => void reasons.push(reason) },
 						refresh: async () => {
 							refreshes++
 							throw Error("Refresh token expired")
@@ -2698,10 +1729,7 @@ describe(
 				const late = await slow
 				assert.instanceOf(fast, HttpError)
 				assert.instanceOf(late, HttpError)
-				assert.equal(
-					/** @type {HttpError} */(late)/**/.status,
-					401
-				)
+				assert.equal(/** @type {HttpError} */(late)/**/.status, 401)
 				assert.equal(refreshes, 1)
 				assert.equal(reasons.length, 1)
 			}
@@ -2709,12 +1737,7 @@ describe(
 		it(
 			"rejects an event stream response without a Content-Type",
 			async () => {
-				const api = http(
-					{
-						base: "http://localhost",
-						fetch: async () => new Response(new Uint8Array(0))
-					}
-				)
+				const api = http({ base: "http://localhost", fetch: async () => new Response(new Uint8Array(0)) })
 				const error = await rejection(
 					api.sse("/events")[Symbol.asyncIterator]()
 						.next()
@@ -2727,23 +1750,9 @@ describe(
 			async () => {
 				/** @type {unknown[]} */
 				const errors = []
-				const api = create(
-					{
-						on: {
-							error: error => void errors.push(error)
-						}
-					}
-				)
+				const api = create({ on: { error: error => void errors.push(error) } })
 				const error = await rejection(
-					api.sse(
-						"/sse",
-						{},
-						{
-							body: new ReadableStream(),
-							method: "POST",
-							reconnect: true
-						}
-					)[Symbol.asyncIterator]()
+					api.sse("/sse", {}, { body: new ReadableStream(), method: "POST", reconnect: true })[Symbol.asyncIterator]()
 						.next()
 				)
 				assert.instanceOf(error, TypeError)
@@ -2778,10 +1787,7 @@ describe(
 					)
 				)
 				assert.strictEqual(error, failure)
-				assert.equal(
-					server.hits.get("when-rejects"),
-					1
-				)
+				assert.equal(server.hits.get("when-rejects"), 1)
 			}
 		)
 		it(
@@ -2804,45 +1810,16 @@ describe(
 					open() {}
 					send() {
 						const upload = /** @type {{ onprogress: (event: ProgressEventInit) => void }} */(this.upload)/**/
-						upload.onprogress(
-							{
-								lengthComputable: false,
-								loaded: 0,
-								total: 0
-							}
-						)
-						setTimeout(
-							() => /** @type {() => void} */(this.onload)/**/()
-						)
+						upload.onprogress({ lengthComputable: false, loaded: 0, total: 0 })
+						setTimeout(() => /** @type {() => void} */(this.onload)/**/())
 					}
 					setRequestHeader() {}
 				}
-				vi.stubGlobal(
-					"XMLHttpRequest",
-					UnknownTotalXMLHttpRequest
-				)
+				vi.stubGlobal("XMLHttpRequest", UnknownTotalXMLHttpRequest)
 				/** @type {import("async-lube").Progress[]} */
 				const progress = []
-				assert.deepEqual(
-					await create().post(
-						"/upload",
-						"",
-						{
-							upload: value => progress.push(value)
-						}
-					),
-					{}
-				)
-				assert.deepEqual(
-					progress,
-					[
-						{
-							loaded: 0,
-							ratio: void 0,
-							total: void 0
-						}
-					]
-				)
+				assert.deepEqual(await create().post("/upload", "", { upload: value => progress.push(value) }), {})
+				assert.deepEqual(progress, [ { loaded: 0, ratio: void 0, total: void 0 } ])
 			}
 		)
 		it(
@@ -2853,39 +1830,16 @@ describe(
 				const api = http(
 					{
 						base: "http://localhost",
-						fetch: async () => new Response(
-							"data: x\n\n",
-							{
-								headers: {
-									"Content-Type": "text/event-stream"
-								}
-							}
-						)
+						fetch: async () => new Response("data: x\n\n", { headers: { "Content-Type": "text/event-stream" } })
 					}
 				)
-				const stream = api.sse(
-					"/events",
-					{},
-					{
-						onStatus: status => void statuses.push(status),
-						reconnect: false
-					}
-				)
+				const stream = api.sse("/events", {}, { onStatus: status => void statuses.push(status), reconnect: false })
 				const first = stream[Symbol.asyncIterator]()
 				const second = stream[Symbol.asyncIterator]()
-				assert.equal(
-					(await first.next()).value?.data,
-					"x"
-				)
+				assert.equal((await first.next()).value?.data, "x")
 				assert.deepEqual(statuses, [])
-				assert.equal(
-					(await second.next()).value?.data,
-					"x"
-				)
-				assert.deepEqual(
-					statuses,
-					[ "connecting", "open" ]
-				)
+				assert.equal((await second.next()).value?.data, "x")
+				assert.deepEqual(statuses, [ "connecting", "open" ])
 				await first.return?.()
 				await second.return?.()
 			}
@@ -2894,88 +1848,36 @@ describe(
 			"request misuse",
 			async () => {
 				const api = create()
-				assert.instanceOf(
-					await rejection(
-						api.get("/echo", {}, { body: "text" })
-					),
-					TypeError
-				)
-				assert.instanceOf(
-					await rejection(http().get("/relative")),
-					TypeError
-				)
+				assert.instanceOf(await rejection(api.get("/echo", {}, { body: "text" })), TypeError)
+				assert.instanceOf(await rejection(http().get("/relative")), TypeError)
 				/** @type {Echo} */
-				const removed = await api.delete(
-					"/echo",
-					{},
-					{ body: { ids: [ 1 ] } }
-				)
+				const removed = await api.delete("/echo", {}, { body: { ids: [ 1 ] } })
 				assert.equal(removed.body, "{\"ids\":[1]}")
-				assert.equal(
-					removed.headers["content-type"],
-					"application/json"
-				)
+				assert.equal(removed.headers["content-type"], "application/json")
 				/** @type {Echo} */
-				const posted = await api.post(
-					"/echo",
-					void 0,
-					{ body: { a: 1 } }
-				)
+				const posted = await api.post("/echo", void 0, { body: { a: 1 } })
 				assert.equal(posted.body, "{\"a\":1}")
 				const html = http(
 					{
 						base: "http://localhost",
-						fetch: async () => new Response(
-							"<html>",
-							{
-								headers: {
-									"Content-Type": "application/json"
-								}
-							}
-						)
+						fetch: async () => new Response("<html>", { headers: { "Content-Type": "application/json" } })
 					}
 				)
-				const invalid = await rejection(
-					html.get("/users/:id", { id: 7 })
-				)
+				const invalid = await rejection(html.get("/users/:id", { id: 7 }))
 				assert.instanceOf(invalid, SyntaxError)
-				assert.include(
-					invalid.message,
-					"GET http://localhost/users/7"
-				)
+				assert.include(invalid.message, "GET http://localhost/users/7")
 				assert.deepEqual(
 					/** @type {SyntaxError & { request: RequestSummary }} */(invalid)/**/.request,
-					{
-						method: "GET",
-						url: "http://localhost/users/7"
-					}
+					{ method: "GET", url: "http://localhost/users/7" }
 				)
 				const flaky = await rejection(
-					api.get(
-						"/flaky",
-						{ fail: 5, key: "nan-delay" },
-						{
-							retry: { count: 2, delay: () => NaN }
-						}
-					)
+					api.get("/flaky", { fail: 5, key: "nan-delay" }, { retry: { count: 2, delay: () => NaN } })
 				)
 				assert.instanceOf(flaky, HttpError)
 				assert.equal(server.hits.get("nan-delay"), 3)
-				const pending = api.get(
-					"/status",
-					{ code: 503 },
-					{
-						retry: {
-							count: 1,
-							when: () => new Promise(() => {})
-						}
-					}
-				)
+				const pending = api.get("/status", { code: 503 }, { retry: { count: 1, when: () => new Promise(() => {}) } })
 				setTimeout(() => pending.cancel(), 30)
-				assert.instanceOf(
-					await rejection(pending),
-					CancelError
-				)
+				assert.instanceOf(await rejection(pending), CancelError)
 			}
 		)
 		it(
@@ -2985,27 +1887,15 @@ describe(
 				assert.equal(await api.get("/text"), "안녕")
 				assert.isUndefined(await api.get("/empty"))
 				assert.isUndefined(await api.head("/echo"))
-				assert.equal(
-					await api.get("/echo", {}, { as: "text" }).then(text => typeof text),
-					"string"
-				)
-				assert.instanceOf(
-					await api.get("/text", {}, { as: "arrayBuffer" }),
-					ArrayBuffer
-				)
+				assert.equal(await api.get("/echo", {}, { as: "text" }).then(text => typeof text), "string")
+				assert.instanceOf(await api.get("/text", {}, { as: "arrayBuffer" }), ArrayBuffer)
 				const stream = await api.get("/text", {}, { as: "stream" })
 				assert.instanceOf(stream, ReadableStream)
 				await stream?.cancel()
 				const raw = await api.get("/status", { code: 201 }).raw()
 				assert.equal(raw.status, 201)
-				assert.equal(
-					raw.headers.get("Content-Type"),
-					"application/json"
-				)
-				assert.deepEqual(
-					raw.data,
-					{ detail: "Status 201" }
-				)
+				assert.equal(raw.headers.get("Content-Type"), "application/json")
+				assert.deepEqual(raw.data, { detail: "Status 201" })
 				const parsed = await api.get(
 					"/echo",
 					{},
@@ -3020,103 +1910,44 @@ describe(
 					}
 				)
 				assert.equal(parsed, "GET")
-				const invalid = await rejection(
-					api.get(
-						"/text",
-						{},
-						{ parse: () => JSON.parse("{") }
-					)
-				)
+				const invalid = await rejection(api.get("/text", {}, { parse: () => JSON.parse("{") }))
 				assert.instanceOf(invalid, SyntaxError)
 			}
 		)
 		it(
 			"retry",
 			async () => {
-				const api = create(
-					{
-						retry: { count: 2, delay: () => 1 }
-					}
-				)
+				const api = create({ retry: { count: 2, delay: () => 1 } })
 				assert.deepEqual(
-					await api.get(
-						"/flaky",
-						{ fail: 2, key: "retry-get" }
-					),
+					await api.get("/flaky", { fail: 2, key: "retry-get" }),
 					{ count: 3, idempotency_key: null }
 				)
-				const not_idempotent = await rejection(
-					api.post(
-						"/flaky",
-						{},
-						{
-							params: { fail: 1, key: "retry-post" }
-						}
-					)
-				)
+				const not_idempotent = await rejection(api.post("/flaky", {}, { params: { fail: 1, key: "retry-post" } }))
 				assert.instanceOf(not_idempotent, HttpError)
 				assert.equal(not_idempotent.status, 503)
 				/** @type {Flaky} */
 				const explicit = await api.post(
 					"/flaky",
 					{},
-					{
-						params: { fail: 1, key: "retry-explicit" },
-						retry: { count: 1, delay: () => 1 }
-					}
+					{ params: { fail: 1, key: "retry-explicit" }, retry: { count: 1, delay: () => 1 } }
 				)
 				assert.equal(explicit.count, 2)
-				assert.equal(
-					not_idempotent.message,
-					"Try later"
-				)
+				assert.equal(not_idempotent.message, "Try later")
 				/** @type {Flaky} */
-				const idempotent = await api.post(
-					"/flaky",
-					{},
-					{
-						idempotent: true,
-						params: { fail: 2, key: "retry-idempotent" }
-					}
-				)
+				const idempotent = await api.post("/flaky", {}, { idempotent: true, params: { fail: 2, key: "retry-idempotent" } })
 				assert.equal(idempotent.count, 3)
-				assert.match(
-					/** @type {string} */(idempotent.idempotency_key)/**/,
-					/^[\da-f-]{36}$/
-				)
-				const client_error = await rejection(
-					api.get(
-						"/flaky",
-						{
-							fail: 1,
-							key: "retry-400",
-							status: 400
-						}
-					)
-				)
+				assert.match(/** @type {string} */(idempotent.idempotency_key)/**/, /^[\da-f-]{36}$/)
+				const client_error = await rejection(api.get("/flaky", { fail: 1, key: "retry-400", status: 400 }))
 				assert.instanceOf(client_error, HttpError)
 				assert.equal(client_error.status, 400)
 				assert.equal(server.hits.get("retry-400"), 1)
 				const retry_after = create({ retry: 1 })
 				assert.equal(
-					/** @type {Flaky} */(await retry_after.get(
-						"/flaky",
-						{
-							fail: 1,
-							key: "retry-after",
-							retry_after: 0,
-							status: 429
-						}
-					))/**/.count,
+					/** @type {Flaky} */(await retry_after.get("/flaky", { fail: 1, key: "retry-after", retry_after: 0, status: 429 }))/**/.count,
 					2
 				)
 				const timeout = await rejection(
-					create(
-						{
-							retry: { count: 1, delay: () => 1 },
-							timeout: 30
-						}
-					)
+					create({ retry: { count: 1, delay: () => 1 }, timeout: 30 })
 						.get("/slow", { ms: 200 })
 				)
 				assert.instanceOf(timeout, TimeoutError)
@@ -3138,30 +1969,15 @@ describe(
 							if (calls > retry_after.length) {
 								return Response.json({ calls })
 							}
-							return new Response(
-								"",
-								{
-									headers: header == null ? {} : { "Retry-After": header },
-									status: 503
-								}
-							)
+							return new Response("", { headers: header == null ? {} : { "Retry-After": header }, status: 503 })
 						}
 					}
 				)
 				retry_after = [ "90", "90" ]
-				const numbered = api.get(
-					"/a",
-					{},
-					{
-						retry: { count: 2, delay: 100 }
-					}
-				)
+				const numbered = api.get("/a", {}, { retry: { count: 2, delay: 100 } })
 				await vi.advanceTimersByTimeAsync(199)
 				assert.equal(calls, 2)
-				assert.deepEqual(
-					await settled(numbered, 1),
-					{ calls: 3 }
-				)
+				assert.deepEqual(await settled(numbered, 1), { calls: 3 })
 				calls = 0
 				retry_after = [ "90", "2" ]
 				/** @type {unknown[][]} */
@@ -3173,13 +1989,7 @@ describe(
 						retry: {
 							count: 2,
 							delay: (attempt, error, fallback) => {
-								seen.push(
-									[
-										attempt,
-										error instanceof HttpError,
-										fallback
-									]
-								)
+								seen.push([ attempt, error instanceof HttpError, fallback ])
 								return fallback ?? 90000
 							}
 						}
@@ -3189,36 +1999,16 @@ describe(
 				assert.equal(calls, 1)
 				await vi.advanceTimersByTimeAsync(1)
 				assert.equal(calls, 2)
-				assert.deepEqual(
-					await settled(custom, 2000),
-					{ calls: 3 }
-				)
-				assert.deepEqual(
-					seen,
-					[
-						[ 1, true, void 0 ],
-						[ 2, true, 2000 ]
-					]
-				)
+				assert.deepEqual(await settled(custom, 2000), { calls: 3 })
+				assert.deepEqual(seen, [ [ 1, true, void 0 ], [ 2, true, 2000 ] ])
 				calls = 0
 				retry_after = [ void 0 ]
-				const stopped = await rejection(
-					api.get(
-						"/a",
-						{},
-						{
-							retry: { count: 3, delay: () => void 0 }
-						}
-					)
-				)
+				const stopped = await rejection(api.get("/a", {}, { retry: { count: 3, delay: () => void 0 } }))
 				assert.instanceOf(stopped, HttpError)
 				assert.equal(calls, 1)
 				calls = 0
 				for (const [ retry, message ] of /** @type {const} */([
-					[
-						{ cont: 1 },
-						"Unknown request option \"retry.cont\""
-					],
+					[ { cont: 1 }, "Unknown request option \"retry.cont\"" ],
 					[
 						{ count: -1 },
 						"The retry count of request() must be a non-negative integer or Infinity"
@@ -3228,15 +2018,7 @@ describe(
 						"The retry delay of request() must be non-negative milliseconds or a function"
 					]
 				])/**/) {
-					const error = /** @type {Error} */(await rejection(
-						api.get(
-							"/a",
-							{},
-							{
-								retry: /** @type {never} */(retry)/**/
-							}
-						)
-					))/**/
+					const error = /** @type {Error} */(await rejection(api.get("/a", {}, { retry: /** @type {never} */(retry)/**/ })))/**/
 					assert.instanceOf(error, TypeError)
 					assert.equal(error.message, message)
 				}
@@ -3255,76 +2037,30 @@ describe(
 						}
 					}
 				)
-				const payment = await rejection(
-					api.post(
-						"/flaky",
-						{ amount: 1 },
-						{
-							params: { fail: 1, key: "when-post" }
-						}
-					)
-				)
+				const payment = await rejection(api.post("/flaky", { amount: 1 }, { params: { fail: 1, key: "when-post" } }))
 				assert.instanceOf(payment, HttpError)
 				assert.equal(server.hits.get("when-post"), 1)
 				assert.equal(
-					/** @type {Flaky} */(await api.patch(
-						"/flaky",
-						{},
-						{
-							params: { fail: 1, key: "when-asked" },
-							retry: 1
-						}
-					))/**/.count,
+					/** @type {Flaky} */(await api.patch("/flaky", {}, { params: { fail: 1, key: "when-asked" }, retry: 1 }))/**/.count,
 					2
 				)
 				assert.equal(
-					/** @type {Flaky} */(await api.post(
-						"/flaky",
-						{},
-						{
-							idempotent: true,
-							params: { fail: 2, key: "when-idempotent" }
-						}
-					))/**/.count,
+					/** @type {Flaky} */(await api.post("/flaky", {}, { idempotent: true, params: { fail: 2, key: "when-idempotent" } }))/**/.count,
 					3
 				)
 				assert.equal(
-					/** @type {Flaky} */(await api.get(
-						"/flaky",
-						{
-							fail: 1,
-							key: "when-409",
-							status: 409
-						}
-					))/**/.count,
+					/** @type {Flaky} */(await api.get("/flaky", { fail: 1, key: "when-409", status: 409 }))/**/.count,
 					2
 				)
-				await rejection(
-					api.get(
-						"/flaky",
-						{
-							fail: 1,
-							key: "when-400",
-							status: 400
-						}
-					)
-				)
+				await rejection(api.get("/flaky", { fail: 1, key: "when-400", status: 400 }))
 				assert.equal(server.hits.get("when-400"), 1)
 				assert.equal(
 					/** @type {Flaky} */(await api.post(
 						"/flaky",
 						{},
 						{
-							params: {
-								fail: 1,
-								key: "when-own",
-								status: 400
-							},
-							retry: {
-								count: 1,
-								delay: () => 1,
-								when: () => true
-							}
+							params: { fail: 1, key: "when-own", status: 400 },
+							retry: { count: 1, delay: () => 1, when: () => true }
 						}
 					))/**/.count,
 					2
@@ -3352,14 +2088,9 @@ describe(
 							}
 							return authorization == "Bearer new"
 								? Response.json({ ok: true })
-								: Response.json(
-									{ message: "Expired" },
-									{ status: 401 }
-								)
+								: Response.json({ message: "Expired" }, { status: 401 })
 						},
-						headers: () => ({
-							Authorization: "Bearer " + token
-						}),
+						headers: () => ({ Authorization: "Bearer " + token }),
 						refresh: async () => {
 							refreshes++
 							token = "new"
@@ -3367,10 +2098,7 @@ describe(
 					}
 				)
 				const slow = api.get("/slow")
-				assert.deepEqual(
-					await api.get("/fast"),
-					{ ok: true }
-				)
+				assert.deepEqual(await api.get("/fast"), { ok: true })
 				await eventually(() => !!release)
 				release?.()
 				assert.deepEqual(await slow, { ok: true })
@@ -3388,19 +2116,10 @@ describe(
 		it(
 			"sends nothing for a throttled request cancelled before it starts",
 			async () => {
-				const request = create().get(
-					"/count",
-					{ key: "throttle-cancel" },
-					{ throttle: 50 }
-				)
+				const request = create().get("/count", { key: "throttle-cancel" }, { throttle: 50 })
 				request.cancel()
-				assert.instanceOf(
-					await rejection(request),
-					CancelError
-				)
-				assert.isFalse(
-					server.hits.has("throttle-cancel")
-				)
+				assert.instanceOf(await rejection(request), CancelError)
+				assert.isFalse(server.hits.has("throttle-cancel"))
 			}
 		)
 		it(
@@ -3408,11 +2127,7 @@ describe(
 			async () => {
 				const api = create()
 				/** @type {Echo} */
-				const patched = await api.patch(
-					"/echo",
-					void 0,
-					{ body: { a: 1 } }
-				)
+				const patched = await api.patch("/echo", void 0, { body: { a: 1 } })
 				assert.equal(patched.body, "{\"a\":1}")
 				/** @type {Echo} */
 				const put = await api.put("/echo", void 0, { body: "text" })
@@ -3423,15 +2138,8 @@ describe(
 			"sends the given idempotency key",
 			async () => {
 				/** @type {Echo} */
-				const echo = await create().post(
-					"/echo",
-					{ a: 1 },
-					{ idempotent: "order-7" }
-				)
-				assert.equal(
-					echo.headers["idempotency-key"],
-					"order-7"
-				)
+				const echo = await create().post("/echo", { a: 1 }, { idempotent: "order-7" })
+				assert.equal(echo.headers["idempotency-key"], "order-7")
 			}
 		)
 		it(
@@ -3440,20 +2148,14 @@ describe(
 				const api = create()
 				/** @type {string[]} */
 				const received = []
-				for await (const event of api.sse(
-					"/sse-live",
-					{ key: "live-break" }
-				)) {
+				for await (const event of api.sse("/sse-live", { key: "live-break" })) {
 					received.push(event.data)
 					if (received.length == 2) {
 						break
 					}
 				}
 				assert.deepEqual(received, [ "1", "2" ])
-				const stream = api.sse(
-					"/sse-live",
-					{ key: "live-cancel" }
-				)
+				const stream = api.sse("/sse-live", { key: "live-cancel" })
 				let count = 0
 				for await (const event of stream) {
 					assert.equal(event.data, String(++count))
@@ -3465,14 +2167,8 @@ describe(
 				await eventually(
 					() => server.hits.has("live-break-closed") && server.hits.has("live-cancel-closed")
 				)
-				assert.equal(
-					server.hits.get("live-break-closed"),
-					1
-				)
-				assert.equal(
-					server.hits.get("live-cancel-closed"),
-					1
-				)
+				assert.equal(server.hits.get("live-break-closed"), 1)
+				assert.equal(server.hits.get("live-cancel-closed"), 1)
 			}
 		)
 		it(
@@ -3487,32 +2183,16 @@ describe(
 							inits.push(init)
 							return new Response(
 								"data: {\"a\":1}\n\ndata: plain\n\n",
-								{
-									headers: {
-										"Content-Type": "text/event-stream"
-									}
-								}
+								{ headers: { "Content-Type": "text/event-stream" } }
 							)
 						}
 					}
 				)
 				for (const [ options, message ] of /** @type {const} */([
-					[
-						{ lock: "x" },
-						"Unknown sse option \"lock\""
-					],
-					[
-						{ retry: 1 },
-						"Unknown sse option \"retry\""
-					],
-					[
-						{ as: "ndjson" },
-						"The as of sse() must be \"json\" or \"text\""
-					],
-					[
-						{ reconnect: { cont: 1 } },
-						"Unknown sse option \"reconnect.cont\""
-					],
+					[ { lock: "x" }, "Unknown sse option \"lock\"" ],
+					[ { retry: 1 }, "Unknown sse option \"retry\"" ],
+					[ { as: "ndjson" }, "The as of sse() must be \"json\" or \"text\"" ],
+					[ { reconnect: { cont: 1 } }, "Unknown sse option \"reconnect.cont\"" ],
 					[
 						{ reconnect: { count: 1.5 } },
 						"The reconnect count of sse() must be a non-negative integer or Infinity"
@@ -3521,50 +2201,19 @@ describe(
 						{ reconnect: { delay: -1 } },
 						"The reconnect delay of sse() must be non-negative milliseconds or a function"
 					],
-					[
-						{ reconnect: 1 },
-						"The reconnect of sse() must be a boolean or { count, delay }"
-					]
+					[ { reconnect: 1 }, "The reconnect of sse() must be a boolean or { count, delay }" ]
 				])/**/) {
-					assert.throws(
-						() => api.sse(
-							"/e",
-							{},
-							/** @type {never} */(options)/**/
-						),
-						TypeError,
-						message
-					)
+					assert.throws(() => api.sse("/e", {}, /** @type {never} */(options)/**/), TypeError, message)
 				}
 				assert.deepEqual(
-					await read(
-						{
-							credentials: "include",
-							lastEventId: "1",
-							onStatus: () => {}
-						}
-					),
+					await read({ credentials: "include", lastEventId: "1", onStatus: () => {} }),
 					[ "{\"a\":1}", "plain" ]
 				)
 				assert.equal(inits[0]?.credentials, "include")
 				assert.equal(inits[0]?.method, "GET")
-				assert.deepEqual(
-					await read({ as: "json" }),
-					[ { a: 1 }, "plain" ]
-				)
-				assert.deepEqual(
-					await read({ parse: data => typeof data }),
-					[ "string", "string" ]
-				)
-				assert.deepEqual(
-					await read(
-						{
-							as: "json",
-							parse: data => [ data ]
-						}
-					),
-					[ [ { a: 1 } ], [ "plain" ] ]
-				)
+				assert.deepEqual(await read({ as: "json" }), [ { a: 1 }, "plain" ])
+				assert.deepEqual(await read({ parse: data => typeof data }), [ "string", "string" ])
+				assert.deepEqual(await read({ as: "json", parse: data => [ data ] }), [ [ { a: 1 } ], [ "plain" ] ])
 				/**
 				 * @param {import("async-lube").SseOptions} options
 				 * @returns {Promise<unknown[]>}
@@ -3572,11 +2221,7 @@ describe(
 				async function read(options) {
 					/** @type {unknown[]} */
 					const values = []
-					for await (const event of api.sse(
-						"/e",
-						{},
-						{ ...options, reconnect: false }
-					)) {
+					for await (const event of api.sse("/e", {}, { ...options, reconnect: false })) {
 						values.push(event.data)
 					}
 					return values
@@ -3589,40 +2234,16 @@ describe(
 				const api = create()
 				/** @type {import("async-lube").ServerEvent[]} */
 				const events = []
-				for await (const event of api.sse(
-					"/events",
-					{},
-					{ reconnect: false }
-				)) {
+				for await (const event of api.sse("/events", {}, { reconnect: false })) {
 					events.push(event)
 				}
 				assert.deepEqual(
 					events,
 					[
-						{
-							data: "first",
-							event: "message",
-							id: "",
-							retry: void 0
-						},
-						{
-							data: "{\"a\":1}\nsecond line",
-							event: "update",
-							id: "7",
-							retry: 1000
-						},
-						{
-							data: "no space",
-							event: "message",
-							id: "7",
-							retry: void 0
-						},
-						{
-							data: "last",
-							event: "message",
-							id: "7",
-							retry: void 0
-						}
+						{ data: "first", event: "message", id: "", retry: void 0 },
+						{ data: "{\"a\":1}\nsecond line", event: "update", id: "7", retry: 1000 },
+						{ data: "no space", event: "message", id: "7", retry: void 0 },
+						{ data: "last", event: "message", id: "7", retry: void 0 }
 					]
 				)
 			}
@@ -3635,10 +2256,7 @@ describe(
 				const online = []
 				vi.stubGlobal(
 					"addEventListener",
-					(
-						/** @type {string} */ type,
-						/** @type {() => void} */ listener
-					) => {
+					(/** @type {string} */ type, /** @type {() => void} */ listener) => {
 						if (type == "online") {
 							online.push(listener)
 						}
@@ -3646,10 +2264,7 @@ describe(
 				)
 				vi.stubGlobal(
 					"removeEventListener",
-					(
-						/** @type {string} */ type,
-						/** @type {() => void} */ listener
-					) => {
+					(/** @type {string} */ type, /** @type {() => void} */ listener) => {
 						if (type == "online") {
 							online.splice(online.indexOf(listener), 1)
 						}
@@ -3664,22 +2279,9 @@ describe(
 						fetch: async () => {
 							const header = script[calls++]
 							if (header === void 0) {
-								return new Response(
-									"data: ok\n\n",
-									{
-										headers: {
-											"Content-Type": "text/event-stream"
-										}
-									}
-								)
+								return new Response("data: ok\n\n", { headers: { "Content-Type": "text/event-stream" } })
 							}
-							return new Response(
-								"",
-								{
-									headers: header == null ? {} : { "Retry-After": header },
-									status: 503
-								}
-							)
+							return new Response("", { headers: header == null ? {} : { "Retry-After": header }, status: 503 })
 						}
 					}
 				)
@@ -3705,13 +2307,7 @@ describe(
 					{
 						reconnect: {
 							delay: (failures, error, fallback) => {
-								seen.push(
-									[
-										failures,
-										error instanceof HttpError,
-										fallback
-									]
-								)
+								seen.push([ failures, error instanceof HttpError, fallback ])
 								return 5
 							}
 						}
@@ -3722,9 +2318,7 @@ describe(
 				assert.equal(await settled(custom, 5), "ok")
 				assert.equal(seen[0]?.[2], 120000)
 				assert.deepEqual(
-					seen.map(
-						([ failures, is_http ]) => [ failures, is_http ]
-					),
+					seen.map(([ failures, is_http ]) => [ failures, is_http ]),
 					[ [ 1, true ], [ 2, true ] ]
 				)
 				assert.isAtLeast(Number(seen[1]?.[2]), 500)
@@ -3737,15 +2331,7 @@ describe(
 				assert.equal(await settled(numbered, 1), "ok")
 				calls = 0
 				script = [ null, null ]
-				const stopped = rejection(
-					first(
-						{
-							reconnect: {
-								delay: failures => failures < 2 ? 0 : void 0
-							}
-						}
-					)
-				)
+				const stopped = rejection(first({ reconnect: { delay: failures => failures < 2 ? 0 : void 0 } }))
 				await vi.advanceTimersByTimeAsync(0)
 				assert.instanceOf(await stopped, HttpError)
 				assert.equal(calls, 2)
@@ -3795,31 +2381,15 @@ describe(
 				for await (const event of stream) {
 					received.push(event.data)
 				}
-				assert.deepEqual(
-					received,
-					[
-						"GET 1 text/event-stream  ",
-						"GET 2 text/event-stream 1 "
-					]
-				)
+				assert.deepEqual(received, [ "GET 1 text/event-stream  ", "GET 2 text/event-stream 1 " ])
 				assert.equal(stream.lastEventId, "2")
-				assert.equal(
-					server.hits.get("sse-reconnect"),
-					3
-				)
+				assert.equal(server.hits.get("sse-reconnect"), 3)
 				/** @type {string[]} */
 				const after_failure = []
-				for await (const event of api.sse(
-					"/sse",
-					{ fail: 1, key: "sse-failure" },
-					{ reconnect: { delay: () => 1 } }
-				)) {
+				for await (const event of api.sse("/sse", { fail: 1, key: "sse-failure" }, { reconnect: { delay: () => 1 } })) {
 					after_failure.push(event.data)
 				}
-				assert.deepEqual(
-					after_failure,
-					[ "GET 2 text/event-stream  " ]
-				)
+				assert.deepEqual(after_failure, [ "GET 2 text/event-stream  " ])
 				const not_found = await rejection(
 					(async () => {
 						for await (const event of api.sse("/missing")) {
@@ -3830,22 +2400,10 @@ describe(
 				assert.instanceOf(not_found, HttpError)
 				/** @type {string[]} */
 				const posted = []
-				for await (const event of api.sse(
-					"/sse",
-					{ key: "sse-post" },
-					{
-						body: { prompt: "hi" },
-						method: "POST"
-					}
-				)) {
+				for await (const event of api.sse("/sse", { key: "sse-post" }, { body: { prompt: "hi" }, method: "POST" })) {
 					posted.push(event.data)
 				}
-				assert.deepEqual(
-					posted,
-					[
-						"POST 1 text/event-stream  {\"prompt\":\"hi\"}"
-					]
-				)
+				assert.deepEqual(posted, [ "POST 1 text/event-stream  {\"prompt\":\"hi\"}" ])
 				assert.equal(server.hits.get("sse-post"), 1)
 			}
 		)
@@ -3854,35 +2412,15 @@ describe(
 			async () => {
 				/** @type {unknown[]} */
 				const errors = []
-				const api = create(
-					{
-						on: {
-							error: error => void errors.push(error)
-						}
-					}
-				)
+				const api = create({ on: { error: error => void errors.push(error) } })
 				const reconnect = { count: 3, delay: () => 1 }
 				const hook = Error("Hook")
 				const failures = await Promise.all(
 					[
 						api.sse("/rooms/:id", {}, { reconnect }),
-						api.sse(
-							"/rooms/:id",
-							{ id: ".." },
-							{ reconnect }
-						),
-						api.sse(
-							"/sse",
-							{ key: "sse-body" },
-							{ body: "x", reconnect }
-						),
-						http(
-							{
-								on: {
-									error: error => void errors.push(error)
-								}
-							}
-						)
+						api.sse("/rooms/:id", { id: ".." }, { reconnect }),
+						api.sse("/sse", { key: "sse-body" }, { body: "x", reconnect }),
+						http({ on: { error: error => void errors.push(error) } })
 							.sse("/sse", {}, { reconnect }),
 						api.extend(
 							{
@@ -3893,21 +2431,11 @@ describe(
 								}
 							}
 						)
-							.sse(
-								"/sse",
-								{ key: "sse-hook" },
-								{ reconnect }
-							)
-					].map(
-						events => rejection(
-							events[Symbol.asyncIterator]().next()
-						)
-					)
+							.sse("/sse", { key: "sse-hook" }, { reconnect })
+					].map(events => rejection(events[Symbol.asyncIterator]().next()))
 				)
 				assert.deepEqual(
-					failures.map(
-						error => error instanceof TypeError
-					),
+					failures.map(error => error instanceof TypeError),
 					[ true, true, true, true, false ]
 				)
 				assert.equal(failures[4], hook)
@@ -3921,18 +2449,8 @@ describe(
 			async () => {
 				/** @type {unknown[]} */
 				const errors = []
-				const api = create(
-					{
-						on: {
-							error: error => void errors.push(error)
-						}
-					}
-				)
-				const events = api.sse(
-					"/events",
-					{ key: "restart" },
-					{ reconnect: false }
-				)
+				const api = create({ on: { error: error => void errors.push(error) } })
+				const events = api.sse("/events", { key: "restart" }, { reconnect: false })
 				for (let i = 0; i < 2; i++) {
 					/** @type {string[]} */
 					const data = []
@@ -3968,11 +2486,7 @@ describe(
 						for await (const event of api.sse(
 							"/sse-busy",
 							{ after: 0, key: "given-up" },
-							{
-								reconnect: {
-									delay: failures => failures < 2 ? 1 : void 0
-								}
-							}
+							{ reconnect: { delay: failures => failures < 2 ? 1 : void 0 } }
 						)) {
 							void event
 						}
@@ -3994,11 +2508,7 @@ describe(
 				const api = create()
 				/** @type {string[]} */
 				const received = []
-				for await (const event of api.sse(
-					"/sse-cr",
-					{ key: "cr" },
-					{ reconnect: false }
-				)) {
+				for await (const event of api.sse("/sse-cr", { key: "cr" }, { reconnect: false })) {
 					received.push(event.data)
 					if (event.data == "first") {
 						await api.get("/sse-cr-release", { key: "cr" })
@@ -4015,16 +2525,10 @@ describe(
 				assert.deepEqual(data, [ "a" ])
 				assert.equal(state.lastEventId, "2")
 				assert.equal(server.hits.get("state:2"), 1)
-				for await (const event of api.sse(
-					"/sse-unicode",
-					{ key: "unicode" }
-				)) {
+				for await (const event of api.sse("/sse-unicode", { key: "unicode" })) {
 					void event
 				}
-				assert.equal(
-					server.hits.get("unicode:사용자-1"),
-					1
-				)
+				assert.equal(server.hits.get("unicode:사용자-1"), 1)
 				assert.instanceOf(
 					await rejection(
 						api.sse("/html")[Symbol.asyncIterator]()
@@ -4032,19 +2536,8 @@ describe(
 					),
 					TypeError
 				)
-				const dropping = api.sse(
-					"/sse-drop",
-					{ key: "drop" },
-					{
-						reconnect: { count: 2, delay: () => 1 }
-					}
-				)
-				assert.instanceOf(
-					await rejection(
-						dropping[Symbol.asyncIterator]().next()
-					),
-					NetworkError
-				)
+				const dropping = api.sse("/sse-drop", { key: "drop" }, { reconnect: { count: 2, delay: () => 1 } })
+				assert.instanceOf(await rejection(dropping[Symbol.asyncIterator]().next()), NetworkError)
 				assert.equal(server.hits.get("drop"), 3)
 			}
 		)
@@ -4059,62 +2552,32 @@ describe(
 					{
 						base: "http://localhost",
 						fetch: async url => {
-							sent.push(
-								new URL(url).pathname + new URL(url).search
-							)
-							return new Response(
-								"{}",
-								{
-									headers: {
-										"Content-Type": "application/json"
-									}
-								}
-							)
+							sent.push(new URL(url).pathname + new URL(url).search)
+							return new Response("{}", { headers: { "Content-Type": "application/json" } })
 						}
 					}
 				)
-				const results = await Promise.all(
-					[ 1, 2, 3 ].map(
-						y => api.get("/tiles", { y }, { throttle: 50 }).safe()
-					)
-				)
-				assert.deepEqual(
-					sent,
-					[ "/tiles?y=1", "/tiles?y=3" ]
-				)
+				const results = await Promise.all([ 1, 2, 3 ].map(y => api.get("/tiles", { y }, { throttle: 50 }).safe()))
+				assert.deepEqual(sent, [ "/tiles?y=1", "/tiles?y=3" ])
 				assert.isUndefined(results[0]?.[0])
 				assert.isTrue(isCancel(results[1]?.[0]))
 				assert.isUndefined(results[2]?.[0])
 				await sleep(120)
 				const started = Date.now()
-				await api.get(
-					"/tiles",
-					{ y: 4 },
-					{ throttle: 50 }
-				)
+				await api.get("/tiles", { y: 4 }, { throttle: 50 })
 				assert.isBelow(Date.now() - started, 40)
 				sent.length = 0
 				await Promise.all(
 					[
-						api.get(
-							"/items/:id",
-							{ id: 1 },
-							{ throttle: 50 }
-						),
-						api.get(
-							"/items/:id",
-							{ id: 2 },
-							{ throttle: 50 }
-						)
+						api.get("/items/:id", { id: 1 }, { throttle: 50 }),
+						api.get("/items/:id", { id: 2 }, { throttle: 50 })
 					]
 				)
 				assert.deepEqual(sent, [ "/items/1", "/items/2" ])
 				const leading = api.get("/save", {}, { throttle: 50 })
 				const waiting = api.get("/save", {}, { throttle: 50 })
 				waiting.cancel()
-				assert.isTrue(
-					isCancel(await rejection(waiting))
-				)
+				assert.isTrue(isCancel(await rejection(waiting)))
 				await leading
 				assert.deepEqual(sent.slice(2), [ "/save" ])
 			}
@@ -4122,10 +2585,7 @@ describe(
 		it(
 			"throttle timers",
 			async () => {
-				const index = new URL(
-					"../../packages/async-lube/src/index.js",
-					import.meta.url
-				).href
+				const index = new URL("../../packages/async-lube/src/index.js", import.meta.url).href
 				await new Promise(
 					(resolve, reject) => execFile(
 						process.execPath,
@@ -4150,60 +2610,24 @@ describe(
 				const error = await rejection(api.get("/slow", { ms: 200 }))
 				assert.instanceOf(error, TimeoutError)
 				assert.isFalse(isCancel(error))
-				assert.deepEqual(
-					await api.get(
-						"/slow",
-						{ ms: 60 },
-						{ timeout: 1000 }
-					),
-					{ slow: true }
-				)
+				assert.deepEqual(await api.get("/slow", { ms: 60 }, { timeout: 1000 }), { slow: true })
 			}
 		)
 		it(
 			"timeout edge cases",
 			async () => {
-				const hanging = create(
-					{
-						fetch: () => new Promise(() => {}),
-						timeout: 20
-					}
-				)
-				assert.instanceOf(
-					await rejection(hanging.get("/slow")),
-					TimeoutError
-				)
-				assert.instanceOf(
-					await rejection(
-						create({ timeout: 50 }).get("/slow-error")
-					),
-					TimeoutError
-				)
-				assert.deepEqual(
-					await create({ timeout: 2 ** 31 }).get("/slow", { ms: 10 }),
-					{ slow: true }
-				)
+				const hanging = create({ fetch: () => new Promise(() => {}), timeout: 20 })
+				assert.instanceOf(await rejection(hanging.get("/slow")), TimeoutError)
+				assert.instanceOf(await rejection(create({ timeout: 50 }).get("/slow-error")), TimeoutError)
+				assert.deepEqual(await create({ timeout: 2 ** 31 }).get("/slow", { ms: 10 }), { slow: true })
 			}
 		)
 		it(
 			"upload stream body",
 			async () => {
 				vi.stubGlobal("XMLHttpRequest", class {})
-				const stream = new ReadableStream(
-					{
-						start: controller => controller.close()
-					}
-				)
-				assert.instanceOf(
-					await rejection(
-						create().post(
-							"/upload",
-							stream,
-							{ upload: () => {} }
-						)
-					),
-					TypeError
-				)
+				const stream = new ReadableStream({ start: controller => controller.close() })
+				assert.instanceOf(await rejection(create().post("/upload", stream, { upload: () => {} })), TypeError)
 			}
 		)
 		it(
@@ -4231,12 +2655,7 @@ describe(
 				/** @type {Echo} */
 				const absolute = await http({ base: "http://127.0.0.1:1" }).get(server.base + "/echo")
 				assert.equal(absolute.url, "/echo")
-				const encoded = await rejection(
-					api.get(
-						"/status/:id",
-						{ code: 404, id: "a/b" }
-					)
-				)
+				const encoded = await rejection(api.get("/status/:id", { code: 404, id: "a/b" }))
 				assert.equal(
 					/** @type {HttpError} */(encoded)/**/.request.url,
 					server.base + "/status/a%2Fb?code=404"
@@ -4251,23 +2670,13 @@ describe(
 			async () => {
 				/** @type {string[]} */
 				const urls = []
-				const api = http(
-					{
-						base: "https://api.example.com/v1/",
-						fetch: record
-					}
-				)
+				const api = http({ base: "https://api.example.com/v1/", fetch: record })
 				await api.get("users")
 				await api.get("/users")
 				await api.get("")
 				await api.get("?q=1")
 				await api.get("https://other.example.com/x")
-				await http(
-					{
-						base: "https://api.example.com/v1",
-						fetch: record
-					}
-				).get("users/:id", { id: 1 })
+				await http({ base: "https://api.example.com/v1", fetch: record }).get("users/:id", { id: 1 })
 				assert.deepEqual(
 					urls,
 					[
@@ -4294,18 +2703,10 @@ describe(
 			async () => {
 				const api = create()
 				/** @type {Echo} */
-				const in_query = await api.get(
-					"/echo?next=/:page",
-					{ page: "x" }
-				)
-				assert.equal(
-					in_query.url,
-					"/echo?next=/:page&page=x"
-				)
+				const in_query = await api.get("/echo?next=/:page", { page: "x" })
+				assert.equal(in_query.url, "/echo?next=/:page&page=x")
 				/** @type {Echo} */
-				const in_base = await http(
-					{ base: server.base + "/:page" }
-				).get("/", { b: 2, page: "echo" })
+				const in_base = await http({ base: server.base + "/:page" }).get("/", { b: 2, page: "echo" })
 				assert.equal(in_base.url, "/echo?b=2")
 				const named = http(
 					{
@@ -4320,48 +2721,22 @@ describe(
 						)
 					}
 				)
-				assert.equal(
-					(await named.get("/download", {}, { as: "file" })).name,
-					"good.txt"
-				)
+				assert.equal((await named.get("/download", {}, { as: "file" })).name, "good.txt")
 			}
 		)
 		it(
 			"url safety",
 			async () => {
 				const api = create()
+				assert.instanceOf(await rejection(api.get("/users/:id/profile", { id: ".." })), TypeError)
 				assert.instanceOf(
-					await rejection(
-						api.get(
-							"/users/:id/profile",
-							{ id: ".." }
-						)
-					),
+					await rejection(api.get("/users/:toString", /** @type {never} */({})/**/)),
 					TypeError
 				)
-				assert.instanceOf(
-					await rejection(
-						api.get(
-							"/users/:toString",
-							/** @type {never} */({})/**/
-						)
-					),
-					TypeError
-				)
-				const repeated = await api.get(
-					"/echo/:id/:id",
-					{ id: 1 },
-					{ ok: () => true }
-				)
+				const repeated = await api.get("/echo/:id/:id", { id: 1 }, { ok: () => true })
 					.raw()
-				assert.isTrue(
-					repeated.response.url.endsWith("/echo/1/1")
-				)
-				const with_query = http(
-					{
-						base: server.base + "/echo?app=1"
-					}
-				)
+				assert.isTrue(repeated.response.url.endsWith("/echo/1/1"))
+				const with_query = http({ base: server.base + "/echo?app=1" })
 				assert.equal(
 					/** @type {Echo} */(await with_query.get("/", { b: 2 }))/**/.url,
 					"/echo?app=1&b=2"
@@ -4375,25 +2750,17 @@ describe(
 		 */
 		async function auth_fetch(url, init) {
 			const key = new URL(url).searchParams.get("key") ?? ""
-			server.hits.set(
-				key,
-				(server.hits.get(key) ?? 0) + 1
-			)
+			server.hits.set(key, (server.hits.get(key) ?? 0) + 1)
 			return new Headers(init?.headers).get("Authorization") == "Bearer fresh"
 				? Response.json({ ok: true })
-				: Response.json(
-					{ message: "Expired" },
-					{ status: 401 }
-				)
+				: Response.json({ message: "Expired" }, { status: 401 })
 		}
 		/**
 		 * @param {import("async-lube").HttpConfig=} config
 		 * @returns {import("async-lube").Http}
 		 */
 		function create(config) {
-			return http(
-				{ base: server.base, ...config }
-			)
+			return http({ base: server.base, ...config })
 		}
 		/**
 		 * @param {() => boolean} condition
@@ -4417,14 +2784,7 @@ describe(
 			const file = await http(
 				{
 					base: "http://localhost",
-					fetch: async () => new Response(
-						"x",
-						{
-							headers: {
-								"Content-Disposition": disposition
-							}
-						}
-					)
+					fetch: async () => new Response("x", { headers: { "Content-Disposition": disposition } })
 				}
 			)
 				.get("/download", {}, { as: "file" })
@@ -4436,10 +2796,7 @@ describe(
 		 */
 		function rejection(promise) {
 			return Promise.resolve(promise)
-				.then(
-					() => assert.fail("No error occurred"),
-					error => error
-				)
+				.then(() => assert.fail("No error occurred"), error => error)
 		}
 		/**
 		 * @template T
@@ -4458,9 +2815,7 @@ describe(
 		 * @returns {Promise<void>}
 		 */
 		function sleep(ms) {
-			return new Promise(
-				resolve => setTimeout(resolve, ms)
-			)
+			return new Promise(resolve => setTimeout(resolve, ms))
 		}
 	}
 )

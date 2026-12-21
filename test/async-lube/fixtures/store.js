@@ -31,9 +31,7 @@ export default data => {
 				return new Promise(() => {})
 			}
 			if (request == "slow") {
-				return new Promise(
-					resolve => setTimeout(resolve, 30, "slow")
-				)
+				return new Promise(resolve => setTimeout(resolve, 30, "slow"))
 			}
 			if (typeof request == "string") {
 				return request

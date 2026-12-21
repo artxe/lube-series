@@ -1,28 +1,12 @@
 /** @import { DraftScope, DraftState, Prototype, SnapshotNode } from "../private.js" */
 import { container_kind, sparse_indices } from "./kind.js"
-const {
-	create,
-	defineProperties,
-	getOwnPropertyDescriptors,
-	getPrototypeOf,
-	keys,
-	setPrototypeOf
-} = Object
+const { create, defineProperties, getOwnPropertyDescriptors, getPrototypeOf, keys, setPrototypeOf } = Object
 const { ownKeys } = Reflect
 const array_prototype = Array.prototype
 const object_prototype = Object.prototype
 const has_own = Object.prototype.hasOwnProperty
-const {
-	entries: map_entries,
-	get: map_read,
-	has: map_contains,
-	set: map_write
-} = Map.prototype
-const {
-	add: set_add,
-	has: set_contains,
-	values: set_values
-} = Set.prototype
+const { entries: map_entries, get: map_read, has: map_contains, set: map_write } = Map.prototype
+const { add: set_add, has: set_contains, values: set_values } = Set.prototype
 const draft_state = Symbol("draft")
 const drafts = { active: 0 }
 const inspect_custom = Symbol.for("nodejs.util.inspect.custom")
@@ -65,9 +49,7 @@ function collect(content, kind, found) {
 	case "Map":
 		for (const [ key, child ] of proxied
 			? /** @type {Map<unknown, unknown>} */(content)/**/.entries()
-			: map_entries.call(
-				/** @type {Map<unknown, unknown>} */(content)/**/
-			)) {
+			: map_entries.call(/** @type {Map<unknown, unknown>} */(content)/**/)) {
 			if (typeof key == "object" && key !== null) {
 				found.push(key, key, 1)
 			}
@@ -96,9 +78,7 @@ function collect(content, kind, found) {
 	default:
 		for (const child of proxied
 			? /** @type {Set<unknown>} */(content)/**/.values()
-			: set_values.call(
-				/** @type {Set<unknown>} */(content)/**/
-			)) {
+			: set_values.call(/** @type {Set<unknown>} */(content)/**/)) {
 			if (typeof child == "object" && child !== null) {
 				found.push(child, child, 2)
 			}
@@ -162,9 +142,7 @@ function contains_draft(value) {
 			break
 		}
 		case "Map":
-			for (const [ key, entry ] of map_entries.call(
-				/** @type {Map<unknown, unknown>} */(item)/**/
-			)) {
+			for (const [ key, entry ] of map_entries.call(/** @type {Map<unknown, unknown>} */(item)/**/)) {
 				if (typeof key == "object" && key !== null) {
 					stack.push(key)
 				}
@@ -184,9 +162,7 @@ function contains_draft(value) {
 			break
 		}
 		case "Set":
-			for (const entry of set_values.call(
-				/** @type {Set<unknown>} */(item)/**/
-			)) {
+			for (const entry of set_values.call(/** @type {Set<unknown>} */(item)/**/)) {
 				if (typeof entry == "object" && entry !== null) {
 					stack.push(entry)
 				}
@@ -251,31 +227,18 @@ function push_children(stack, node) {
 		break
 	}
 	case "Map":
-		for (const [ key, entry ] of map_entries.call(
-			/** @type {Map<unknown, unknown>} */(source)/**/
-		)) {
-			if (typeof key == "object" && key !== null && !(base && map_contains.call(
-				/** @type {Map<unknown, unknown>} */(base)/**/,
-				key
-			))) {
+		for (const [ key, entry ] of map_entries.call(/** @type {Map<unknown, unknown>} */(source)/**/)) {
+			if (typeof key == "object" && key !== null && !(base && map_contains.call(/** @type {Map<unknown, unknown>} */(base)/**/, key))) {
 				stack.push(key, node, undefined)
 			}
-			if (typeof entry == "object" && entry !== null && !(base && map_read.call(
-				/** @type {Map<unknown, unknown>} */(base)/**/,
-				key
-			) === entry)) {
+			if (typeof entry == "object" && entry !== null && !(base && map_read.call(/** @type {Map<unknown, unknown>} */(base)/**/, key) === entry)) {
 				stack.push(entry, node, undefined)
 			}
 		}
 		break
 	case "Set":
-		for (const entry of set_values.call(
-			/** @type {Set<unknown>} */(source)/**/
-		)) {
-			if (typeof entry == "object" && entry !== null && !(base && set_contains.call(
-				/** @type {Set<unknown>} */(base)/**/,
-				entry
-			))) {
+		for (const entry of set_values.call(/** @type {Set<unknown>} */(source)/**/)) {
+			if (typeof entry == "object" && entry !== null && !(base && set_contains.call(/** @type {Set<unknown>} */(base)/**/, entry))) {
 				stack.push(entry, node, undefined)
 			}
 		}
@@ -354,9 +317,7 @@ function snapshot(values) {
 		const proto = getPrototypeOf(source)
 		/** @type {Prototype} */
 		const shell = kind == "Array"
-			? new Array(
-				/** @type {unknown[]} */(source)/**/.length
-			)
+			? new Array(/** @type {unknown[]} */(source)/**/.length)
 			: kind == "Map"
 				? new Map()
 				: kind == "Set"
@@ -399,9 +360,7 @@ function snapshot(values) {
 			if (getPrototypeOf(array) !== array_prototype) {
 				for (const key of keys(array)) {
 					if (!has_own.call(target, key)) {
-						target[/** @type {number} */(/** @type {unknown} */(key))/**/] = resolve(
-							array[/** @type {number} */(/** @type {unknown} */(key))/**/]
-						)
+						target[/** @type {number} */(/** @type {unknown} */(key))/**/] = resolve(array[/** @type {number} */(/** @type {unknown} */(key))/**/])
 					}
 				}
 			}
@@ -410,14 +369,8 @@ function snapshot(values) {
 		case "Map":
 			for (const [ key, entry ] of proxied
 				? /** @type {Map<unknown, unknown>} */(source)/**/.entries()
-				: map_entries.call(
-					/** @type {Map<unknown, unknown>} */(source)/**/
-				)) {
-				map_write.call(
-					/** @type {Map<unknown, unknown>} */(shell)/**/,
-					resolve(key),
-					resolve(entry)
-				)
+				: map_entries.call(/** @type {Map<unknown, unknown>} */(source)/**/)) {
+				map_write.call(/** @type {Map<unknown, unknown>} */(shell)/**/, resolve(key), resolve(entry))
 			}
 			own_properties(shell, source, resolve)
 			break
@@ -427,20 +380,13 @@ function snapshot(values) {
 		default:
 			for (const entry of proxied
 				? /** @type {Set<unknown>} */(source)/**/.values()
-				: set_values.call(
-					/** @type {Set<unknown>} */(source)/**/
-				)) {
-				set_add.call(
-					/** @type {Set<unknown>} */(shell)/**/,
-					resolve(entry)
-				)
+				: set_values.call(/** @type {Set<unknown>} */(source)/**/)) {
+				set_add.call(/** @type {Set<unknown>} */(shell)/**/, resolve(entry))
 			}
 			own_properties(shell, source, resolve)
 		}
 	}
-	return values.map(
-		value => current(value, undefined)
-	)
+	return values.map(value => current(value, undefined))
 	/**
 	 * @param {unknown} value
 	 * @param {DraftScope | undefined} ctx
@@ -581,11 +527,4 @@ function state_of(value) {
 		? /** @type {{ [draft_state]?: DraftState }} */(value)/**/[draft_state]
 		: undefined
 }
-export {
-	collect,
-	draft_state,
-	drafts,
-	inspect_custom,
-	snapshot,
-	state_of
-}
+export { collect, draft_state, drafts, inspect_custom, snapshot, state_of }

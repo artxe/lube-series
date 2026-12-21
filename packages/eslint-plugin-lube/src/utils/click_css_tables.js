@@ -15,14 +15,8 @@ const shorthand_for_properties = new Map(
 		[ "bs", "block-size" ],
 		[ "bd", "border" ],
 		[ "bdb", "border-bottom" ],
-		[
-			"brbl",
-			"border-bottom-left-radius"
-		],
-		[
-			"brbr",
-			"border-bottom-right-radius"
-		],
+		[ "brbl", "border-bottom-left-radius" ],
+		[ "brbr", "border-bottom-right-radius" ],
 		[ "bdc", "border-color" ],
 		[ "bdi", "border-inline" ],
 		[ "bdl", "border-left" ],
@@ -31,10 +25,7 @@ const shorthand_for_properties = new Map(
 		[ "bds", "border-style" ],
 		[ "bdt", "border-top" ],
 		[ "brtl", "border-top-left-radius" ],
-		[
-			"brtr",
-			"border-top-right-radius"
-		],
+		[ "brtr", "border-top-right-radius" ],
 		[ "bdw", "border-width" ],
 		[ "b", "bottom" ],
 		[ "bsd", "box-shadow" ],
@@ -131,30 +122,15 @@ const shorthand_for_values = new Map(
 		[ "flex", "display:flex" ],
 		[ "grid", "display:grid" ],
 		[ "inline", "display:inline" ],
-		[
-			"inline-block",
-			"display:inline-block"
-		],
+		[ "inline-block", "display:inline-block" ],
 		[ "none", "display:none" ],
-		[
-			"column",
-			"flex-direction:column"
-		],
-		[
-			"column-reverse",
-			"flex-direction:column-reverse"
-		],
+		[ "column", "flex-direction:column" ],
+		[ "column-reverse", "flex-direction:column-reverse" ],
 		[ "row", "flex-direction:row" ],
-		[
-			"row-reverse",
-			"flex-direction:row-reverse"
-		],
+		[ "row-reverse", "flex-direction:row-reverse" ],
 		[ "nowrap", "flex-wrap:nowrap" ],
 		[ "wrap", "flex-wrap:wrap" ],
-		[
-			"wrap-reverse",
-			"flex-wrap:wrap-reverse"
-		],
+		[ "wrap-reverse", "flex-wrap:wrap-reverse" ],
 		[ "isolate", "isolation:isolate" ],
 		[ "absolute", "position:absolute" ],
 		[ "fixed", "position:fixed" ],
@@ -163,15 +139,9 @@ const shorthand_for_values = new Map(
 		[ "sticky", "position:sticky" ]
 	]
 )
-const property_for_shorthand = new Map(
-	[ ...shorthand_for_properties ].map(
-		([ code, name ]) => [ name, code ]
-	)
-)
+const property_for_shorthand = new Map([ ...shorthand_for_properties ].map(([ code, name ]) => [ name, code ]))
 const shorthand_for_declaration = new Map(
-	[ ...shorthand_for_values ].map(
-		([ word, declaration ]) => [ declaration, word ]
-	)
+	[ ...shorthand_for_values ].map(([ word, declaration ]) => [ declaration, word ])
 )
 export {
 	property_for_shorthand,

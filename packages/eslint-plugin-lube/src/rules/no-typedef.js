@@ -16,9 +16,7 @@ export default {
 							{
 								data: { tag: `@${match[1]}` },
 								loc: {
-									end: source_code.getLocFromIndex(
-										at + 1 + String(match[1]).length
-									),
+									end: source_code.getLocFromIndex(at + 1 + String(match[1]).length),
 									start: source_code.getLocFromIndex(at)
 								},
 								messageId: "typedef"
@@ -35,9 +33,7 @@ export default {
 			recommended: false,
 			url: "https://github.com/artxe/lube-series/blob/master/packages/eslint-plugin-lube/docs/no-typedef.md"
 		},
-		messages: {
-			typedef: "`{{tag}}` is not allowed; declare the type in a `.d.ts` file instead"
-		},
+		messages: { typedef: "`{{tag}}` is not allowed; declare the type in a `.d.ts` file instead" },
 		schema: [],
 		type: "suggestion"
 	}

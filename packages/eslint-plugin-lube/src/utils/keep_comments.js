@@ -24,17 +24,11 @@ function keep_comment_order(rule) {
 					context,
 					{
 						report: {
-							value: (
-								/** @type {import("eslint").Rule.ReportDescriptor} */ descriptor
-							) => {
+							value: (/** @type {import("eslint").Rule.ReportDescriptor} */ descriptor) => {
 								const fixes = get_fixes(descriptor)
 								if (fixes.some(
 									item => {
-										const comment = comments[lower_bound(
-											comments,
-											get_comment_start,
-											item.range[0]
-										)]
+										const comment = comments[lower_bound(comments, get_comment_start, item.range[0])]
 										return !!comment && comment.range[1] <= item.range[1]
 									}
 								)) {
@@ -66,24 +60,16 @@ function keep_comments(rule) {
 					context,
 					{
 						report: {
-							value: (
-								/** @type {import("eslint").Rule.ReportDescriptor} */ descriptor
-							) => {
+							value: (/** @type {import("eslint").Rule.ReportDescriptor} */ descriptor) => {
 								const fixes = get_fixes(descriptor)
 								line_comment_ends ??= new Set(
 									source_code.getAllComments()
-										.filter(
-											comment => comment.type == "Line"
-										)
-										.map(
-											comment => /** @type {import("eslint").AST.Range} */(comment.range)/**/[1]
-										)
+										.filter(comment => comment.type == "Line")
+										.map(comment => /** @type {import("eslint").AST.Range} */(comment.range)/**/[1])
 								)
 								const ends = line_comment_ends
 								if (fixes.some(
-									item => non_space_regex.test(
-										text.slice(item.range[0], item.range[1])
-									)
+									item => non_space_regex.test(text.slice(item.range[0], item.range[1]))
 										|| ends.has(item.range[0]) && !line_break_regex.test(item.text)
 								)) {
 									return
@@ -97,7 +83,4 @@ function keep_comments(rule) {
 		}
 	}
 }
-export {
-	keep_comment_order,
-	keep_comments
-}
+export { keep_comment_order, keep_comments }

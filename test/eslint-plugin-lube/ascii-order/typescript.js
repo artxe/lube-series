@@ -1,9 +1,6 @@
 import ts_parser from "@typescript-eslint/parser"
 /** @type {import("eslint").Linter.LanguageOptions} */
-const language_options = {
-	parser: ts_parser,
-	parserOptions: { sourceType: "module" }
-}
+const language_options = { parser: ts_parser, parserOptions: { sourceType: "module" } }
 /**
  * @param {import("eslint").RuleTester.ValidTestCase[]} valid
  * @param {import("eslint").RuleTester.InvalidTestCase[]} invalid
@@ -11,35 +8,23 @@ const language_options = {
  */
 export function cases(valid, invalid) {
 	valid.push(
-		{
-			code: "type T = { b: 1, [k: string]: 1, a: 1 }",
-			languageOptions: language_options
-		},
+		{ code: "type T = { b: 1, [k: string]: 1, a: 1 }", languageOptions: language_options },
 		{
 			code: "interface I { b(): void; (): void; a: 1 }",
 			languageOptions: language_options
 		},
-		{
-			code: "import { type B, a } from \"m\"",
-			languageOptions: language_options
-		},
+		{ code: "import { type B, a } from \"m\"", languageOptions: language_options },
 		{
 			code: "var o = { b: [ \"x\" ] as const, a: f() }",
 			languageOptions: language_options,
 			options: [ { checkKeys: false } ]
 		},
-		{
-			code: "interface I { #b: 1; a: 2 }",
-			languageOptions: language_options
-		},
+		{ code: "interface I { #b: 1; a: 2 }", languageOptions: language_options },
 		{
 			code: "type A = 1\ninterface B {}\nexport type C = 2\ndeclare interface D {}\nexport declare type E = 3",
 			languageOptions: language_options
 		},
-		{
-			code: "type B = 1\nvar x\ntype A = 2",
-			languageOptions: language_options
-		},
+		{ code: "type B = 1\nvar x\ntype A = 2", languageOptions: language_options },
 		{
 			code: "function b(): void\ntype A = 1\nfunction a(): void",
 			languageOptions: language_options
@@ -56,12 +41,7 @@ export function cases(valid, invalid) {
 		{
 			code: "type B = 1\ntype A = 2",
 			languageOptions: language_options,
-			options: [
-				{
-					checkDeclarations: false,
-					checkTypes: false
-				}
-			]
+			options: [ { checkDeclarations: false, checkTypes: false } ]
 		}
 	)
 	invalid.push(

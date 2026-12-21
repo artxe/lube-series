@@ -6,21 +6,11 @@
 export function cases(valid, invalid) {
 	valid.push(
 		{ code: "var value = a ? b : c" },
-		{
-			code: "var value = a\n? b\n: c\n? d\n: e"
-		},
-		{
-			code: "var value = a ? (b ? c : d) : e"
-		},
-		{
-			code: "var value = (a ? b : c) ? d : e"
-		},
-		{
-			code: "function f() {\n\treturn a\n\t\t? b\n\t\t\t? c\n\t\t\t: d\n\t\t: e\n}"
-		},
-		{
-			code: "var value = a ? f(b ? c : d) : e"
-		}
+		{ code: "var value = a\n? b\n: c\n? d\n: e" },
+		{ code: "var value = a ? (b ? c : d) : e" },
+		{ code: "var value = (a ? b : c) ? d : e" },
+		{ code: "function f() {\n\treturn a\n\t\t? b\n\t\t\t? c\n\t\t\t: d\n\t\t: e\n}" },
+		{ code: "var value = a ? f(b ? c : d) : e" }
 	)
 	invalid.push(
 		{

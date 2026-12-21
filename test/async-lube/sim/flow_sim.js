@@ -1,12 +1,6 @@
 /** @import { FlowRun, FlowSnapshot, Input, NodeContext, Ref } from "async-lube" */
 /** @import { SavedFlow, SimCall, SimFlow, SimMode, SimOptions, SimOutcome, SimSpec, SimToken } from "../private.js" */
-import {
-	advance,
-	flush,
-	pending_timers,
-	rng,
-	time
-} from "./clock.js"
+import { advance, flush, pending_timers, rng, time } from "./clock.js"
 import { flow } from "async-lube"
 /**
  * @param {unknown} value
@@ -70,10 +64,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 		/** @type {SimSpec} */
 		const spec = {
 			coop: false,
-			delay: [
-				random.pick([ 0, 0, 1, 5, 20 ]),
-				random.pick([ 0, 3, 30 ])
-			],
+			delay: [ random.pick([ 0, 0, 1, 5, 20 ]), random.pick([ 0, 3, 30 ]) ],
 			deps,
 			fail: random.chance(0.3) ? random.pick([ 0.2, 0.5, 0.9 ]) : 0,
 			kind,
@@ -100,46 +91,27 @@ export async function simulate_flow(seed, mode, unhandled) {
 				if (mode == "goto") {
 					movable.add("n" + back)
 				}
-				options["catch"] = (
-					/** @type {unknown[]} */ ...values
-				) => spec.kind == "each"
+				options["catch"] = (/** @type {unknown[]} */ ...values) => spec.kind == "each"
 					? "caught-item"
 					: mode == "goto" && spec.kind == "fn" && gotos++ < 2
-						? /** @type {NodeContext} */(values[values.length - 1])/**/.goto(
-							/** @type {Ref} */(refs[back])/**/
-						)
+						? /** @type {NodeContext} */(values[values.length - 1])/**/.goto(/** @type {Ref} */(refs[back])/**/)
 						: "caught:" + spec.name
 			}
 			if (random.chance(0.3)) {
-				options["retry"] = {
-					count: 1 + random.int(2),
-					delay: random.pick([ 0, 2 ])
-				}
+				options["retry"] = { count: 1 + random.int(2), delay: random.pick([ 0, 2 ]) }
 			}
 			if (random.chance(0.15)) {
 				options["timeout"] = random.pick([ 4, 25 ])
 			}
 			if (random.chance(0.2)) {
-				options["overlap"] = random.pick(
-					[
-						"rerun",
-						"queue",
-						"ignore",
-						"restart"
-					]
-				)
+				options["overlap"] = random.pick([ "rerun", "queue", "ignore", "restart" ])
 			}
 			if (kind == "fn" && random.chance(0.15)) {
 				spec.release = true
-				options["release"] = (
-					/** @type {SimToken} */ token,
-					/** @type {unknown} */ error
-				) => {
+				options["release"] = (/** @type {SimToken} */ token, /** @type {unknown} */ error) => {
 					const outcome = error === void 0 ? "commit" : /** @type {Error} */(error)/**/.name
 					token.released.push(outcome)
-					say(
-						`release ${token.node}#${token.token} ${outcome}`
-					)
+					say(`release ${token.node}#${token.token} ${outcome}`)
 				}
 			}
 			if (kind == "each") {
@@ -154,9 +126,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 		}
 		if (deps.length && random.chance(0.1)) {
 			const throws = random.chance(0.3)
-			options["when"] = (
-				/** @type {unknown[]} */ ...values
-			) => {
+			options["when"] = (/** @type {unknown[]} */ ...values) => {
 				if (throws && random.chance(0.3)) {
 					say("when throws " + spec.name)
 					throw Error("when " + spec.name)
@@ -182,12 +152,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 	/** @type {Input<unknown>[]} */
 	const inputs = []
 	/** @type {SimFlow} */
-	let definition = flow(
-		{
-			concurrency: random.pick([ Infinity, Infinity, 1, 2 ]),
-			maxSteps: 500
-		}
-	)
+	let definition = flow({ concurrency: random.pick([ Infinity, Infinity, 1, 2 ]), maxSteps: 500 })
 	for (const spec of specs) {
 		/** @type {Ref} */
 		let ref
@@ -198,18 +163,9 @@ export async function simulate_flow(seed, mode, unhandled) {
 		} else if (spec.kind == "each") {
 			ref = flow.each(body(spec, spec.name))
 		} else if (spec.kind == "sub") {
-			const inner = body(
-				{
-					...spec,
-					fail: spec.fail / 2,
-					release: false
-				},
-				spec.name + ".a"
-			)
+			const inner = body({ ...spec, fail: spec.fail / 2, release: false }, spec.name + ".a")
 			ref = /** @type {Ref} */(/** @type {unknown} */(flow().add(
-				(
-					/** @type {NodeContext} */ context
-				) => inner(context.state, context),
+				(/** @type {NodeContext} */ context) => inner(context.state, context),
 				{ name: "a" }
 			)))/**/
 		} else {
@@ -217,13 +173,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 		}
 		spec.ref = ref
 		refs.push(ref)
-		definition = definition.add(
-			ref,
-			...spec.deps.map(
-				dep => /** @type {Ref} */(refs[dep])/**/
-			),
-			spec.options
-		)
+		definition = definition.add(ref, ...spec.deps.map(dep => /** @type {Ref} */(refs[dep])/**/), spec.options)
 	}
 	/** @type {string[]} */
 	const notes = []
@@ -233,16 +183,12 @@ export async function simulate_flow(seed, mode, unhandled) {
 				continue
 			}
 			const back = random.int(i + 1)
-			const forward = specs.findIndex(
-				(spec, j) => j > i && spec.deps.includes(i)
-			)
+			const forward = specs.findIndex((spec, j) => j > i && spec.deps.includes(i))
 			const targets = [
 				/** @type {Ref} */(refs[back])/**/,
 				...forward < 0
 					? []
-					: [
-						/** @type {Ref} */(refs[forward])/**/
-					]
+					: [ /** @type {Ref} */(refs[forward])/**/ ]
 			]
 			movable.add("n" + back)
 			if (forward >= 0) {
@@ -255,9 +201,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 				targets,
 				() => (loops++ < limit ? targets[0] : targets[1]) ?? null
 			)
-			notes.push(
-				`edge n${i} -> [n${back}${forward < 0 ? "" : ",n" + forward}] x${limit}`
-			)
+			notes.push(`edge n${i} -> [n${back}${forward < 0 ? "" : ",n" + forward}] x${limit}`)
 		}
 	}
 	for (const spec of specs) {
@@ -284,20 +228,14 @@ export async function simulate_flow(seed, mode, unhandled) {
 	try {
 		run = definition.run(void 0, { id: "run" + seed })
 	} catch (error) {
-		return {
-			describe,
-			log,
-			problems: [ "run threw " + String(error) ]
-		}
+		return { describe, log, problems: [ "run threw " + String(error) ] }
 	}
 	watch(run)
 	/** @type {Set<string> | undefined} */
 	let guard
 	const operations = 3 + random.int(12)
 	for (let i = 0; i < operations; i++) {
-		await advance(
-			random.pick([ 0, 1, 3, 10, 40 ])
-		)
+		await advance(random.pick([ 0, 1, 3, 10, 40 ]))
 		check_guard()
 		const roll = random.next()
 		guard = void 0
@@ -307,9 +245,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 			run.send(input, "s" + i)
 		} else if (roll < 0.47) {
 			const spec = random.chance(0.3) ? void 0 : random.pick(specs)
-			say(
-				"reload " + (spec?.name ?? "all")
-			)
+			say("reload " + (spec?.name ?? "all"))
 			run.reload(spec?.ref)
 		} else if (roll < 0.57) {
 			say("retry")
@@ -323,9 +259,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 			try {
 				snapshot = JSON.parse(JSON.stringify(run.snapshot()))
 			} catch (error) {
-				problems.push(
-					"snapshot threw " + String(error)
-				)
+				problems.push("snapshot threw " + String(error))
 				continue
 			}
 			const retried = new Set(
@@ -340,9 +274,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 			}
 			const done = new Set(
 				Object.entries(snapshot.nodes)
-					.filter(
-						([ name, data ]) => data.status == "done" && !retried.has(name)
-					)
+					.filter(([ name, data ]) => data.status == "done" && !retried.has(name))
 					.map(([ name ]) => name)
 			)
 			say(
@@ -354,22 +286,16 @@ export async function simulate_flow(seed, mode, unhandled) {
 			try {
 				run = definition.run(
 					void 0,
-					{
-						snapshot: /** @type {FlowSnapshot} */(/** @type {unknown} */(snapshot))/**/
-					}
+					{ snapshot: /** @type {FlowSnapshot} */(/** @type {unknown} */(snapshot))/**/ }
 				)
 			} catch (error) {
-				problems.push(
-					"resume threw " + String(error)
-				)
+				problems.push("resume threw " + String(error))
 				break
 			}
 			watch(run)
 			for (const name of done) {
 				if (JSON.stringify(run.results[name]) != JSON.stringify(snapshot.nodes[name]?.result)) {
-					problems.push(
-						"resume changed result of " + name
-					)
+					problems.push("resume changed result of " + name)
 				}
 			}
 			guard = done
@@ -382,9 +308,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 		check_guard()
 		const status = run.status
 		if (status == "waiting") {
-			const waiting = inputs.filter(
-				input => run.nodes[input.name] == "waiting"
-			)
+			const waiting = inputs.filter(input => run.nodes[input.name] == "waiting")
 			if (!waiting.length) {
 				break
 			}
@@ -401,23 +325,15 @@ export async function simulate_flow(seed, mode, unhandled) {
 	await advance(200)
 	const status = run.status
 	const nodes = run.nodes
-	const busy = Object.entries(nodes).filter(
-		([ , node_status ]) => node_status == "running" || node_status == "pending"
-	)
+	const busy = Object.entries(nodes).filter(([ , node_status ]) => node_status == "running" || node_status == "pending")
 	if (status == "running") {
-		problems.push(
-			`hang: status running, busy=${JSON.stringify(busy)} timers=${pending_timers()}`
-		)
+		problems.push(`hang: status running, busy=${JSON.stringify(busy)} timers=${pending_timers()}`)
 	}
 	if (status != "running" && status != "waiting" && busy.length) {
-		problems.push(
-			`settled ${status} with busy nodes ${JSON.stringify(busy)}`
-		)
+		problems.push(`settled ${status} with busy nodes ${JSON.stringify(busy)}`)
 	}
 	if (status == "waiting" && !Object.values(nodes).includes("waiting")) {
-		problems.push(
-			"waiting without waiting node " + JSON.stringify(nodes)
-		)
+		problems.push("waiting without waiting node " + JSON.stringify(nodes))
 	}
 	let resolved = false
 	void run.idle().then(
@@ -427,9 +343,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 	)
 	await advance(10)
 	if (!resolved && status != "running") {
-		problems.push(
-			`run.idle() not resolved while ${status}`
-		)
+		problems.push(`run.idle() not resolved while ${status}`)
 	}
 	if (status == "done" && mode != "edges") {
 		const results = run.results
@@ -462,9 +376,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 	for (const [ key, list ] of by_key) {
 		const names = new Set(list.map(call => call.node))
 		if (names.size > 1) {
-			problems.push(
-				`key ${key} shared by nodes ${[ ...names ].join(",")}`
-			)
+			problems.push(`key ${key} shared by nodes ${[ ...names ].join(",")}`)
 		}
 		if (new Set(list.map(call => call.args)).size > 1) {
 			problems.push(
@@ -515,9 +427,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 				if (spec.coop) {
 					await context.sleep(delay)
 				} else {
-					await new Promise(
-						resolve => setTimeout(resolve, delay)
-					)
+					await new Promise(resolve => setTimeout(resolve, delay))
 				}
 			}
 			if (spec.fail && random.chance(spec.fail)) {
@@ -528,12 +438,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 				return value
 			}
 			/** @type {SimToken} */
-			const token = {
-				node: label,
-				released: [],
-				token: last_token++,
-				value
-			}
+			const token = { node: label, released: [], token: last_token++, value }
 			tokens.push(token)
 			return token
 		}
@@ -549,9 +454,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 				continue
 			}
 			checked.add(call)
-			problems.push(
-				`resumed run re-ran done node ${call.node} (epoch ${epoch})`
-			)
+			problems.push(`resumed run re-ran done node ${call.node} (epoch ${epoch})`)
 		}
 	}
 	/**
@@ -559,9 +462,7 @@ export async function simulate_flow(seed, mode, unhandled) {
 	 * @returns {void}
 	 */
 	function say(line) {
-		log.push(
-			`[${time() - start_time}] ${line}`
-		)
+		log.push(`[${time() - start_time}] ${line}`)
 	}
 	/**
 	 * @param {FlowRun<unknown, unknown>} target

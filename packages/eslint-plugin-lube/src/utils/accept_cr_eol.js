@@ -15,12 +15,7 @@ function accept_cr_eol(rule) {
 			if (context.options[0] == "never") {
 				context.report(
 					{
-						fix: fixer => fixer.removeRange(
-							[
-								text.search(trailing_regex),
-								text.length
-							]
-						),
+						fix: fixer => fixer.removeRange([ text.search(trailing_regex), text.length ]),
 						loc: {
 							end: source_code.getLocFromIndex(text.length),
 							start: source_code.getLocFromIndex(text.length - 1)

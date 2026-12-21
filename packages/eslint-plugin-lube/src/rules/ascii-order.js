@@ -4,9 +4,7 @@ const not_static = Symbol("not static")
 const portable_flags_regex = /^[gimsuy]*$/
 const regexp_group_name_regex = /\(\?<([^!=>]+)>/g
 const regexp_modifier_regex = /\(\?[-A-Za-z]/
-const constant_globals = new Set(
-	[ "Infinity", "NaN", "undefined" ]
-)
+const constant_globals = new Set([ "Infinity", "NaN", "undefined" ])
 const pass_through_parents = new Set(
 	[
 		"ArrayExpression",
@@ -18,12 +16,7 @@ const pass_through_parents = new Set(
 )
 const test_functions = new Set([ "describe", "it", "test" ])
 const type_wrappers = new Set(
-	[
-		"TSAsExpression",
-		"TSNonNullExpression",
-		"TSSatisfiesExpression",
-		"TSTypeAssertion"
-	]
+	[ "TSAsExpression", "TSNonNullExpression", "TSSatisfiesExpression", "TSTypeAssertion" ]
 )
 const safe_constructors = new Set(
 	[
@@ -96,13 +89,9 @@ function create_reorder(context) {
 	 * @returns {import("../../private.js").OrderItem | undefined}
 	 */
 	function get_item(entry, layout, get_level) {
-		const first_token = /** @type {import("eslint").AST.Token} */(source_code.getFirstToken(
-			/** @type {import("estree").Node} */(entry.first)/**/
-		))/**/
+		const first_token = /** @type {import("eslint").AST.Token} */(source_code.getFirstToken(/** @type {import("estree").Node} */(entry.first)/**/))/**/
 		const before = source_code.getTokenBefore(first_token)
-		const leading = /** @type {import("../../private.js").Comment[]} */(source_code.getCommentsBefore(first_token))/**/.filter(
-			comment => !shebang_types.has(comment.type)
-		)
+		const leading = /** @type {import("../../private.js").Comment[]} */(source_code.getCommentsBefore(first_token))/**/.filter(comment => !shebang_types.has(comment.type))
 		const head = before ? count_same_line(leading, before.loc.end.line) : 0
 		let doc_from = head
 		let header = false
@@ -122,9 +111,7 @@ function create_reorder(context) {
 			header = above?.loc.end.line == (below?.loc.start.line ?? first_token.loc.start.line)
 		}
 		const start = leading[doc_from]?.range[0] ?? first_token.range[0]
-		let last_token = /** @type {import("eslint").AST.Token} */(source_code.getLastToken(
-			/** @type {import("estree").Node} */(entry.last)/**/
-		))/**/
+		let last_token = /** @type {import("eslint").AST.Token} */(source_code.getLastToken(/** @type {import("estree").Node} */(entry.last)/**/))/**/
 		/** @type {import("eslint").AST.Token | null} */
 		let separator = null
 		if (layout == "member" && member_separators.has(last_token.value)) {
@@ -142,9 +129,7 @@ function create_reorder(context) {
 		/** @type {import("../../private.js").Comment[]} */
 		let tail
 		if (separator) {
-			if (inner.some(
-				comment => comment.type == "Line"
-			)) {
+			if (inner.some(comment => comment.type == "Line")) {
 				return undefined
 			}
 			code_end = inner[inner.length - 1]?.range[1] ?? code_end
@@ -209,9 +194,7 @@ function create_reorder(context) {
 			}
 			items.push(item)
 		}
-		const sorted = items.slice().sort(
-			(a, b) => compare(a.entry, b.entry)
-		)
+		const sorted = items.slice().sort((a, b) => compare(a.entry, b.entry))
 		const blocker = find_blocker(items, sorted, reported)
 		if (blocker) {
 			return blocker
@@ -249,19 +232,14 @@ function create_reorder(context) {
 			return null
 		}
 		source.edit(first.start, last.after, result)
-		return {
-			range: [ first.start, last.after ],
-			text: result
-		}
+		return { range: [ first.start, last.after ], text: result }
 	}
 	/**
 	 * @param {import("../../private.js").OrderNode} node
 	 * @returns {string}
 	 */
 	function get_snippet(node) {
-		const snippet = source_code.getText(
-			/** @type {import("estree").Property} */(node)/**/.value
-		).replace(/\s+/g, " ")
+		const snippet = source_code.getText(/** @type {import("estree").Property} */(node)/**/.value).replace(/\s+/g, " ")
 		return snippet.length > 30 ? snippet.slice(0, 29) + "…" : snippet
 	}
 	/**
@@ -271,17 +249,9 @@ function create_reorder(context) {
 	 * @param {((node: import("../../private.js").OrderNode) => number)=} get_level
 	 * @returns {void}
 	 */
-	function verify(
-		entries,
-		message_id,
-		layout,
-		get_level
-	) {
+	function verify(entries, message_id, layout, get_level) {
 		const index = entries.findIndex(
-			(entry, i) => i > 0 && compare(
-				/** @type {import("../../private.js").OrderEntry} */(entries[i - 1])/**/,
-				entry
-			) > 0
+			(entry, i) => i > 0 && compare(/** @type {import("../../private.js").OrderEntry} */(entries[i - 1])/**/, entry) > 0
 		)
 		const entry = entries[index]
 		const previous = entries[index - 1]
@@ -318,17 +288,13 @@ function create_reorder(context) {
  * @returns {import("../../private.js").OrderItem | undefined}
  */
 function find_blocker(items, sorted, reported) {
-	const positions = new Map(
-		sorted.map((item, i) => [ item, i ])
-	)
+	const positions = new Map(sorted.map((item, i) => [ item, i ]))
 	const blockers = items.filter(
 		(a, i) => a.level > 1 && items.some(
 			(b, j) => b.level && i != j && i < j != /** @type {number} */(positions.get(a))/**/ < /** @type {number} */(positions.get(b))/**/
 		)
 	)
-	return blockers.find(
-		blocker => blocker.entry == reported
-	) ?? blockers[0]
+	return blockers.find(blocker => blocker.entry == reported) ?? blockers[0]
 }
 /**
  * @param {import("../../private.js").OrderNode} node
@@ -353,9 +319,7 @@ function get_name(node) {
  */
 function is_large(value) {
 	if (typeof value == "object" && value) {
-		return !Array.isArray(value) && Object.values(value).some(
-			property => typeof property == "object" && property || is_large(property)
-		)
+		return !Array.isArray(value) && Object.values(value).some(property => typeof property == "object" && property || is_large(property))
 	}
 	return Number(value) > 65536
 }
@@ -438,22 +402,12 @@ export default {
 			BlockStatement: verify_statements,
 			ExportNamedDeclaration: node => {
 				if (check_names) {
-					verify_nodes(
-						node.specifiers,
-						get_specifier_name,
-						"names",
-						"sequence"
-					)
+					verify_nodes(node.specifiers, get_specifier_name, "names", "sequence")
 				}
 			},
 			ImportDeclaration: node => {
 				if (check_names) {
-					verify_nodes(
-						node.specifiers,
-						get_specifier_name,
-						"names",
-						"sequence"
-					)
+					verify_nodes(node.specifiers, get_specifier_name, "names", "sequence")
 				}
 			},
 			ObjectExpression: node => {
@@ -464,13 +418,7 @@ export default {
 					report_after_default(node.properties)
 					return
 				}
-				verify_nodes(
-					node.properties,
-					get_key_name,
-					"keys",
-					"sequence",
-					classify
-				)
+				verify_nodes(node.properties, get_key_name, "keys", "sequence", classify)
 			},
 			ObjectPattern: node => {
 				if (check_keys) {
@@ -507,31 +455,19 @@ export default {
 			},
 			"Program:exit": () => {
 				for (let i = pending.length - 1; i >= 0; i--) {
-					verify(
-						.../** @type {Parameters<typeof verify>} */(pending[i])/**/
-					)
+					verify(.../** @type {Parameters<typeof verify>} */(pending[i])/**/)
 				}
 			},
 			StaticBlock: verify_statements,
 			TSInterfaceBody: node => {
 				if (check_keys) {
-					verify_nodes(
-						node.body,
-						get_key_name,
-						"keys",
-						"member"
-					)
+					verify_nodes(node.body, get_key_name, "keys", "member")
 				}
 			},
 			TSModuleBlock: verify_statements,
 			TSTypeLiteral: node => {
 				if (check_keys) {
-					verify_nodes(
-						node.members,
-						get_key_name,
-						"keys",
-						"member"
-					)
+					verify_nodes(node.members, get_key_name, "keys", "member")
 				}
 			}
 		}
@@ -562,10 +498,7 @@ export default {
 				return is_safe_construction(node) ? 1 : 2
 			case "Property":
 				return node.computed
-					? Math.max(
-						classify(node.key),
-						classify(node.value)
-					)
+					? Math.max(classify(node.key), classify(node.value))
 					: classify(node.value)
 			case "TSAsExpression":
 			case "TSNonNullExpression":
@@ -593,10 +526,7 @@ export default {
 		 * @returns {number}
 		 */
 		function classify_pattern(node) {
-			return node.type == "MemberExpression" || node.type == "AssignmentPattern" && classify(node.right) || some_child(
-				node,
-				child => classify_pattern(child) == 2
-			)
+			return node.type == "MemberExpression" || node.type == "AssignmentPattern" && classify(node.right) || some_child(node, child => classify_pattern(child) == 2)
 				? 2
 				: 1
 		}
@@ -756,9 +686,7 @@ export default {
 		 */
 		function is_constant_binding(node) {
 			const scope = context.sourceCode.getScope(node)
-			const variable = scope.references.find(
-				reference => reference.identifier == node
-			)?.resolved
+			const variable = scope.references.find(reference => reference.identifier == node)?.resolved
 			if (!variable?.defs.length) {
 				return constant_globals.has(node.name) && is_global(node)
 			}
@@ -768,13 +696,9 @@ export default {
 			const def = /** @type {import("eslint").Scope.Definition} */(variable.defs[0])/**/
 			switch (def.type) {
 			case "ClassName":
-				return variable.references.every(
-					reference => !reference.isWrite()
-				) && is_initialized_before(node, scope, variable, def.node)
+				return variable.references.every(reference => !reference.isWrite()) && is_initialized_before(node, scope, variable, def.node)
 			case "FunctionName":
-				return variable.references.every(
-					reference => !reference.isWrite()
-				)
+				return variable.references.every(reference => !reference.isWrite())
 			case "ImportBinding":
 				return def.node.type == "ImportNamespaceSpecifier"
 			case "Variable":
@@ -839,9 +763,7 @@ export default {
 			if (!/(?:^|[/\\])package\.json$/.test(context.filename)) {
 				return false
 			}
-			if (node.properties.some(
-				property => /^[.#]/.test(get_key_name(property) ?? "")
-			)) {
+			if (node.properties.some(property => /^[.#]/.test(get_key_name(property) ?? ""))) {
 				return false
 			}
 			let parent = /** @type {import("eslint").Rule.Node} */(node)/**/.parent
@@ -907,9 +829,7 @@ export default {
 		function static_value(node) {
 			switch (node.type) {
 			case "ArrayExpression": {
-				const values = node.elements.map(
-					element => element ? static_value(element) : undefined
-				)
+				const values = node.elements.map(element => element ? static_value(element) : undefined)
 				return values.includes(not_static) ? not_static : values
 			}
 			case "Identifier":
@@ -955,13 +875,7 @@ export default {
 		 * @param {((node: import("../../private.js").OrderNode) => number)=} get_level
 		 * @returns {void}
 		 */
-		function verify_nodes(
-			nodes,
-			get_node_name,
-			message_id,
-			layout,
-			get_level
-		) {
+		function verify_nodes(nodes, get_node_name, message_id, layout, get_level) {
 			/** @type {import("../../private.js").OrderEntry[]} */
 			let entries = []
 			for (const node of [ ...nodes, null ]) {
@@ -977,12 +891,7 @@ export default {
 					)
 				} else {
 					if (entries.length > 1) {
-						defer(
-							entries,
-							message_id,
-							layout,
-							get_level
-						)
+						defer(entries, message_id, layout, get_level)
 					}
 					entries = []
 				}

@@ -1,11 +1,4 @@
-import {
-	CancelError,
-	FlowError,
-	HttpError,
-	NetworkError,
-	SocketError,
-	TimeoutError
-} from "async-lube"
+import { CancelError, FlowError, HttpError, NetworkError, SocketError, TimeoutError } from "async-lube"
 import { dueAt, durable, memory, sqlite } from "async-lube/durable"
 import { DatabaseSync } from "node:sqlite"
 import { mock } from "node:test"
@@ -13,10 +6,7 @@ import { afterEach, assert, describe, it, vi } from "vitest"
 describe.each(
 	[
 		[ "memory", () => memory() ],
-		[
-			"sqlite",
-			() => sqlite(new DatabaseSync(":memory:"))
-		]
+		[ "sqlite", () => sqlite(new DatabaseSync(":memory:")) ]
 	]
 )(
 	"durable with %s",
@@ -31,18 +21,11 @@ describe.each(
 				/** @type {string[]} */
 				const events = []
 				const first = durable(
-					failing(
-						inner,
-						() => broken ? "before" : void 0
-					),
+					failing(inner, () => broken ? "before" : void 0),
 					slow("A"),
 					{ lease: 300, owner: "A" }
 				)
-				const second = durable(
-					inner,
-					slow("B"),
-					{ lease: 300, owner: "B" }
-				)
+				const second = durable(inner, slow("B"), { lease: 300, owner: "B" })
 				const errors = await unhandled_in(
 					async () => {
 						const running = first.run("k", null)
@@ -51,14 +34,8 @@ describe.each(
 						void second.serve({ interval: 50 })
 						await vi.advanceTimersByTimeAsync(1000)
 						broken = false
-						assert.deepEqual(
-							events,
-							[ "A start", "A abort", "B start" ]
-						)
-						assert.equal(
-							await settled(running, 6000),
-							"B"
-						)
+						assert.deepEqual(events, [ "A start", "A abort", "B start" ])
+						assert.equal(await settled(running, 6000), "B")
 					}
 				)
 				assert.deepEqual(errors, [])
@@ -104,26 +81,17 @@ describe.each(
 						}
 					)
 				)
-				assert.instanceOf(
-					await rejection(job.run("k", null)),
-					RangeError
-				)
+				assert.instanceOf(await rejection(job.run("k", null)), RangeError)
 				await job.cancel("k", "Given up")
 				const saved = await job.get("k")
 				assert.equal(saved?.status, "cancelled")
 				const error = /** @type {Error} */(await rejection(job.run("k", null)))/**/
 				assert.instanceOf(error, CancelError)
 				assert.equal(error.message, "Given up")
-				assert.instanceOf(
-					await rejection(job.join("k")),
-					CancelError
-				)
+				assert.instanceOf(await rejection(job.join("k")), CancelError)
 				assert.isFalse(await job.start("k", null))
 				await job.cancel("k", "Again")
-				assert.equal(
-					(await job.get("k"))?.version,
-					saved?.version
-				)
+				assert.equal((await job.get("k"))?.version, saved?.version)
 				assert.equal(charges, 1)
 				job.stop()
 			}
@@ -132,20 +100,13 @@ describe.each(
 			"cancels a run in memory and refuses what is sent to it",
 			async () => {
 				vi.useFakeTimers()
-				const job = durable(
-					create_store(),
-					async (/** @type {null} */ _, { wait }) => wait("a"),
-					{ idle: 1000 }
-				)
+				const job = durable(create_store(), async (/** @type {null} */ _, { wait }) => wait("a"), { idle: 1000 })
 				const done = job.run("k", null)
 				await vi.advanceTimersByTimeAsync(10)
 				const cancelling = job.cancel("k")
 				const sent = job.send("k", "a", "late")
 				await cancelling
-				assert.instanceOf(
-					await rejection(done),
-					CancelError
-				)
+				assert.instanceOf(await rejection(done), CancelError)
 				const error = /** @type {Error} */(await rejection(sent))/**/
 				assert.instanceOf(error, Error)
 				job.stop()
@@ -174,14 +135,8 @@ describe.each(
 				await vi.advanceTimersByTimeAsync(10)
 				broken = true
 				await job.cancel("k")
-				assert.instanceOf(
-					await settled(running, 1000),
-					CancelError
-				)
-				assert.equal(
-					(await job.get("k"))?.status,
-					"cancelled"
-				)
+				assert.instanceOf(await settled(running, 1000), CancelError)
+				assert.equal((await job.get("k"))?.status, "cancelled")
 				job.stop()
 			}
 		)
@@ -192,21 +147,14 @@ describe.each(
 				const store = create_store()
 				/** @type {unknown} */
 				let reason
-				const holder = durable(
-					store,
-					slow,
-					{ lease: 60, owner: "A" }
-				)
+				const holder = durable(store, slow, { lease: 60, owner: "A" })
 				const running = rejection(holder.run("k", null))
 				await vi.advanceTimersByTimeAsync(10)
 				const other = durable(store, slow, { owner: "B" })
 				await other.cancel("k", "Sold elsewhere")
 				await vi.advanceTimersByTimeAsync(60)
 				assert.instanceOf(reason, CancelError)
-				assert.equal(
-					/** @type {Error} */(reason)/**/.message,
-					"Sold elsewhere"
-				)
+				assert.equal(/** @type {Error} */(reason)/**/.message, "Sold elsewhere")
 				assert.instanceOf(await running, CancelError)
 				holder.stop()
 				other.stop()
@@ -249,27 +197,17 @@ describe.each(
 						return inner.put(key, saved, expected)
 					}
 				}
-				const job = durable(
-					store,
-					async (/** @type {null} */ _, { wait }) => wait("approve"),
-					{ idle: 10 }
-				)
+				const job = durable(store, async (/** @type {null} */ _, { wait }) => wait("approve"), { idle: 10 })
 				const running = rejection(job.run("k", null))
 				await vi.advanceTimersByTimeAsync(50)
-				assert.equal(
-					(await inner.get("k"))?.status,
-					"waiting"
-				)
+				assert.equal((await inner.get("k"))?.status, "waiting")
 				await job.cancel("k", "Not needed")
 				const error = /** @type {Error} */(await running)/**/
 				assert.instanceOf(error, CancelError)
 				assert.equal(error.message, "Not needed")
 				const saved = await inner.get("k")
 				assert.equal(saved?.status, "cancelled")
-				assert.deepEqual(
-					saved?.events?.["note"]?.map(event => event.value),
-					[ "racing" ]
-				)
+				assert.deepEqual(saved?.events?.["note"]?.map(event => event.value), [ "racing" ])
 				job.stop()
 			}
 		)
@@ -280,10 +218,7 @@ describe.each(
 				const store = create_store()
 				const job = durable(
 					store,
-					async (
-						/** @type {null} */ _,
-						{ step, wait }
-					) => {
+					async (/** @type {null} */ _, { step, wait }) => {
 						const [ approval, exported ] = await Promise.all(
 							[
 								wait("approval"),
@@ -360,10 +295,7 @@ describe.each(
 				const gate = Promise.withResolvers()
 				const chat = durable(
 					store,
-					async (
-						/** @type {null} */ _input,
-						{ step, wait }
-					) => {
+					async (/** @type {null} */ _input, { step, wait }) => {
 						await step("greet", () => gate.promise)
 						const first = await wait("reply")
 						log.push(`first ${first}`)
@@ -389,22 +321,9 @@ describe.each(
 				assert.deepEqual(log, [ "first early" ])
 				await chat.send("c", "reply", "in memory")
 				await vi.advanceTimersByTimeAsync(19)
-				assert.deepEqual(
-					log,
-					[
-						"first early",
-						"second in memory"
-					]
-				)
+				assert.deepEqual(log, [ "first early", "second in memory" ])
 				assert.equal(await settled(done, 1), "done")
-				assert.deepEqual(
-					log,
-					[
-						"first early",
-						"second in memory",
-						"late timed out"
-					]
-				)
+				assert.deepEqual(log, [ "first early", "second in memory", "late timed out" ])
 				assert.equal(chat.running, 0)
 				chat.stop()
 			}
@@ -437,11 +356,7 @@ describe.each(
 					await job.send(key, "a", 3)
 					await job.send(key, "a", 4)
 					await vi.advanceTimersByTimeAsync(1000)
-					assert.deepEqual(
-						/** @type {unknown} */(await done)/**/,
-						[ 1, 2, 3, 4 ],
-						key
-					)
+					assert.deepEqual(/** @type {unknown} */(await done)/**/, [ 1, 2, 3, 4 ], key)
 					const saved = await job.get(key)
 					assert.equal(saved?.status, "done")
 					assert.isUndefined(saved?.events)
@@ -470,21 +385,9 @@ describe.each(
 					const key = `k${offset}`
 					const done = job.run(key, null)
 					await vi.advanceTimersByTimeAsync(offset)
-					await Promise.all(
-						[
-							job.send(key, "a", 1),
-							job.send(key, "a", 2),
-							job.send(key, "a", 3)
-						]
-					)
+					await Promise.all([ job.send(key, "a", 1), job.send(key, "a", 2), job.send(key, "a", 3) ])
 					await vi.advanceTimersByTimeAsync(1000)
-					assert.deepEqual(
-						[
-							.../** @type {number[]} */(await done)/**/
-						].sort(),
-						[ 1, 2, 3 ],
-						key
-					)
+					assert.deepEqual([ .../** @type {number[]} */(await done)/**/ ].sort(), [ 1, 2, 3 ], key)
 				}
 				job.stop()
 			}
@@ -494,16 +397,8 @@ describe.each(
 			async () => {
 				vi.useFakeTimers()
 				const store = create_store()
-				const first = durable(
-					store,
-					chat,
-					{ idle: 100, poll: 10 }
-				)
-				const second = durable(
-					store,
-					chat,
-					{ idle: 100, poll: 10 }
-				)
+				const first = durable(store, chat, { idle: 100, poll: 10 })
+				const second = durable(store, chat, { idle: 100, poll: 10 })
 				const done = first.run("k", null)
 				await vi.advanceTimersByTimeAsync(10)
 				await second.send("k", "a", 1)
@@ -553,37 +448,18 @@ describe.each(
 				assert.equal(error.message, "card declined")
 				const saved = await job.get("j1")
 				assert.equal(saved?.status, "failed")
-				assert.equal(
-					saved?.error?.message,
-					"card declined"
-				)
+				assert.equal(saved?.error?.message, "card declined")
 				broken = false
-				assert.equal(
-					await job.run("j1", null),
-					"charged"
-				)
+				assert.equal(await job.run("j1", null), "charged")
 				assert.equal(inserts, 1)
 				job.stop()
-				const waiter = durable(
-					store,
-					async (/** @type {null} */ _, { wait }) => wait("never"),
-					{ idle: 5 }
-				)
+				const waiter = durable(store, async (/** @type {null} */ _, { wait }) => wait("never"), { idle: 5 })
 				const waiting = waiter.run("j2", null)
 				await vi.advanceTimersByTimeAsync(20)
 				await waiter.cancel("j2", "Not needed")
-				assert.instanceOf(
-					await rejection(waiting),
-					CancelError
-				)
-				assert.equal(
-					(await waiter.get("j2"))?.status,
-					"cancelled"
-				)
-				assert.instanceOf(
-					await rejection(waiter.join("j2")),
-					CancelError
-				)
+				assert.instanceOf(await rejection(waiting), CancelError)
+				assert.equal((await waiter.get("j2"))?.status, "cancelled")
+				assert.instanceOf(await rejection(waiter.join("j2")), CancelError)
 				waiter.stop()
 			}
 		)
@@ -595,10 +471,7 @@ describe.each(
 					for (let broken = 2; broken <= 4; broken++) {
 						const inner = create_store()
 						const job = durable(
-							failing(
-								inner,
-								(_, write) => write == broken ? fault : void 0
-							),
+							failing(inner, (_, write) => write == broken ? fault : void 0),
 							async (/** @type {null} */ _, { step }) => {
 								await step("a", () => 1)
 								await step("b", () => 2)
@@ -607,17 +480,11 @@ describe.each(
 						)
 						const errors = await unhandled_in(
 							async () => {
-								assert.equal(
-									await settled(job.run("k", null), 60000),
-									"ok"
-								)
+								assert.equal(await settled(job.run("k", null), 60000), "ok")
 							}
 						)
 						assert.deepEqual(errors, [])
-						assert.equal(
-							(await inner.get("k"))?.status,
-							"done"
-						)
+						assert.equal((await inner.get("k"))?.status, "done")
 						job.stop()
 					}
 				}
@@ -632,19 +499,14 @@ describe.each(
 				const charges = []
 				const job = durable(
 					create_store(),
-					async (
-						/** @type {null} */ _,
-						{ step, wait }
-					) => {
+					async (/** @type {null} */ _, { step, wait }) => {
 						const [ charged, note ] = await Promise.all(
 							[
 								step(
 									"charge",
 									async () => {
 										await sleep(100)
-										charges.push(
-											declined ? "declined" : "charged"
-										)
+										charges.push(declined ? "declined" : "charged")
 										if (declined) {
 											throw RangeError("declined")
 										}
@@ -661,28 +523,14 @@ describe.each(
 				const failed = rejection(job.run("k", null))
 				await vi.advanceTimersByTimeAsync(10)
 				await job.send("k", "note", "gift")
-				assert.instanceOf(
-					await settled(failed, 200),
-					RangeError
-				)
+				assert.instanceOf(await settled(failed, 200), RangeError)
 				const saved = await job.get("k")
 				assert.equal(saved?.status, "failed")
 				assert.deepEqual(saved?.journal, [])
-				assert.deepEqual(
-					saved?.events,
-					{
-						note: [ { at: 0, value: "gift" } ]
-					}
-				)
+				assert.deepEqual(saved?.events, { note: [ { at: 0, value: "gift" } ] })
 				declined = false
-				assert.equal(
-					await settled(job.run("k", null), 200),
-					"charged gift"
-				)
-				assert.deepEqual(
-					charges,
-					[ "declined", "charged" ]
-				)
+				assert.equal(await settled(job.run("k", null), 200), "charged gift")
+				assert.deepEqual(charges, [ "declined", "charged" ])
 				job.stop()
 			}
 		)
@@ -691,23 +539,12 @@ describe.each(
 			async () => {
 				vi.useFakeTimers()
 				const store = create_store()
-				const holder = durable(
-					store,
-					confirm,
-					{
-						idle: 60000,
-						owner: "A",
-						poll: 5000
-					}
-				)
+				const holder = durable(store, confirm, { idle: 60000, owner: "A", poll: 5000 })
 				const other = durable(store, confirm, { owner: "B" })
 				const outcome = holder.run("k", null)
 				await vi.advanceTimersByTimeAsync(700)
 				await other.send("k", "confirm", "ok")
-				assert.equal(
-					await settled(outcome, 5000),
-					"got ok"
-				)
+				assert.equal(await settled(outcome, 5000), "got ok")
 				holder.stop()
 				other.stop()
 				/**
@@ -745,11 +582,7 @@ describe.each(
 						}
 					),
 					confirm,
-					{
-						idle: 60000,
-						owner: "A",
-						poll: 5000
-					}
+					{ idle: 60000, owner: "A", poll: 5000 }
 				)
 				const other = durable(store, confirm, { owner: "B" })
 				const running = holder.run("k", null)
@@ -757,10 +590,7 @@ describe.each(
 				await other.send("k", "b", "sent")
 				const error = /** @type {Error} */(await rejection(holder.send("k", "a", "local")))/**/
 				assert.equal(error.message, "disk full")
-				assert.equal(
-					await settled(running, 1000),
-					"sent"
-				)
+				assert.equal(await settled(running, 1000), "sent")
 				holder.stop()
 				other.stop()
 				/**
@@ -795,23 +625,12 @@ describe.each(
 						return store.put(key, saved, expected)
 					}
 				}
-				const holder = durable(
-					slow,
-					late,
-					{
-						idle: 60000,
-						owner: "A",
-						poll: 5000
-					}
-				)
+				const holder = durable(slow, late, { idle: 60000, owner: "A", poll: 5000 })
 				const other = durable(store, late, { owner: "B" })
 				const outcome = holder.run("k", null)
 				await vi.advanceTimersByTimeAsync(50)
 				await other.send("k", "a", "early")
-				assert.equal(
-					await settled(outcome, 2000),
-					"early"
-				)
+				assert.equal(await settled(outcome, 2000), "early")
 				holder.stop()
 				other.stop()
 				/**
@@ -847,13 +666,7 @@ describe.each(
 					{
 						events: { a: [ { at: 0, value: "old" } ] },
 						input: null,
-						journal: [
-							{
-								done: false,
-								name: "a",
-								type: "wait"
-							}
-						],
+						journal: [ { done: false, name: "a", type: "wait" } ],
 						status: "waiting",
 						version: 1
 					},
@@ -884,38 +697,17 @@ describe.each(
 				const second = durable(store, nap)
 				/** @type {[unknown, string | undefined][]} */
 				const errors = []
-				const serving = second.serve(
-					{
-						interval: 1000,
-						onError: (error, key) => void errors.push([ error, key ])
-					}
-				)
+				const serving = second.serve({ interval: 1000, onError: (error, key) => void errors.push([ error, key ]) })
 				await vi.advanceTimersByTimeAsync(6000)
 				await second.cancel("gone")
-				assert.isTrue(
-					await second.start("fast", "fast bad")
-				)
+				assert.isTrue(await second.start("fast", "fast bad"))
 				await vi.advanceTimersByTimeAsync(10)
 				assert.deepEqual(
-					errors.map(
-						([ error, key ]) => [
-							key,
-							error instanceof RangeError && error.message
-						]
-					),
-					[
-						[ "bad", "no bad" ],
-						[ "fast", "no fast bad" ]
-					]
+					errors.map(([ error, key ]) => [ key, error instanceof RangeError && error.message ]),
+					[ [ "bad", "no bad" ], [ "fast", "no fast bad" ] ]
 				)
-				assert.equal(
-					(await store.get("good"))?.status,
-					"done"
-				)
-				assert.equal(
-					(await store.get("gone"))?.status,
-					"cancelled"
-				)
+				assert.equal((await store.get("good"))?.status, "done")
+				assert.equal((await store.get("gone"))?.status, "cancelled")
 				second.stop()
 				await serving
 				/**
@@ -934,12 +726,7 @@ describe.each(
 								throw RangeError(`no ${input}`)
 							}
 							if (input == "gone") {
-								return new Promise(
-									(_, reject) => signal.addEventListener(
-										"abort",
-										() => reject(signal.reason)
-									)
-								)
+								return new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)))
 							}
 							return input
 						}
@@ -953,29 +740,17 @@ describe.each(
 				vi.useFakeTimers()
 				const job = durable(
 					create_store(),
-					async (
-						/** @type {{ tags: string[] }} */ input,
-						{ sleep: pause, step, wait }
-					) => {
+					async (/** @type {{ tags: string[] }} */ input, { sleep: pause, step, wait }) => {
 						input.tags.push("changed")
-						const list = await step(
-							"list",
-							() => /** @type {number[]} */([])/**/
-						)
+						const list = await step("list", () => /** @type {number[]} */([])/**/)
 						for (let index = 0; index < 3; index++) {
-							list.push(
-								/** @type {number} */(await wait("n"))/**/
-							)
+							list.push(/** @type {number} */(await wait("n"))/**/)
 						}
 						/** @type {{ amount: number }} */
 						const bid = await wait("bid")
 						bid.amount *= 2
 						await pause("later", 50)
-						return {
-							bid: bid.amount,
-							list,
-							tags: input.tags
-						}
+						return { bid: bid.amount, list, tags: input.tags }
 					},
 					{ idle: 10, poll: 10 }
 				)
@@ -991,18 +766,8 @@ describe.each(
 				sent.amount = 999
 				input.tags.push("caller")
 				await vi.advanceTimersByTimeAsync(1000)
-				assert.deepEqual(
-					await done,
-					{
-						bid: 200,
-						list: [ 1, 2, 3 ],
-						tags: [ "a", "changed" ]
-					}
-				)
-				assert.deepEqual(
-					(await job.get("k"))?.input,
-					{ tags: [ "a" ] }
-				)
+				assert.deepEqual(await done, { bid: 200, list: [ 1, 2, 3 ], tags: [ "a", "changed" ] })
+				assert.deepEqual((await job.get("k"))?.input, { tags: [ "a" ] })
 				job.stop()
 			}
 		)
@@ -1019,10 +784,7 @@ describe.each(
 				await vi.advanceTimersByTimeAsync(10)
 				await job.send("k", "a", 1)
 				await job.send("k", "a", 2)
-				assert.deepEqual(
-					/** @type {unknown} */(await done)/**/,
-					[ 1, 2 ]
-				)
+				assert.deepEqual(/** @type {unknown} */(await done)/**/, [ 1, 2 ])
 				job.stop()
 			}
 		)
@@ -1034,10 +796,7 @@ describe.each(
 				let calls = 0
 				const job = durable(
 					store,
-					async (
-						/** @type {{ id: string }} */ lot,
-						{ step, wait }
-					) => {
+					async (/** @type {{ id: string }} */ lot, { step, wait }) => {
 						await step(
 							"open",
 							() => {
@@ -1055,24 +814,15 @@ describe.each(
 				const missing = /** @type {Error} */(await rejection(job.join("a")))/**/
 				assert.instanceOf(missing, Error)
 				assert.isUndefined(await job.get("a"))
-				assert.isTrue(
-					await job.start("a", { id: "a" })
-				)
-				assert.isFalse(
-					await job.start("a", { id: "other" })
-				)
-				assert.deepEqual(
-					(await job.get("a"))?.input,
-					{ id: "a" }
-				)
+				assert.isTrue(await job.start("a", { id: "a" }))
+				assert.isFalse(await job.start("a", { id: "other" }))
+				assert.deepEqual((await job.get("a"))?.input, { id: "a" })
 				const joined = job.join("a")
 				await vi.advanceTimersByTimeAsync(50)
 				await job.send("a", "close", "sold")
 				assert.equal(await joined, "a sold")
 				await job.send("b", "close", "early")
-				assert.isTrue(
-					await job.start("b", { id: "b" })
-				)
+				assert.isTrue(await job.start("b", { id: "b" }))
 				assert.equal(await job.join("b"), "b early")
 				assert.equal(calls, 2)
 				await rejection(job.run("c", { id: "broken" }))
@@ -1095,17 +845,8 @@ describe.each(
 						}
 					)
 				)
-				assert.equal(
-					await rejection(job.run("k", null)),
-					"declined"
-				)
-				assert.deepEqual(
-					(await job.get("k"))?.error,
-					{
-						message: "declined",
-						name: "Error"
-					}
-				)
+				assert.equal(await rejection(job.run("k", null)), "declined")
+				assert.deepEqual((await job.get("k"))?.error, { message: "declined", name: "Error" })
 				const joined = /** @type {Error} */(await rejection(job.join("k")))/**/
 				assert.instanceOf(joined, Error)
 				assert.equal(joined.message, "declined")
@@ -1125,23 +866,12 @@ describe.each(
 					() => new HttpError(
 						new Response(
 							null,
-							{
-								headers: { "retry-after": "5" },
-								status: 429,
-								statusText: "Too Many Requests"
-							}
+							{ headers: { "retry-after": "5" }, status: 429, statusText: "Too Many Requests" }
 						),
 						{ message: "slow down", retry: 5 },
 						request
 					),
-					() => Object.assign(
-						new HttpError(
-							new Response(null, { status: 500 }),
-							null,
-							request
-						),
-						{ status: 0 }
-					),
+					() => Object.assign(new HttpError(new Response(null, { status: 500 }), null, request), { status: 0 }),
 					() => new NetworkError(TypeError("offline"), request),
 					() => new SocketError(4001, "bye", request),
 					() => new FlowError("load", RangeError("no stock")),
@@ -1149,14 +879,8 @@ describe.each(
 					() => TypeError("not a function"),
 					() => RangeError("too far"),
 					() => Object.assign(
-						Error(
-							"declined",
-							{ cause: Error("card") }
-						),
-						{
-							code: "E_CARD",
-							name: "PaymentError"
-						}
+						Error("declined", { cause: Error("card") }),
+						{ code: "E_CARD", name: "PaymentError" }
 					)
 				]
 				let hang = true
@@ -1169,15 +893,9 @@ describe.each(
 				first.stop()
 				hang = false
 				const second = durable(store, saga, { lease: 30 })
-				assert.equal(
-					await settled(second.join("s"), 100),
-					"done"
-				)
+				assert.equal(await settled(second.join("s"), 100), "done")
 				assert.equal(log.length, 2 * failures.length)
-				assert.deepEqual(
-					log.slice(failures.length),
-					log.slice(0, failures.length)
-				)
+				assert.deepEqual(log.slice(failures.length), log.slice(0, failures.length))
 				assert.deepEqual(
 					log.slice(0, failures.length).map(line => JSON.parse(line)[0]),
 					[
@@ -1203,15 +921,9 @@ describe.each(
 				const joined = await rejection(restarted.join("r"))
 				assert.instanceOf(failed, HttpError)
 				assert.instanceOf(replayed, HttpError)
-				assert.equal(
-					summary(replayed),
-					summary(failed)
-				)
+				assert.equal(summary(replayed), summary(failed))
 				assert.equal(summary(joined), summary(failed))
-				assert.equal(
-					/** @type {HttpError} */(replayed)/**/.response.status,
-					429
-				)
+				assert.equal(/** @type {HttpError} */(replayed)/**/.response.status, 429)
 				restarted.stop()
 				/**
 				 * @param {null} _input
@@ -1249,10 +961,7 @@ describe.each(
 							log.push(summary(error))
 						}
 					}
-					await step(
-						"hang",
-						() => hang ? new Promise(() => {}) : null
-					)
+					await step("hang", () => hang ? new Promise(() => {}) : null)
 					return "done"
 				}
 				/**
@@ -1271,9 +980,7 @@ describe.each(
 						TypeError,
 						RangeError,
 						Error
-					].find(
-						candidate => error instanceof candidate
-					)
+					].find(candidate => error instanceof candidate)
 					const fields = /** @type {Error & Record<string, unknown>} */(error)/**/
 					const { cause, headers, response } = fields
 					return JSON.stringify(
@@ -1282,16 +989,7 @@ describe.each(
 							fields.name,
 							fields.message,
 							cause instanceof Error ? [ cause.name, cause.message ] : cause,
-							[
-								"code",
-								"data",
-								"node",
-								"reason",
-								"request",
-								"status",
-								"statusText",
-								"timeout"
-							].map(key => fields[key]),
+							[ "code", "data", "node", "reason", "request", "status", "statusText", "timeout" ].map(key => fields[key]),
 							headers instanceof Headers ? headers.get("retry-after") : void 0,
 							response instanceof Response
 						]
@@ -1325,17 +1023,11 @@ describe.each(
 				await vi.advanceTimersByTimeAsync(0)
 				await other.send("k", "b", "first")
 				const error = /** @type {Error} */(await rejection(holder.send("k", "b", "lost")))/**/
-				assert.equal(
-					error.message,
-					"connection reset"
-				)
+				assert.equal(error.message, "connection reset")
 				await other.send("k", "b", "second")
 				await holder.send("k", "b", "third")
 				await holder.send("k", "go", 1)
-				assert.deepEqual(
-					await settled(running, 1000),
-					[ "first", "second", "third" ]
-				)
+				assert.deepEqual(await settled(running, 1000), [ "first", "second", "third" ])
 				holder.stop()
 				other.stop()
 				/**
@@ -1345,11 +1037,7 @@ describe.each(
 				 */
 				async function collect(_input, { wait }) {
 					await wait("go")
-					return [
-						await wait("b"),
-						await wait("b"),
-						await wait("b")
-					]
+					return [ await wait("b"), await wait("b"), await wait("b") ]
 				}
 			}
 		)
@@ -1370,10 +1058,7 @@ describe.each(
 				await vi.advanceTimersByTimeAsync(400)
 				assert.equal(await done, "A 7")
 				assert.deepEqual(log, [ "A start", "A done" ])
-				assert.equal(
-					(await sender.get("lot"))?.status,
-					"done"
-				)
+				assert.equal((await sender.get("lot"))?.status, "done")
 				log.length = 0
 				const crashing = worker("C", 200)
 				void crashing.run("next", null)
@@ -1386,15 +1071,7 @@ describe.each(
 				const serving = taker.serve({ interval: 50 })
 				await vi.advanceTimersByTimeAsync(1000)
 				assert.equal(await taker.join("next"), "D 8")
-				assert.sameMembers(
-					log,
-					[
-						"C aborted",
-						"C start",
-						"D done",
-						"D start"
-					]
-				)
+				assert.sameMembers(log, [ "C aborted", "C start", "D done", "D start" ])
 				holder.stop()
 				sender.stop()
 				taker.stop()
@@ -1407,10 +1084,7 @@ describe.each(
 				function worker(name, lease) {
 					return durable(
 						store,
-						async (
-							/** @type {null} */ _,
-							{ step, wait }
-						) => {
+						async (/** @type {null} */ _, { step, wait }) => {
 							const [ bid ] = await Promise.all(
 								[
 									wait("bid"),
@@ -1419,9 +1093,7 @@ describe.each(
 										async ({ signal }) => {
 											log.push(`${name} start`)
 											await sleep(300)
-											log.push(
-												`${name} ${signal.aborted ? "aborted" : "done"}`
-											)
+											log.push(`${name} ${signal.aborted ? "aborted" : "done"}`)
 											return 1
 										}
 									)
@@ -1429,12 +1101,7 @@ describe.each(
 							)
 							return `${name} ${bid}`
 						},
-						{
-							idle: 60000,
-							lease,
-							owner: name,
-							poll: 10
-						}
+						{ idle: 60000, lease, owner: name, poll: 10 }
 					)
 				}
 			}
@@ -1477,10 +1144,7 @@ describe.each(
 				vi.useFakeTimers()
 				const job = durable(
 					create_store(),
-					async (
-						/** @type {null} */ _,
-						{ step, wait }
-					) => {
+					async (/** @type {null} */ _, { step, wait }) => {
 						await step(
 							"slow",
 							async () => {
@@ -1522,10 +1186,7 @@ describe.each(
 					const error = await rejection(job.run("k", null))
 					const saved = await store.get("k")
 					if (error instanceof CancelError) {
-						assert.oneOf(
-							saved?.status,
-							[ "failed", "running" ]
-						)
+						assert.oneOf(saved?.status, [ "failed", "running" ])
 					} else {
 						assert.instanceOf(error, RangeError)
 						assert.equal(saved?.status, "failed")
@@ -1541,47 +1202,14 @@ describe.each(
 				const store = create_store()
 				const deadline = Date.now() + 1000
 				const first = durable(store, bid)
-				const late = /** @type {Error} */(await rejection(
-					settled(
-						first.run(
-							"a",
-							{ timeout: 5000, until: deadline }
-						),
-						1100
-					)
-				))/**/
+				const late = /** @type {Error} */(await rejection(settled(first.run("a", { timeout: 5000, until: deadline }), 1100)))/**/
 				assert.instanceOf(late, TimeoutError)
-				assert.equal(
-					late.message,
-					`Timed out at ${new Date(deadline).toISOString()}`
-				)
-				const soon = /** @type {Error} */(await rejection(
-					settled(
-						first.run(
-							"b",
-							{
-								timeout: 300,
-								until: Date.now() + 1000
-							}
-						),
-						400
-					)
-				))/**/
-				assert.equal(
-					soon.message,
-					"Timed out after 300ms"
-				)
+				assert.equal(late.message, `Timed out at ${new Date(deadline).toISOString()}`)
+				const soon = /** @type {Error} */(await rejection(settled(first.run("b", { timeout: 300, until: Date.now() + 1000 }), 400)))/**/
+				assert.equal(soon.message, "Timed out after 300ms")
 				first.stop()
 				const second = durable(store, bid)
-				const again = /** @type {Error} */(await rejection(
-					settled(
-						second.run(
-							"a",
-							{ timeout: 5000, until: deadline }
-						),
-						10
-					)
-				))/**/
+				const again = /** @type {Error} */(await rejection(settled(second.run("a", { timeout: 5000, until: deadline }), 10)))/**/
 				assert.instanceOf(again, TimeoutError)
 				assert.equal(again.message, late.message)
 				second.stop()
@@ -1633,10 +1261,7 @@ describe.each(
 				const worker = { stop: () => {} }
 				const job = durable(
 					store,
-					async (
-						/** @type {null} */ _,
-						{ sleep: pause }
-					) => {
+					async (/** @type {null} */ _, { sleep: pause }) => {
 						worker.stop()
 						return pause("nap", 10)
 							.catch(
@@ -1653,10 +1278,7 @@ describe.each(
 				assert.instanceOf(await running, CancelError)
 				assert.lengthOf(refused, 1)
 				assert.instanceOf(refused[0], CancelError)
-				assert.deepEqual(
-					(await store.get("k"))?.journal,
-					[]
-				)
+				assert.deepEqual((await store.get("k"))?.journal, [])
 			}
 		)
 		it(
@@ -1678,10 +1300,7 @@ describe.each(
 					/** @type {import("async-lube").DurableContext} */(kept)/**/.step("late", () => ++calls)
 				))/**/
 				assert.instanceOf(late, CancelError)
-				assert.equal(
-					late.message,
-					"The run left this worker"
-				)
+				assert.equal(late.message, "The run left this worker")
 				assert.equal(calls, 0)
 				job.stop()
 			}
@@ -1691,28 +1310,12 @@ describe.each(
 			async () => {
 				const store = create_store()
 				/** @type {import("async-lube").SavedRun} */
-				const failed = {
-					input: null,
-					journal: [],
-					status: "failed",
-					version: 1
-				}
+				const failed = { input: null, journal: [], status: "failed", version: 1 }
 				await store.put("failed", failed, void 0)
-				await store.put(
-					"cancelled",
-					{ ...failed, status: "cancelled" },
-					void 0
-				)
+				await store.put("cancelled", { ...failed, status: "cancelled" }, void 0)
 				await store.put(
 					"teapot",
-					{
-						...failed,
-						error: {
-							message: "I am a teapot",
-							name: "HttpError",
-							status: 418
-						}
-					},
+					{ ...failed, error: { message: "I am a teapot", name: "HttpError", status: 418 } },
 					void 0
 				)
 				const job = durable(store, async () => null)
@@ -1756,9 +1359,7 @@ describe.each(
 					},
 					{ lease: 30 }
 				)
-				const error = /** @type {Error} */(await rejection(
-					settled(after.run("c1", null), 100)
-				))/**/
+				const error = /** @type {Error} */(await rejection(settled(after.run("c1", null), 100)))/**/
 				assert.match(error.message, /step 1 was "a"/)
 				const migrated = durable(
 					store,
@@ -1770,17 +1371,12 @@ describe.each(
 						lease: 30,
 						migrate: saved => ({
 							...saved,
-							journal: saved.journal.map(
-								entry => entry.name == "a" ? { ...entry, name: "x" } : entry
-							)
+							journal: saved.journal.map(entry => entry.name == "a" ? { ...entry, name: "x" } : entry)
 						}),
 						revision: 2
 					}
 				)
-				assert.equal(
-					await settled(migrated.run("c1", null), 100),
-					"migrated"
-				)
+				assert.equal(await settled(migrated.run("c1", null), 100), "migrated")
 				after.stop()
 				migrated.stop()
 			}
@@ -1802,15 +1398,7 @@ describe.each(
 					},
 					put: (key, saved, expected) => inner.put(key, saved, expected)
 				}
-				const holder = durable(
-					store,
-					bid,
-					{
-						idle: 60000,
-						owner: "A",
-						poll: 60000
-					}
-				)
+				const holder = durable(store, bid, { idle: 60000, owner: "A", poll: 60000 })
 				const other = durable(inner, bid, { owner: "B" })
 				const running = rejection(holder.run("k", null))
 				await vi.advanceTimersByTimeAsync(10)
@@ -1822,15 +1410,9 @@ describe.each(
 				await vi.advanceTimersByTimeAsync(50)
 				const error = /** @type {Error} */(await sending)/**/
 				assert.instanceOf(error, CancelError)
-				assert.equal(
-					error.message,
-					"The worker stopped"
-				)
+				assert.equal(error.message, "The worker stopped")
 				assert.instanceOf(await running, CancelError)
-				assert.deepEqual(
-					(await inner.get("k"))?.inbox?.map(item => item.value),
-					[ "first" ]
-				)
+				assert.deepEqual((await inner.get("k"))?.inbox?.map(item => item.value), [ "first" ])
 				other.stop()
 				/**
 				 * @param {null} _input
@@ -1859,15 +1441,7 @@ describe.each(
 					},
 					put: (key, saved, expected) => inner.put(key, saved, expected)
 				}
-				const holder = durable(
-					store,
-					pair,
-					{
-						idle: 60000,
-						owner: "A",
-						poll: 60000
-					}
-				)
+				const holder = durable(store, pair, { idle: 60000, owner: "A", poll: 60000 })
 				const other = durable(inner, pair, { owner: "B" })
 				const done = holder.run("k", null)
 				await vi.advanceTimersByTimeAsync(10)
@@ -1877,10 +1451,7 @@ describe.each(
 				broken = false
 				assert.equal(error.message, "read failed")
 				await holder.send("k", "a", "second")
-				assert.equal(
-					await settled(done, 100),
-					"first second"
-				)
+				assert.equal(await settled(done, 100), "first second")
 				holder.stop()
 				other.stop()
 				/**
@@ -1899,10 +1470,7 @@ describe.each(
 				vi.useFakeTimers()
 				let broken = false
 				const job = durable(
-					failing(
-						create_store(),
-						() => broken ? "before" : void 0
-					),
+					failing(create_store(), () => broken ? "before" : void 0),
 					async (/** @type {null} */ _, { wait }) => wait("a"),
 					{ idle: 60000 }
 				)
@@ -1913,10 +1481,7 @@ describe.each(
 				broken = false
 				assert.equal(error.message, "disk full")
 				await job.send("k", "a", "second")
-				assert.equal(
-					await settled(running, 100),
-					"second"
-				)
+				assert.equal(await settled(running, 100), "second")
 				job.stop()
 			}
 		)
@@ -1927,12 +1492,7 @@ describe.each(
 				const store = create_store()
 				const job = durable(
 					store,
-					(/** @type {null} */ _, { wait }) => wait(
-						"bid",
-						{
-							until: Number.POSITIVE_INFINITY
-						}
-					)
+					(/** @type {null} */ _, { wait }) => wait("bid", { until: Number.POSITIVE_INFINITY })
 				)
 				const error = /** @type {Error} */(await rejection(job.run("k", null)))/**/
 				assert.instanceOf(error, TypeError)
@@ -1953,27 +1513,16 @@ describe.each(
 			async () => {
 				const store = create_store()
 				assert.throws(
-					() => durable(
-						store,
-						async () => 1,
-						/** @type {never} */({ pol: 10 })/**/
-					),
+					() => durable(store, async () => 1, /** @type {never} */({ pol: 10 })/**/),
 					TypeError,
 					"Unknown durable option \"pol\""
 				)
-				assert.throws(
-					() => durable(store, async () => 1, { lease: 0 }),
-					TypeError,
-					"lease"
-				)
+				assert.throws(() => durable(store, async () => 1, { lease: 0 }), TypeError, "lease")
 				const job = durable(
 					store,
 					(/** @type {null} */ _, { wait }) => {
 						try {
-							return wait(
-								"approve",
-								/** @type {never} */({ timout: 5 })/**/
-							)
+							return wait("approve", /** @type {never} */({ timout: 5 })/**/)
 						} catch {
 							return "thrown"
 						}
@@ -1981,33 +1530,14 @@ describe.each(
 				)
 				const error = /** @type {Error} */(await rejection(job.run("o", null)))/**/
 				assert.instanceOf(error, TypeError)
-				assert.equal(
-					error.message,
-					"Unknown wait option \"timout\""
-				)
-				const serving = /** @type {Error} */(await rejection(
-					job.serve(
-						/** @type {never} */({ intervl: 5 })/**/
-					)
-				))/**/
+				assert.equal(error.message, "Unknown wait option \"timout\"")
+				const serving = /** @type {Error} */(await rejection(job.serve(/** @type {never} */({ intervl: 5 })/**/)))/**/
 				assert.instanceOf(serving, TypeError)
-				assert.equal(
-					serving.message,
-					"Unknown serve option \"intervl\""
-				)
+				assert.equal(serving.message, "Unknown serve option \"intervl\"")
 				for (const [ serve_options, message ] of /** @type {[Record<string, unknown>, string][]} */([
-					[
-						{ limit: 5 },
-						"Unknown serve option \"limit\""
-					],
-					[
-						{ batch: 0 },
-						"The batch of serve() must be a positive integer"
-					],
-					[
-						{ batch: 1.5 },
-						"The batch of serve() must be a positive integer"
-					],
+					[ { limit: 5 }, "Unknown serve option \"limit\"" ],
+					[ { batch: 0 }, "The batch of serve() must be a positive integer" ],
+					[ { batch: 1.5 }, "The batch of serve() must be a positive integer" ],
 					[
 						{ interval: 0 },
 						"The interval of serve() must be a positive number of milliseconds"
@@ -2016,67 +1546,32 @@ describe.each(
 						{ interval: Infinity },
 						"The interval of serve() must be a positive number of milliseconds"
 					],
-					[
-						{ onError: "log" },
-						"The onError of serve() must be a function"
-					]
+					[ { onError: "log" }, "The onError of serve() must be a function" ]
 				])/**/) {
-					const rejected = /** @type {Error} */(await rejection(
-						job.serve(
-							/** @type {never} */(serve_options)/**/
-						)
-					))/**/
+					const rejected = /** @type {Error} */(await rejection(job.serve(/** @type {never} */(serve_options)/**/)))/**/
 					assert.instanceOf(rejected, TypeError)
 					assert.equal(rejected.message, message)
 				}
 				for (const option of [ "lease", "poll" ]) {
-					assert.throws(
-						() => durable(
-							store,
-							async () => 1,
-							{ [option]: Infinity }
-						),
-						TypeError,
-						option
-					)
+					assert.throws(() => durable(store, async () => 1, { [option]: Infinity }), TypeError, option)
 				}
 				/** @type {Record<string, number>} */
-				const numbers = {
-					infinite: Infinity,
-					nan: NaN,
-					negative: -1,
-					zero: 0
-				}
+				const numbers = { infinite: Infinity, nan: NaN, negative: -1, zero: 0 }
 				const sleeper = durable(
 					store,
-					async (
-						/** @type {string} */ name,
-						{ sleep: pause }
-					) => {
-						await pause(
-							"nap",
-							/** @type {number} */(numbers[name])/**/
-						)
+					async (/** @type {string} */ name, { sleep: pause }) => {
+						await pause("nap", /** @type {number} */(numbers[name])/**/)
 						return name
 					}
 				)
 				const waiter = durable(
 					store,
-					(
-						/** @type {string} */ name,
-						{ wait }
-					) => wait(
-						"approve",
-						{ timeout: numbers[name] }
-					)
+					(/** @type {string} */ name, { wait }) => wait("approve", { timeout: numbers[name] })
 				)
 				for (const name of [ "infinite", "nan", "negative" ]) {
 					const slept = /** @type {Error} */(await rejection(sleeper.run(`s-${name}`, name)))/**/
 					assert.instanceOf(slept, TypeError)
-					assert.equal(
-						slept.message,
-						"The ms of sleep() must be a non-negative number of milliseconds"
-					)
+					assert.equal(slept.message, "The ms of sleep() must be a non-negative number of milliseconds")
 					const waited = /** @type {Error} */(await rejection(waiter.run(`w-${name}`, name)))/**/
 					assert.instanceOf(waited, TypeError)
 					assert.equal(
@@ -2085,19 +1580,8 @@ describe.each(
 					)
 				}
 				vi.useFakeTimers()
-				assert.equal(
-					await settled(
-						sleeper.run("s-zero", "zero"),
-						10
-					),
-					"zero"
-				)
-				assert.instanceOf(
-					await rejection(
-						settled(waiter.run("w-zero", "zero"), 10)
-					),
-					TimeoutError
-				)
+				assert.equal(await settled(sleeper.run("s-zero", "zero"), 10), "zero")
+				assert.instanceOf(await rejection(settled(waiter.run("w-zero", "zero"), 10)), TimeoutError)
 				job.stop()
 				sleeper.stop()
 				waiter.stop()
@@ -2112,61 +1596,22 @@ describe.each(
 				circular.self = circular
 				/** @type {[() => unknown, string][]} */
 				const cases = [
-					[
-						() => new Date(0),
-						"an instance of Date"
-					],
-					[
-						() => ({ at: new Map() }),
-						"an instance of Map at .at"
-					],
-					[
-						() => [ 1, void 0 ],
-						"undefined at [1]"
-					],
-					[
-						() => ({ list: Array(2) }),
-						"undefined at .list[0]"
-					],
-					[
-						() => ({ n: 1n }),
-						"a BigInt at .n"
-					],
-					[
-						() => ({ total: NaN }),
-						"NaN at .total"
-					],
-					[
-						() => [ [ -Infinity ] ],
-						"-Infinity at [0][0]"
-					],
-					[
-						() => ({ f() {} }),
-						"a function at .f"
-					],
+					[ () => new Date(0), "an instance of Date" ],
+					[ () => ({ at: new Map() }), "an instance of Map at .at" ],
+					[ () => [ 1, void 0 ], "undefined at [1]" ],
+					[ () => ({ list: Array(2) }), "undefined at .list[0]" ],
+					[ () => ({ n: 1n }), "a BigInt at .n" ],
+					[ () => ({ total: NaN }), "NaN at .total" ],
+					[ () => [ [ -Infinity ] ], "-Infinity at [0][0]" ],
+					[ () => ({ f() {} }), "a function at .f" ],
 					[ () => Symbol("s"), "a symbol" ],
-					[
-						() => circular,
-						"a circular reference at .self"
-					],
-					[
-						() => new class Order {}(),
-						"an instance of Order"
-					],
-					[
-						() => Error("e"),
-						"an instance of Error"
-					]
+					[ () => circular, "a circular reference at .self" ],
+					[ () => new class Order {}(), "an instance of Order" ],
+					[ () => Error("e"), "an instance of Error" ]
 				]
 				const job = durable(
 					store,
-					async (
-						/** @type {number} */ index,
-						{ step }
-					) => step(
-						"value",
-						cases[index]?.[0] ?? (() => 1)
-					)
+					async (/** @type {number} */ index, { step }) => step("value", cases[index]?.[0] ?? (() => 1))
 				)
 				for (const [ index, [ , problem ] ] of cases.entries()) {
 					const error = /** @type {Error} */(await rejection(job.run(`v${index}`, index)))/**/
@@ -2175,34 +1620,17 @@ describe.each(
 						error.message,
 						`The result of step "value" of run "v${index}" is not a JSON value: ${problem}`
 					)
-					assert.equal(
-						(await job.get(`v${index}`))?.status,
-						"failed"
-					)
+					assert.equal((await job.get(`v${index}`))?.status, "failed")
 				}
-				const input = /** @type {Error} */(await rejection(
-					job.run(
-						"input",
-						/** @type {never} */(new Date(0))/**/
-					)
-				))/**/
+				const input = /** @type {Error} */(await rejection(job.run("input", /** @type {never} */(new Date(0))/**/)))/**/
 				assert.instanceOf(input, TypeError)
 				assert.equal(
 					input.message,
 					"The input of run \"input\" is not a JSON value: an instance of Date"
 				)
 				assert.isUndefined(await job.get("input"))
-				for (const [ value, problem ] of /** @type {const} */([
-					[ new Set(), "an instance of Set" ],
-					[ void 0, "undefined" ]
-				])/**/) {
-					const sent = /** @type {Error} */(await rejection(
-						job.send(
-							"sent",
-							"approve",
-							/** @type {never} */(value)/**/
-						)
-					))/**/
+				for (const [ value, problem ] of /** @type {const} */([ [ new Set(), "an instance of Set" ], [ void 0, "undefined" ] ])/**/) {
+					const sent = /** @type {Error} */(await rejection(job.send("sent", "approve", /** @type {never} */(value)/**/)))/**/
 					assert.instanceOf(sent, TypeError)
 					assert.equal(
 						sent.message,
@@ -2210,20 +1638,14 @@ describe.each(
 					)
 				}
 				assert.isUndefined(await job.get("sent"))
-				const result_job = durable(
-					store,
-					async () => /** @type {never} */(new Set())/**/
-				)
+				const result_job = durable(store, async () => /** @type {never} */(new Set())/**/)
 				const result = /** @type {Error} */(await rejection(result_job.run("result")))/**/
 				assert.instanceOf(result, TypeError)
 				assert.equal(
 					result.message,
 					"The result of run \"result\" is not a JSON value: an instance of Set"
 				)
-				assert.equal(
-					(await result_job.get("result"))?.status,
-					"failed"
-				)
+				assert.equal((await result_job.get("result"))?.status, "failed")
 				job.stop()
 				result_job.stop()
 			}
@@ -2244,19 +1666,9 @@ describe.each(
 				await vi.advanceTimersByTimeAsync(20)
 				first.stop()
 				hang = false
-				const second = durable(
-					store,
-					nap,
-					{ lease: 30, poll: 10 }
-				)
-				assert.equal(
-					await settled(second.join("n"), 100),
-					"woke"
-				)
-				assert.deepEqual(
-					log,
-					[ "after nap", "after nap" ]
-				)
+				const second = durable(store, nap, { lease: 30, poll: 10 })
+				assert.equal(await settled(second.join("n"), 100), "woke")
+				assert.deepEqual(log, [ "after nap", "after nap" ])
 				second.stop()
 				/**
 				 * @param {null} _input
@@ -2266,10 +1678,7 @@ describe.each(
 				async function nap(_input, { sleep: pause, step }) {
 					await pause("nap", 5)
 					log.push("after nap")
-					await step(
-						"hang",
-						() => hang ? new Promise(() => {}) : null
-					)
+					await step("hang", () => hang ? new Promise(() => {}) : null)
 					return "woke"
 				}
 			}
@@ -2290,18 +1699,9 @@ describe.each(
 				first.stop()
 				hang = false
 				const second = durable(store, saga, { lease: 30 })
-				assert.equal(
-					await settled(second.join("s"), 100),
-					"declined"
-				)
+				assert.equal(await settled(second.join("s"), 100), "declined")
 				assert.equal(charges, 1)
-				assert.deepEqual(
-					log,
-					[
-						"RangeError card declined",
-						"RangeError card declined"
-					]
-				)
+				assert.deepEqual(log, [ "RangeError card declined", "RangeError card declined" ])
 				second.stop()
 				/**
 				 * @param {null} _input
@@ -2326,10 +1726,7 @@ describe.each(
 						await step("notify", () => "mailed")
 						paid = false
 					}
-					await step(
-						"hang",
-						() => hang ? new Promise(() => {}) : null
-					)
+					await step("hang", () => hang ? new Promise(() => {}) : null)
 					return paid ? "shipped" : "declined"
 				}
 			}
@@ -2352,24 +1749,12 @@ describe.each(
 				first.stop()
 				hang = false
 				const second = durable(store, checkout, { lease: 50 })
-				assert.equal(
-					await settled(second.join("order-1"), 100),
-					"7 paid 5"
-				)
-				assert.deepEqual(
-					calls,
-					[ "insert", "charge", "charge" ]
-				)
+				assert.equal(await settled(second.join("order-1"), 100), "7 paid 5")
+				assert.deepEqual(calls, [ "insert", "charge", "charge" ])
 				assert.equal(keys[0], keys[1])
-				assert.equal(
-					await second.join("order-1"),
-					"7 paid 5"
-				)
+				assert.equal(await second.join("order-1"), "7 paid 5")
 				assert.lengthOf(calls, 3)
-				assert.equal(
-					(await second.get("order-1"))?.status,
-					"done"
-				)
+				assert.equal((await second.get("order-1"))?.status, "done")
 				second.stop()
 				/**
 				 * @param {{ amount: number }} order
@@ -2413,17 +1798,10 @@ describe.each(
 						return inner.put(key, saved, expected)
 					}
 				}
-				const job = durable(
-					store,
-					async (/** @type {null} */ _, { wait }) => wait("a"),
-					{ idle: 100, poll: 10 }
-				)
+				const job = durable(store, async (/** @type {null} */ _, { wait }) => wait("a"), { idle: 100, poll: 10 })
 				const done = job.run("k", null)
 				await vi.advanceTimersByTimeAsync(500)
-				assert.equal(
-					(await job.get("k"))?.status,
-					"waiting"
-				)
+				assert.equal((await job.get("k"))?.status, "waiting")
 				await job.send("k", "a", "yes")
 				assert.equal(await done, "yes")
 				job.stop()
@@ -2438,18 +1816,13 @@ describe.each(
 				const seen = []
 				const job = durable(
 					store,
-					async (
-						/** @type {{ tags: string[] }} */ input,
-						{ sleep: pause, step }
-					) => {
+					async (/** @type {{ tags: string[] }} */ input, { sleep: pause, step }) => {
 						const value = await step(
 							"value",
 							() => ({
 								empty: Object.assign(Object.create(null), { a: 1 }),
 								gone: void 0,
-								list: [
-									{ n: -1.5, no: false, none: null }
-								],
+								list: [ { n: -1.5, no: false, none: null } ],
 								tags: input.tags
 							})
 						)
@@ -2463,17 +1836,8 @@ describe.each(
 				assert.equal(job.running, 0)
 				const serving = job.serve({ interval: 60000 })
 				await vi.advanceTimersByTimeAsync(86400000 + 60000)
-				const expected = {
-					empty: { a: 1 },
-					list: [
-						{ n: -1.5, no: false, none: null }
-					],
-					tags: [ "a" ]
-				}
-				assert.deepEqual(
-					/** @type {unknown} */(await done)/**/,
-					expected
-				)
+				const expected = { empty: { a: 1 }, list: [ { n: -1.5, no: false, none: null } ], tags: [ "a" ] }
+				assert.deepEqual(/** @type {unknown} */(await done)/**/, expected)
 				assert.lengthOf(seen, 2)
 				assert.deepEqual(seen[1], expected)
 				assert.notProperty(seen[1], "gone")
@@ -2492,10 +1856,7 @@ describe.each(
 				const declined = new Set([ "plain", "saga" ])
 				const job = durable(
 					store,
-					async (
-						/** @type {boolean} */ compensate,
-						{ key, step }
-					) => {
+					async (/** @type {boolean} */ compensate, { key, step }) => {
 						try {
 							await step(
 								"check",
@@ -2506,10 +1867,7 @@ describe.each(
 						} catch {
 							await step("log", () => "logged")
 						}
-						await step(
-							"book",
-							() => void booked.add(key)
-						)
+						await step("book", () => void booked.add(key))
 						try {
 							return await step(
 								"charge",
@@ -2535,18 +1893,12 @@ describe.each(
 						}
 					}
 				)
-				for (const [ key, compensate ] of /** @type {const} */([
-					[ "plain", false ],
-					[ "saga", true ]
-				])/**/) {
+				for (const [ key, compensate ] of /** @type {const} */([ [ "plain", false ], [ "saga", true ] ])/**/) {
 					const error = /** @type {Error} */(await rejection(job.run(key, compensate)))/**/
 					assert.equal(error.message, "failed")
 				}
 				declined.clear()
-				assert.equal(
-					await job.run("plain", false),
-					"charged"
-				)
+				assert.equal(await job.run("plain", false), "charged")
 				assert.deepEqual(
 					(await job.get("plain"))?.journal.map(entry => entry.name),
 					[ "check", "log", "book", "charge" ]
@@ -2559,24 +1911,10 @@ describe.each(
 				assert.equal(saved?.status, "failed")
 				assert.deepEqual(
 					saved?.journal.map(entry => entry.name),
-					[
-						"check",
-						"log",
-						"book",
-						"charge",
-						"cancel"
-					]
+					[ "check", "log", "book", "charge", "cancel" ]
 				)
 				assert.deepEqual([ ...booked ], [ "plain" ])
-				assert.deepEqual(
-					calls,
-					[
-						"charge plain",
-						"charge saga",
-						"cancel saga",
-						"charge plain"
-					]
-				)
+				assert.deepEqual(calls, [ "charge plain", "charge saga", "cancel saga", "charge plain" ])
 				job.stop()
 			}
 		)
@@ -2589,16 +1927,7 @@ describe.each(
 				const job = durable(store, work)
 				const other = durable(store, work)
 				assert.deepEqual(
-					await settled(
-						Promise.all(
-							[
-								job.run("a", 2),
-								job.run("a", 2),
-								other.run("a", 2)
-							]
-						),
-						1000
-					),
+					await settled(Promise.all([ job.run("a", 2), job.run("a", 2), other.run("a", 2) ]), 1000),
 					[ 4, 4, 4 ]
 				)
 				assert.equal(runs, 1)
@@ -2628,16 +1957,8 @@ describe.each(
 				const store = create_store()
 				/** @type {string[]} */
 				const calls = []
-				const first = durable(
-					store,
-					checkout("A"),
-					{ lease: 100, owner: "A" }
-				)
-				const second = durable(
-					store,
-					checkout("B"),
-					{ lease: 100, owner: "B", poll: 50 }
-				)
+				const first = durable(store, checkout("A"), { lease: 100, owner: "A" })
+				const second = durable(store, checkout("B"), { lease: 100, owner: "B", poll: 50 })
 				const running = rejection(first.run("k", null))
 				await vi.advanceTimersByTimeAsync(50)
 				first.stop()
@@ -2645,10 +1966,7 @@ describe.each(
 				await vi.advanceTimersByTimeAsync(1000)
 				assert.deepEqual(calls, [ "B" ])
 				assert.instanceOf(await running, CancelError)
-				assert.equal(
-					(await store.get("k"))?.status,
-					"done"
-				)
+				assert.equal((await store.get("k"))?.status, "done")
 				second.stop()
 				/**
 				 * @param {string} worker
@@ -2690,24 +2008,12 @@ describe.each(
 				await own
 				const newer = durable(store, slow, { revision: 2 })
 				const error = /** @type {Error} */(await rejection(newer.run("s", null)))/**/
-				assert.match(
-					error.message,
-					/revision undefined/
-				)
+				assert.match(error.message, /revision undefined/)
 				first.stop()
 				second.stop()
 				newer.stop()
-				assert.instanceOf(
-					await rejection(first.join("s")),
-					CancelError
-				)
-				assert.throws(
-					() => sqlite(
-						/** @type {never} */({})/**/,
-						"bad name"
-					),
-					"identifier"
-				)
+				assert.instanceOf(await rejection(first.join("s")), CancelError)
+				assert.throws(() => sqlite(/** @type {never} */({})/**/, "bad name"), "identifier")
 				/**
 				 * @param {null} _input
 				 * @param {import("async-lube").DurableContext} context
@@ -2763,21 +2069,13 @@ describe.each(
 					{
 						batch: 7,
 						interval: 1000,
-						onError: (error, key) => void errors.push(
-							`${key ?? "-"} ${/** @type {Error} */(error)/**/.message}`
-						)
+						onError: (error, key) => void errors.push(`${key ?? "-"} ${/** @type {Error} */(error)/**/.message}`)
 					}
 				)
 				await vi.advanceTimersByTimeAsync(8000)
-				assert.deepEqual(
-					errors,
-					[ "- due failed", "k get failed" ]
-				)
+				assert.deepEqual(errors, [ "- due failed", "k get failed" ])
 				assert.deepEqual([ ...new Set(batches) ], [ 7 ])
-				assert.equal(
-					(await inner.get("k"))?.status,
-					"done"
-				)
+				assert.equal((await inner.get("k"))?.status, "done")
 				second.stop()
 				await serving
 				/**
@@ -2801,36 +2099,21 @@ describe.each(
 				const log = []
 				const reminder = durable(
 					store,
-					async (
-						/** @type {string} */ user,
-						{ sleep: pause, step }
-					) => {
-						await step(
-							"signup",
-							() => log.push(`signed ${user}`)
-						)
+					async (/** @type {string} */ user, { sleep: pause, step }) => {
+						await step("signup", () => log.push(`signed ${user}`))
 						await pause("wait a day", day)
-						await step(
-							"remind",
-							() => log.push(`reminded ${user}`)
-						)
+						await step("remind", () => log.push(`reminded ${user}`))
 						return "sent"
 					}
 				)
 				const done = reminder.run("kim", "kim")
 				await vi.advanceTimersByTimeAsync(10)
-				assert.equal(
-					(await reminder.get("kim"))?.status,
-					"sleeping"
-				)
+				assert.equal((await reminder.get("kim"))?.status, "sleeping")
 				assert.equal(reminder.running, 0)
 				const serving = reminder.serve({ interval: 60000 })
 				await vi.advanceTimersByTimeAsync(day + 60000)
 				assert.equal(await done, "sent")
-				assert.deepEqual(
-					log,
-					[ "signed kim", "reminded kim" ]
-				)
+				assert.deepEqual(log, [ "signed kim", "reminded kim" ])
 				reminder.stop()
 				await serving
 			}
@@ -2869,20 +2152,12 @@ describe.each(
 				const saved = /** @type {import("async-lube").SavedRun} */(await store.get("k1"))/**/
 				await store.put(
 					"k1",
-					{
-						...saved,
-						lease: Date.now() + 60000,
-						owner: "someone else",
-						version: saved.version + 1
-					},
+					{ ...saved, lease: Date.now() + 60000, owner: "someone else", version: saved.version + 1 },
 					saved.version
 				)
 				await vi.advanceTimersByTimeAsync(60)
 				assert.deepEqual(aborted, [ true ])
-				assert.equal(
-					(await store.get("k1"))?.owner,
-					"someone else"
-				)
+				assert.equal((await store.get("k1"))?.owner, "someone else")
 				job.stop()
 			}
 		)
@@ -2892,16 +2167,7 @@ describe.each(
 				vi.useFakeTimers()
 				const inner = create_store()
 				for (const key of [ "read", "claimed" ]) {
-					await inner.put(
-						key,
-						{
-							input: 3,
-							journal: [],
-							status: "running",
-							version: 1
-						},
-						void 0
-					)
+					await inner.put(key, { input: 3, journal: [], status: "running", version: 1 }, void 0)
 				}
 				/** @type {import("async-lube").DurableStore} */
 				const store = {
@@ -2920,31 +2186,19 @@ describe.each(
 					}
 				}
 				let calls = 0
-				const first = durable(
-					store,
-					double,
-					{ lease: 100, owner: "A" }
-				)
+				const first = durable(store, double, { lease: 100, owner: "A" })
 				const serving = first.serve({ interval: 1000 })
 				await vi.advanceTimersByTimeAsync(10)
 				first.stop()
 				await serving
 				await vi.advanceTimersByTimeAsync(50)
 				assert.equal(calls, 0)
-				assert.isUndefined(
-					(await inner.get("read"))?.owner
-				)
-				assert.equal(
-					(await inner.get("claimed"))?.owner,
-					"A"
-				)
+				assert.isUndefined((await inner.get("read"))?.owner)
+				assert.equal((await inner.get("claimed"))?.owner, "A")
 				await vi.advanceTimersByTimeAsync(100)
 				const second = durable(inner, double, { owner: "B" })
 				assert.equal(await second.run("read", 3), 6)
-				assert.equal(
-					await second.run("claimed", 3),
-					6
-				)
+				assert.equal(await second.run("claimed", 3), 6)
 				assert.equal(calls, 2)
 				second.stop()
 				/**
@@ -2979,17 +2233,11 @@ describe.each(
 				first.stop()
 				await vi.advanceTimersByTimeAsync(50)
 				assert.instanceOf(await running, CancelError)
-				assert.equal(
-					(await inner.get("k"))?.status,
-					"waiting"
-				)
+				assert.equal((await inner.get("k"))?.status, "waiting")
 				const second = durable(inner, approve)
 				const joined = second.join("k")
 				await second.send("k", "approve", "yes")
-				assert.equal(
-					await settled(joined, 100),
-					"yes"
-				)
+				assert.equal(await settled(joined, 100), "yes")
 				second.stop()
 				/**
 				 * @param {null} _input
@@ -3011,10 +2259,7 @@ describe.each(
 				const done = holder.run("k", null)
 				await vi.advanceTimersByTimeAsync(50)
 				await sender.send("k", "a", "b")
-				assert.lengthOf(
-					(await store.get("k"))?.inbox ?? [],
-					1
-				)
+				assert.lengthOf((await store.get("k"))?.inbox ?? [], 1)
 				await vi.advanceTimersByTimeAsync(100)
 				assert.equal(await done, "got b")
 				holder.stop()
@@ -3037,22 +2282,8 @@ describe.each(
 			async () => {
 				vi.useFakeTimers()
 				const store = create_store()
-				await store.put(
-					"k",
-					{
-						input: 2,
-						journal: [],
-						owner: "gone",
-						status: "running",
-						version: 1
-					},
-					void 0
-				)
-				const job = durable(
-					store,
-					async (/** @type {number} */ value) => value * 2,
-					{ owner: "B" }
-				)
+				await store.put("k", { input: 2, journal: [], owner: "gone", status: "running", version: 1 }, void 0)
+				const job = durable(store, async (/** @type {number} */ value) => value * 2, { owner: "B" })
 				assert.equal(await job.run("k", 2), 4)
 				job.stop()
 			}
@@ -3109,10 +2340,7 @@ describe.each(
 				await vi.advanceTimersByTimeAsync(300)
 				const taker = worker("B")
 				await taker.send("k", "bid", 8)
-				assert.equal(
-					await settled(taker.join("k"), 10),
-					"B 8"
-				)
+				assert.equal(await settled(taker.join("k"), 10), "B 8")
 				taker.stop()
 				/**
 				 * @param {string} owner
@@ -3131,41 +2359,13 @@ describe.each(
 			"tells when a run is due",
 			() => {
 				/** @type {import("async-lube").SavedRun} */
-				const base = {
-					input: null,
-					journal: [],
-					status: "running",
-					version: 1
-				}
+				const base = { input: null, journal: [], status: "running", version: 1 }
 				assert.equal(dueAt(base), 0)
-				assert.equal(
-					dueAt(
-						{ ...base, lease: 500, owner: "a" }
-					),
-					500
-				)
-				assert.equal(
-					dueAt(
-						{
-							...base,
-							status: "sleeping",
-							wake: 900
-						}
-					),
-					900
-				)
-				assert.equal(
-					dueAt({ ...base, status: "waiting" }),
-					void 0
-				)
-				assert.equal(
-					dueAt({ ...base, status: "done" }),
-					void 0
-				)
-				assert.equal(
-					dueAt({ ...base, status: "pending" }),
-					void 0
-				)
+				assert.equal(dueAt({ ...base, lease: 500, owner: "a" }), 500)
+				assert.equal(dueAt({ ...base, status: "sleeping", wake: 900 }), 900)
+				assert.equal(dueAt({ ...base, status: "waiting" }), void 0)
+				assert.equal(dueAt({ ...base, status: "done" }), void 0)
+				assert.equal(dueAt({ ...base, status: "pending" }), void 0)
 			}
 		)
 		it(
@@ -3201,10 +2401,7 @@ describe.each(
 					},
 					{ idle: 60000, poll: 1000 }
 				)
-				assert.equal(
-					await settled(job.run("k", null), 2000),
-					1100
-				)
+				assert.equal(await settled(job.run("k", null), 2000), 1100)
 				job.stop()
 			}
 		)
@@ -3231,9 +2428,7 @@ describe.each(
 						store,
 						async (/** @type {null} */ _, { wait }) => {
 							const earlier = await wait("bid", { timeout: 200 })
-								.catch(
-									error => error instanceof TimeoutError ? "timed out" : Promise.reject(error)
-								)
+								.catch(error => error instanceof TimeoutError ? "timed out" : Promise.reject(error))
 							return `${earlier} ${await wait("bid")}`
 						},
 						{ idle: 10, poll: 10 }
@@ -3248,16 +2443,11 @@ describe.each(
 				const start = Date.now()
 				const job = durable(
 					create_store(),
-					async (
-						/** @type {null} */ _,
-						{ step, wait }
-					) => {
+					async (/** @type {null} */ _, { step, wait }) => {
 						const [ answer ] = await Promise.all(
 							[
 								wait("approval", { timeout: 300 })
-									.catch(
-										() => `expired at ${Date.now() - start}`
-									),
+									.catch(() => `expired at ${Date.now() - start}`),
 								step("slow", () => sleep(1000))
 							]
 						)
@@ -3279,10 +2469,7 @@ describe.each(
 				const start = Date.now()
 				const job = durable(
 					create_store(),
-					async (
-						/** @type {null} */ _,
-						{ step, wait }
-					) => {
+					async (/** @type {null} */ _, { step, wait }) => {
 						const [ answer ] = await Promise.all(
 							[
 								wait("approve", { timeout: 26 * day })
@@ -3303,16 +2490,9 @@ describe.each(
 						)
 						return answer
 					},
-					{
-						idle: 10,
-						lease: 6000000000,
-						poll: 2000000000
-					}
+					{ idle: 10, lease: 6000000000, poll: 2000000000 }
 				)
-				assert.equal(
-					await settled(job.run("k", null), 31 * day),
-					"expired after 26 days"
-				)
+				assert.equal(await settled(job.run("k", null), 31 * day), "expired after 26 days")
 				job.stop()
 			}
 		)
@@ -3360,36 +2540,17 @@ describe.each(
 				const store = create_store()
 				const approval = durable(
 					store,
-					async (
-						/** @type {null} */ _,
-						{ step, wait }
-					) => {
+					async (/** @type {null} */ _, { step, wait }) => {
 						const asked = await step("ask", () => "asked")
 						const answer = await wait("approve", { timeout: 20 })
 						return `${asked} ${answer}`
 					}
 				)
-				assert.instanceOf(
-					await rejection(
-						settled(approval.run("t", null), 20)
-					),
-					TimeoutError
-				)
+				assert.instanceOf(await rejection(settled(approval.run("t", null), 20)), TimeoutError)
 				await approval.send("t", "approve", "late")
-				assert.equal(
-					(await approval.get("t"))?.status,
-					"failed"
-				)
-				assert.equal(
-					await approval.run("t", null),
-					"asked late"
-				)
-				assert.instanceOf(
-					await rejection(
-						settled(approval.run("u", null), 20)
-					),
-					TimeoutError
-				)
+				assert.equal((await approval.get("t"))?.status, "failed")
+				assert.equal(await approval.run("t", null), "asked late")
+				assert.instanceOf(await rejection(settled(approval.run("u", null), 20)), TimeoutError)
 				const again = approval.run("u", null)
 				await vi.advanceTimersByTimeAsync(19)
 				await approval.send("u", "approve", "now")
@@ -3404,16 +2565,10 @@ describe.each(
 				const store = create_store()
 				const refund = durable(
 					store,
-					async (
-						/** @type {string} */ order,
-						{ step, wait }
-					) => {
+					async (/** @type {string} */ order, { step, wait }) => {
 						try {
 							const answer = await wait("approve", { timeout: 200 })
-							return await step(
-								"refund",
-								() => `${answer} ${order}`
-							)
+							return await step("refund", () => `${answer} ${order}`)
 						} catch (error) {
 							if (error instanceof TimeoutError) {
 								return `expired ${order}`
@@ -3425,34 +2580,17 @@ describe.each(
 				)
 				const approved = refund.run("r1", "o1")
 				await vi.advanceTimersByTimeAsync(30)
-				assert.equal(
-					(await refund.get("r1"))?.status,
-					"waiting"
-				)
+				assert.equal((await refund.get("r1"))?.status, "waiting")
 				await refund.send("r1", "approve", "yes")
-				assert.equal(
-					await settled(approved, 10),
-					"yes o1"
-				)
+				assert.equal(await settled(approved, 10), "yes o1")
 				await refund.send("r2", "approve", "early")
-				assert.equal(
-					await settled(refund.run("r2", "o2"), 10),
-					"early o2"
-				)
+				assert.equal(await settled(refund.run("r2", "o2"), 10), "early o2")
 				const expired = refund.run("r3", "o3")
 				const serving = refund.serve({ interval: 20 })
-				assert.equal(
-					await settled(expired, 250),
-					"expired o3"
-				)
+				assert.equal(await settled(expired, 250), "expired o3")
 				refund.stop()
 				await serving
-				assert.instanceOf(
-					await rejection(
-						refund.send("r1", "approve", "again")
-					),
-					Error
-				)
+				assert.instanceOf(await rejection(refund.send("r1", "approve", "again")), Error)
 			}
 		)
 		it(
@@ -3462,10 +2600,7 @@ describe.each(
 				const start = Date.now()
 				const job = durable(
 					create_store(),
-					async (
-						/** @type {{ timeout?: number, until: number }} */ input,
-						{ wait }
-					) => {
+					async (/** @type {{ timeout?: number, until: number }} */ input, { wait }) => {
 						try {
 							return await wait("bid", input)
 						} catch (error) {
@@ -3479,13 +2614,7 @@ describe.each(
 				)
 				const closing = job.run("a", { until: start + 1000 })
 				const sold = job.run("b", { until: start + 1000 })
-				const sooner = job.run(
-					"c",
-					{
-						timeout: 300,
-						until: start + 1000
-					}
-				)
+				const sooner = job.run("c", { timeout: 300, until: start + 1000 })
 				await vi.advanceTimersByTimeAsync(100)
 				await job.send("b", "bid", "sold")
 				await vi.advanceTimersByTimeAsync(2000)
@@ -3493,13 +2622,8 @@ describe.each(
 				assert.isAtLeast(closed, 1000)
 				assert.isBelow(closed, 1100)
 				assert.equal(await sold, "sold")
-				assert.isBelow(
-					/** @type {number} */(await sooner)/**/,
-					1000
-				)
-				const error = await rejection(
-					job.run("d", { until: Number.NaN })
-				)
+				assert.isBelow(/** @type {number} */(await sooner)/**/, 1000)
+				const error = await rejection(job.run("d", { until: Number.NaN }))
 				assert.instanceOf(error, TypeError)
 				job.stop()
 			}
@@ -3533,10 +2657,7 @@ describe.each(
 		 */
 		function rejection(promise) {
 			return Promise.resolve(promise)
-				.then(
-					() => assert.fail("No error occurred"),
-					error => error
-				)
+				.then(() => assert.fail("No error occurred"), error => error)
 		}
 		/**
 		 * @template T
@@ -3555,9 +2676,7 @@ describe.each(
 		 * @returns {Promise<void>}
 		 */
 		function sleep(ms) {
-			return new Promise(
-				resolve => setTimeout(resolve, ms)
-			)
+			return new Promise(resolve => setTimeout(resolve, ms))
 		}
 		/**
 		 * @param {() => Promise<void>} body
@@ -3569,9 +2688,7 @@ describe.each(
 			process.on("unhandledRejection", collect)
 			try {
 				await body()
-				await new Promise(
-					resolve => process.nextTick(resolve)
-				)
+				await new Promise(resolve => process.nextTick(resolve))
 			} finally {
 				process.off("unhandledRejection", collect)
 			}
@@ -3593,22 +2710,11 @@ describe(
 		it(
 			"runs days in an instant when the promises run between small ticks",
 			async () => {
-				mock.timers.enable(
-					{
-						apis: [
-							"setTimeout",
-							"setInterval",
-							"Date"
-						]
-					}
-				)
+				mock.timers.enable({ apis: [ "setTimeout", "setInterval", "Date" ] })
 				const day = 86400000
 				const job = durable(
 					memory(),
-					async (
-						/** @type {string} */ id,
-						{ step, wait }
-					) => {
+					async (/** @type {string} */ id, { step, wait }) => {
 						await step(
 							"fetch",
 							async () => {
@@ -3631,18 +2737,12 @@ describe(
 				const expiring = job.run("a", "a")
 				const approved = job.run("b", "b")
 				await advance(2000, 10)
-				assert.equal(
-					(await job.get("a"))?.status,
-					"waiting"
-				)
+				assert.equal((await job.get("a"))?.status, "waiting")
 				await job.send("b", "approve", "yes")
 				assert.equal(await approved, "yes")
 				await advance(3 * day)
 				assert.equal(await expiring, "expired")
-				assert.equal(
-					Date.now() - start,
-					3 * day + 2000
-				)
+				assert.equal(Date.now() - start, 3 * day + 2000)
 				job.stop()
 				/**
 				 * @param {number} ms
@@ -3653,26 +2753,20 @@ describe(
 					const end = Date.now() + ms
 					while (Date.now() < end) {
 						await flush()
-						mock.timers.tick(
-							Math.min(step, end - Date.now())
-						)
+						mock.timers.tick(Math.min(step, end - Date.now()))
 					}
 					await flush()
 				}
 				/** @returns {Promise<void>} */
 				function flush() {
-					return new Promise(
-						resolve => setImmediate(resolve)
-					)
+					return new Promise(resolve => setImmediate(resolve))
 				}
 				/**
 				 * @param {number} ms
 				 * @returns {Promise<void>}
 				 */
 				function pause(ms) {
-					return new Promise(
-						resolve => setTimeout(resolve, ms)
-					)
+					return new Promise(resolve => setTimeout(resolve, ms))
 				}
 			}
 		)

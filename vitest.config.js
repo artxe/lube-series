@@ -7,12 +7,7 @@ export default defineConfig(
 				{
 					extends: true,
 					test: {
-						exclude: [
-							...defaultExclude,
-							".claude/worktrees/**",
-							".tmp/**",
-							"test/browser/**"
-						],
+						exclude: [ ...defaultExclude, ".claude/worktrees/**", ".tmp/**", "test/browser/**" ],
 						name: "node"
 					}
 				},

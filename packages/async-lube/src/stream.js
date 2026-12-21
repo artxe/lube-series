@@ -1,13 +1,7 @@
 /** @import { StreamLoop, StreamSource } from "../private.js" */
 import { CancelError } from "./errors.js"
 import { check_options } from "./options.js"
-import {
-	clamp_delay,
-	link_signal,
-	noop,
-	on_abort,
-	sleep_until
-} from "./signal.js"
+import { clamp_delay, link_signal, noop, on_abort, sleep_until } from "./signal.js"
 /**
  * Collects the values that arrive within the milliseconds after the first one into an array.
  * The rest is yielded when the stream ends, and also when it fails, before the error.
@@ -46,9 +40,7 @@ export function buffer(source, ms) {
 				for (;;) {
 					next ??= reader.next()
 					const racing = due.promise
-					const step = await Promise.race(
-						racing ? [ next, racing ] : [ next ]
-					)
+					const step = await Promise.race(racing ? [ next, racing ] : [ next ])
 					if (finished) {
 						return { done: true, value: void 0 }
 					}
@@ -126,9 +118,7 @@ function check_limit(limit, kind) {
 	if (limit == null || limit === Infinity || Number.isInteger(limit) && /** @type {number} */(limit)/**/ >= 1) {
 		return
 	}
-	throw TypeError(
-		`The limit of ${kind}() must be a positive integer or Infinity`
-	)
+	throw TypeError(`The limit of ${kind}() must be a positive integer or Infinity`)
 }
 /**
  * @param {unknown} ms
@@ -139,9 +129,7 @@ function check_ms(ms, kind) {
 	if (typeof ms == "number" && ms >= 0) {
 		return
 	}
-	throw TypeError(
-		`${kind}() needs a non-negative number of milliseconds`
-	)
+	throw TypeError(`${kind}() needs a non-negative number of milliseconds`)
 }
 /**
  * @template T
@@ -149,16 +137,9 @@ function check_ms(ms, kind) {
  * @returns {import("../public.js").Channel<T>}
  */
 function create_channel(options = {}) {
-	check_options(
-		options,
-		[ "initial", "limit", "signal" ],
-		"channel"
-	)
+	check_options(options, [ "initial", "limit", "signal" ], "channel")
 	check_limit(options.limit, "channel")
-	const source = create_source(
-		options.limit,
-		"initial" in options ? { value: options.initial } : void 0
-	)
+	const source = create_source(options.limit, "initial" in options ? { value: options.initial } : void 0)
 	const { signal } = options
 	if (signal?.aborted) {
 		source.close()
@@ -222,10 +203,7 @@ function create_due(ms) {
  * @param {{ value: unknown }=} current
  * @returns {StreamSource}
  */
-function create_source(
-	limit = Infinity,
-	current = void 0
-) {
+function create_source(limit = Infinity, current = void 0) {
 	/** @type {Set<StreamLoop>} */
 	const loops = new Set()
 	let ended = false
@@ -239,13 +217,7 @@ function create_source(
 		fail: error => finish({ value: error }),
 		read(on_first, on_last) {
 			/** @type {StreamLoop} */
-			const loop = {
-				buffer: [],
-				ended,
-				error: failure,
-				head: 0,
-				wake: void 0
-			}
+			const loop = { buffer: [], ended, error: failure, head: 0, wake: void 0 }
 			let finished = false
 			let started = false
 			return {
@@ -396,9 +368,7 @@ export function debounce(source, ms) {
 				for (;;) {
 					next ??= reader.next()
 					const racing = due.promise
-					const step = await Promise.race(
-						racing ? [ next, racing ] : [ next ]
-					)
+					const step = await Promise.race(racing ? [ next, racing ] : [ next ])
 					if (finished) {
 						return { done: true, value: void 0 }
 					}
@@ -460,15 +430,9 @@ export function debounce(source, ms) {
  */
 export function every(ms, options = {}) {
 	if (!(typeof ms == "number" && ms > 0)) {
-		throw TypeError(
-			"every() needs a positive number of milliseconds"
-		)
+		throw TypeError("every() needs a positive number of milliseconds")
 	}
-	check_options(
-		options,
-		[ "immediate", "signal" ],
-		"every"
-	)
+	check_options(options, [ "immediate", "signal" ], "every")
 	const { immediate = false, signal } = options
 	return {
 		[Symbol.asyncIterator]() {
@@ -563,18 +527,10 @@ function switch_latest(source, start) {
 					const current = inner
 					current.next ??= current.reader.next()
 					/** @type {Promise<{ from_outer: boolean, step: IteratorResult<unknown> }>[]} */
-					const racing = [
-						current.next.then(
-							step => ({ from_outer: false, step })
-						)
-					]
+					const racing = [ current.next.then(step => ({ from_outer: false, step })) ]
 					if (!outer_done) {
 						next_outer ??= outer.next()
-						racing.push(
-							next_outer.then(
-								step => ({ from_outer: true, step })
-							)
-						)
+						racing.push(next_outer.then(step => ({ from_outer: true, step })))
 					}
 					const won = await Promise.race(racing)
 					if (finished) {
@@ -619,9 +575,7 @@ function switch_latest(source, start) {
 		if (!inner) {
 			return
 		}
-		inner.controller.abort(
-			new CancelError("Superseded by a newer value")
-		)
+		inner.controller.abort(new CancelError("Superseded by a newer value"))
 		inner.next?.catch(noop)
 		release(inner.reader)
 		cancel_result(inner.made)
@@ -695,9 +649,7 @@ function merge_streams(...sources) {
 					const opened = []
 					readers = opened
 					for (const source of sources) {
-						opened.push(
-							/** @type {AsyncIterator<T>} */(to_reader(source))/**/
-						)
+						opened.push(/** @type {AsyncIterator<T>} */(to_reader(source))/**/)
 					}
 					active = opened.length
 					for (const reader of opened) {
@@ -776,22 +728,14 @@ function merge_streams(...sources) {
 					if (finished) {
 						return
 					}
-					ready.push(
-						{ error: void 0, reader, step }
-					)
+					ready.push({ error: void 0, reader, step })
 					wake?.()
 				},
 				error => {
 					if (finished) {
 						return
 					}
-					ready.push(
-						{
-							error: { value: error },
-							reader,
-							step: void 0
-						}
-					)
+					ready.push({ error: { value: error }, reader, step: void 0 })
 					wake?.()
 				}
 			)
@@ -827,10 +771,7 @@ function once_reader(value) {
 				done = true
 				return { done: false, value: settled }
 			}
-			inner = {
-				reader: to_reader(settled),
-				stream: settled
-			}
+			inner = { reader: to_reader(settled), stream: settled }
 			return inner.reader.next()
 		},
 		async return() {
@@ -884,10 +825,7 @@ function share_source(source, limit) {
 	const shared = create_source(limit)
 	/** @type {AsyncIterator<unknown> | undefined} */
 	let reader
-	return {
-		read: () => shared.read(start, stop),
-		source: shared
-	}
+	return { read: () => shared.read(start, stop), source: shared }
 	/** @returns {void} */
 	function start() {
 		const current = to_reader(source)
@@ -960,9 +898,7 @@ export function throttle(source, ms) {
 				for (;;) {
 					next ??= reader.next()
 					const racing = window.promise
-					const step = await Promise.race(
-						racing ? [ next, racing ] : [ next ]
-					)
+					const step = await Promise.race(racing ? [ next, racing ] : [ next ])
 					if (finished) {
 						return { done: true, value: void 0 }
 					}
@@ -1027,9 +963,7 @@ export function throttle(source, ms) {
 function to_reader(source) {
 	const iterable = /** @type {Partial<AsyncIterable<unknown>>} */(source)/**/
 	if (typeof iterable?.[Symbol.asyncIterator] != "function") {
-		throw TypeError(
-			"A stream must be an async iterable"
-		)
+		throw TypeError("A stream must be an async iterable")
 	}
 	return /** @type {AsyncIterable<unknown>} */(source)/**/[Symbol.asyncIterator]()
 }
@@ -1063,12 +997,7 @@ export function until(source, stop) {
 					ended = ender.next()
 						.then(() => "stop")
 				}
-				const step = await Promise.race(
-					[
-						reader.next(),
-						/** @type {Promise<"stop">} */(ended)/**/
-					]
-				)
+				const step = await Promise.race([ reader.next(), /** @type {Promise<"stop">} */(ended)/**/ ])
 				if (finished) {
 					return { done: true, value: void 0 }
 				}

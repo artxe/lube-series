@@ -1,12 +1,6 @@
 /** @import { Durable, DurableContext, DurableStore, SavedRun } from "async-lube" */
 /** @import { DurableSimBody, DurableSimInput, DurableSimOp, DurableSimOptions, DurableSimSent, DurableSimWorker, SimOutcome } from "../private.js" */
-import {
-	advance,
-	flush,
-	pending_timers,
-	rng,
-	time
-} from "./clock.js"
+import { advance, flush, pending_timers, rng, time } from "./clock.js"
 import { HttpError, TimeoutError } from "async-lube"
 import { durable, memory, sqlite } from "async-lube/durable"
 import { DatabaseSync } from "node:sqlite"
@@ -15,27 +9,14 @@ import { DatabaseSync } from "node:sqlite"
  * @returns {string}
  */
 function error_shape(error) {
-	const type = [
-		HttpError,
-		TimeoutError,
-		RangeError,
-		Error
-	].find(
-		candidate => error instanceof candidate
-	)
+	const type = [ HttpError, TimeoutError, RangeError, Error ].find(candidate => error instanceof candidate)
 	const fields = /** @type {Error & Record<string, unknown>} */(error)/**/
 	return JSON.stringify(
 		[
 			type?.name,
 			fields.name,
 			fields.message,
-			[
-				"code",
-				"data",
-				"request",
-				"status",
-				"timeout"
-			].map(key => fields[key])
+			[ "code", "data", "request", "status", "timeout" ].map(key => fields[key])
 		]
 	)
 }
@@ -80,9 +61,7 @@ export async function simulate_durable(seed, options, unhandled) {
 		async put(key, run, expected) {
 			await delay()
 			if (fail_rate && !fail_after && random.chance(fail_rate)) {
-				say(
-					`put ${key} v${expected} failed before commit`
-				)
+				say(`put ${key} v${expected} failed before commit`)
 				throw Error("disk full")
 			}
 			const written = await base.put(key, run, expected)
@@ -90,9 +69,7 @@ export async function simulate_durable(seed, options, unhandled) {
 				`put ${key} v${expected}->${run.version} ${written ? "ok" : "conflict"} ${run.status} owner=${run.owner ?? "-"} lease=${since(run.lease)} wake=${since(run.wake)} journal=${run.journal.map(entry => entry.name + (entry.done ? entry.error ? "!" : entry.timed_out ? "T" : entry.type == "wait" ? `=${String(entry.value)}` : "+" : "?")).join(",")} events=${JSON.stringify(run.events ?? {})} inbox=${JSON.stringify(run.inbox ?? [])}`
 			)
 			if (fail_rate && fail_after && random.chance(fail_rate)) {
-				say(
-					`put ${key} failed after commit`
-				)
+				say(`put ${key} failed after commit`)
 				throw Error("connection reset")
 			}
 			return written
@@ -116,22 +93,14 @@ export async function simulate_durable(seed, options, unhandled) {
 				ops.push(
 					{
 						error: random.pick([ "http", "range", "timeout" ]),
-						fail: random.pick(
-							[ "none", "none", "caught", "uncaught" ]
-						),
+						fail: random.pick([ "none", "none", "caught", "uncaught" ]),
 						ms: random.pick([ 0, 0, 5, 50, 2000, 40000 ]),
 						n: `s${i}`,
 						t: "step"
 					}
 				)
 			} else if (roll < 0.5) {
-				ops.push(
-					{
-						ms: random.pick([ 1, 10, 500, 1500, 86400000 ]),
-						n: `z${i}`,
-						t: "sleep"
-					}
-				)
+				ops.push({ ms: random.pick([ 1, 10, 500, 1500, 86400000 ]), n: `z${i}`, t: "sleep" })
 			} else {
 				const kind = random.int(4)
 				ops.push(
@@ -141,9 +110,7 @@ export async function simulate_durable(seed, options, unhandled) {
 						t: "wait",
 						timeout: kind == 1 || kind == 3 ? random.pick([ 10, 1000, 60000, 259200000 ]) : null,
 						until: kind == 2 || kind == 3
-							? start_time + random.pick(
-								[ 100, 5000, 120000, 86400000 ]
-							)
+							? start_time + random.pick([ 100, 5000, 120000, 86400000 ])
 							: null
 					}
 				)
@@ -174,41 +141,23 @@ export async function simulate_durable(seed, options, unhandled) {
 		const worker = random.pick(alive())
 		if (roll < 0.15) {
 			say(`${worker.id} run ${key}`)
-			record(
-				key,
-				`run@${worker.id}`,
-				worker.durable.run(key, program(key))
-			)
+			record(key, `run@${worker.id}`, worker.durable.run(key, program(key)))
 		} else if (roll < 0.22) {
 			say(`${worker.id} start ${key}`)
 			record(
 				key,
 				`start@${worker.id}`,
-				worker.durable.start(key, program(key)).then(
-					created => created ? "started" : "exists"
-				)
+				worker.durable.start(key, program(key)).then(created => created ? "started" : "exists")
 			)
 		} else if (roll < 0.28) {
 			say(`${worker.id} join ${key}`)
-			record(
-				key,
-				`join@${worker.id}`,
-				worker.durable.join(key)
-			)
+			record(key, `join@${worker.id}`, worker.durable.join(key))
 		} else if (roll < 0.55) {
 			const name = random.pick([ "a", "b" ])
 			const id = `v${last_value++}`
 			const chain = `${key}/${name}`
 			/** @type {DurableSimSent} */
-			const item = {
-				end: void 0,
-				error: void 0,
-				id,
-				key,
-				name,
-				ok: void 0,
-				start: -1
-			}
+			const item = { end: void 0, error: void 0, id, key, name, ok: void 0, start: -1 }
 			sent.push(item)
 			chains.set(
 				chain,
@@ -216,9 +165,7 @@ export async function simulate_durable(seed, options, unhandled) {
 					async () => {
 						const sender = worker.alive ? worker : random.pick(alive())
 						item.start = time()
-						say(
-							`${sender.id} send ${key} ${name} ${id}`
-						)
+						say(`${sender.id} send ${key} ${name} ${id}`)
 						try {
 							await sender.durable.send(key, name, id)
 							item.ok = true
@@ -227,20 +174,14 @@ export async function simulate_durable(seed, options, unhandled) {
 							item.error = message_of(error)
 						}
 						item.end = time()
-						say(
-							`send ${id} ${item.ok ? "ok" : item.error}`
-						)
+						say(`send ${id} ${item.ok ? "ok" : item.error}`)
 					}
 				)
 			)
 		} else if (roll < 0.57) {
 			say(`${worker.id} cancel ${key}`)
 			cancelled.add(key)
-			worker.durable.cancel(key).catch(
-				error => say(
-					`cancel rejected ${message_of(error)}`
-				)
-			)
+			worker.durable.cancel(key).catch(error => say(`cancel rejected ${message_of(error)}`))
 		} else if (roll < 0.63 && alive().length > 1) {
 			say(`stop ${worker.id}`)
 			worker.alive = false
@@ -250,24 +191,9 @@ export async function simulate_durable(seed, options, unhandled) {
 		} else if (roll < 0.66 && options.failures) {
 			fail_rate = random.pick([ 0, 0.1, 0.3 ])
 			fail_after = random.chance(0.5)
-			say(
-				`failures ${fail_rate} ${fail_after ? "after" : "before"} commit`
-			)
+			say(`failures ${fail_rate} ${fail_after ? "after" : "before"} commit`)
 		} else {
-			const ms = random.pick(
-				[
-					0,
-					1,
-					10,
-					100,
-					1000,
-					5000,
-					60000,
-					60000,
-					3600000,
-					86400000
-				]
-			)
+			const ms = random.pick([ 0, 1, 10, 100, 1000, 5000, 60000, 60000, 3600000, 86400000 ])
 			say(`advance ${ms}`)
 			await advance(ms)
 		}
@@ -300,47 +226,27 @@ export async function simulate_durable(seed, options, unhandled) {
 			open++
 			if (!saved || saved.status == "failed" || saved.status == "pending") {
 				const worker = random.pick(alive())
-				say(
-					`${worker.id} final run ${key} (${saved?.status ?? "none"})`
-				)
-				record(
-					key,
-					`final-run@${worker.id}`,
-					worker.durable.run(key, program(key))
-				)
+				say(`${worker.id} final run ${key} (${saved?.status ?? "none"})`)
+				record(key, `final-run@${worker.id}`, worker.durable.run(key, program(key)))
 				continue
 			}
 			for (const entry of saved.journal) {
-				if (entry.type != "wait" || entry.done || saved.events?.[entry.name]?.length || saved.inbox?.some(
-					item => item.name == entry.name
-				)) {
+				if (entry.type != "wait" || entry.done || saved.events?.[entry.name]?.length || saved.inbox?.some(item => item.name == entry.name)) {
 					continue
 				}
 				const id = `v${last_value++}`
 				/** @type {DurableSimSent} */
-				const item = {
-					end: void 0,
-					error: void 0,
-					id,
-					key,
-					name: entry.name,
-					ok: void 0,
-					start: time()
-				}
+				const item = { end: void 0, error: void 0, id, key, name: entry.name, ok: void 0, start: time() }
 				sent.push(item)
 				const worker = random.pick(alive())
-				say(
-					`${worker.id} final send ${key} ${entry.name} ${id}`
-				)
+				say(`${worker.id} final send ${key} ${entry.name} ${id}`)
 				let sending = true
 				const sent_final = worker.durable.send(key, entry.name, id).finally(() => void (sending = false))
 				for (let tick = 0; tick < 600 && sending; tick++) {
 					await advance(100)
 				}
 				if (sending) {
-					problems.push(
-						`${key}: final send ${id} hangs`
-					)
+					problems.push(`${key}: final send ${id} hangs`)
 					break
 				}
 				try {
@@ -374,18 +280,14 @@ export async function simulate_durable(seed, options, unhandled) {
 			)
 		}
 		if (saved.status == "cancelled" && !cancelled.has(key)) {
-			problems.push(
-				`${key}: cancelled without cancel`
-			)
+			problems.push(`${key}: cancelled without cancel`)
 		}
 		/** @type {{ id: string, index: number }[]} */
 		const consumed = []
 		saved.journal.forEach(
 			(entry, index) => {
 				if (entry.type == "wait" && entry.done && !entry.timed_out) {
-					consumed.push(
-						{ id: String(entry.value), index }
-					)
+					consumed.push({ id: String(entry.value), index })
 				}
 			}
 		)
@@ -406,14 +308,10 @@ export async function simulate_durable(seed, options, unhandled) {
 		}
 		for (const [ id, count ] of seen) {
 			if (count > 1) {
-				problems.push(
-					`${key}: value ${id} consumed ${count} times`
-				)
+				problems.push(`${key}: value ${id} consumed ${count} times`)
 			}
 			if (remaining.has(id)) {
-				problems.push(
-					`${key}: value ${id} consumed and still pending`
-				)
+				problems.push(`${key}: value ${id} consumed and still pending`)
 			}
 		}
 		const mine = sent.filter(item => item.key == key)
@@ -425,27 +323,17 @@ export async function simulate_durable(seed, options, unhandled) {
 						? "pending"
 						: "lost"
 				if (item.ok && where == "lost") {
-					problems.push(
-						`${key}: value ${item.id} sent ok but lost`
-					)
+					problems.push(`${key}: value ${item.id} sent ok but lost`)
 				}
 				if (item.ok === false && where != "lost" && !/disk busy|disk full|connection reset/.test(item.error ?? "")) {
-					problems.push(
-						`${key}: value ${item.id} rejected (${item.error}) but ${where}`
-					)
+					problems.push(`${key}: value ${item.id} rejected (${item.error}) but ${where}`)
 				}
 			}
 			for (const name of [ "a", "b" ]) {
-				const order = mine.filter(
-					item => item.name == name && seen.has(item.id)
-				).map(item => item.id)
-				const got = consumed.filter(
-					item => saved.journal[item.index]?.name == name
-				).map(item => item.id)
+				const order = mine.filter(item => item.name == name && seen.has(item.id)).map(item => item.id)
+				const got = consumed.filter(item => saved.journal[item.index]?.name == name).map(item => item.id)
 				if (order.join() != got.join()) {
-					problems.push(
-						`${key}/${name}: consumed ${got.join()} but sent ${order.join()}`
-					)
+					problems.push(`${key}/${name}: consumed ${got.join()} but sent ${order.join()}`)
 				}
 				for (const item of mine) {
 					if (item.name != name || !item.ok || seen.has(item.id)) {
@@ -455,9 +343,7 @@ export async function simulate_durable(seed, options, unhandled) {
 						other => other.name == name && seen.has(other.id) && mine.indexOf(other) > mine.indexOf(item)
 					)
 					if (later) {
-						problems.push(
-							`${key}/${name}: ${item.id} skipped while the later ${later.id} was consumed`
-						)
+						problems.push(`${key}/${name}: ${item.id} skipped while the later ${later.id} was consumed`)
 					}
 				}
 			}
@@ -497,17 +383,11 @@ export async function simulate_durable(seed, options, unhandled) {
 				.filter(
 					entry => entry.type == "step" && entry.done && !entry.error && !entry.name.startsWith("comp-")
 				)
-				.map(
-					entry => `step ${entry.name} ${String(entry.value)}`
-				)
+				.map(entry => `step ${entry.name} ${String(entry.value)}`)
 			const result = /** @type {string[]} */(saved.result)/**/
-			const steps = result.filter(
-				line => line.startsWith("step ")
-			)
+			const steps = result.filter(line => line.startsWith("step "))
 			if (steps.join() != expected.join()) {
-				problems.push(
-					`${key}: result steps ${steps.join()} but journal ${expected.join()}`
-				)
+				problems.push(`${key}: result steps ${steps.join()} but journal ${expected.join()}`)
 			}
 			for (const outcome of outcomes.get(key) ?? []) {
 				if (outcome.ok && !outcome.how.startsWith("start") && JSON.stringify(outcome.value) != JSON.stringify(saved.result)) {
@@ -519,16 +399,12 @@ export async function simulate_durable(seed, options, unhandled) {
 		}
 		for (const outcome of outcomes.get(key) ?? []) {
 			if (!outcome.ok && !/worker stopped|disk busy|disk full|connection reset|fail s\d|TimeoutError|CancelError|There is no run/.test(String(outcome.value))) {
-				problems.push(
-					`${key}: ${outcome.how} rejected ${String(outcome.value)}`
-				)
+				problems.push(`${key}: ${outcome.how} rejected ${String(outcome.value)}`)
 			}
 		}
 	}
 	if (zombies) {
-		problems.push(
-			`${zombies} step bodies started after their worker stopped or lost the run`
-		)
+		problems.push(`${zombies} step bodies started after their worker stopped or lost the run`)
 	}
 	for (const worker of workers) {
 		worker.alive = false
@@ -537,19 +413,13 @@ export async function simulate_durable(seed, options, unhandled) {
 	}
 	await advance(60000)
 	if (pending_timers()) {
-		problems.push(
-			`${pending_timers()} timers left after every worker stopped`
-		)
+		problems.push(`${pending_timers()} timers left after every worker stopped`)
 	}
 	for (const error of unhandled.splice(0)) {
-		problems.push(
-			`unhandled rejection: ${message_of(error)}`
-		)
+		problems.push(`unhandled rejection: ${message_of(error)}`)
 	}
 	return {
-		describe: [ ...programs ].map(
-			([ key, { ops } ]) => `${key}: ${JSON.stringify(ops)}`
-		),
+		describe: [ ...programs ].map(([ key, { ops } ]) => `${key}: ${JSON.stringify(ops)}`),
 		log,
 		problems
 	}
@@ -561,9 +431,7 @@ export async function simulate_durable(seed, options, unhandled) {
 	async function delay() {
 		const ms = random.int(latency + 1)
 		if (ms) {
-			await new Promise(
-				resolve => setTimeout(resolve, ms)
-			)
+			await new Promise(resolve => setTimeout(resolve, ms))
 		}
 	}
 	/**
@@ -571,10 +439,7 @@ export async function simulate_durable(seed, options, unhandled) {
 	 * @returns {(input: DurableSimInput, context: DurableContext) => Promise<string[]>}
 	 */
 	function make_fn(worker) {
-		return async (
-			input,
-			{ key, sleep, step, wait }
-		) => {
+		return async (input, { key, sleep, step, wait }) => {
 			/** @type {string[]} */
 			const out = []
 			for (const op of input.ops) {
@@ -602,14 +467,10 @@ export async function simulate_durable(seed, options, unhandled) {
 								/** @type {DurableSimBody} */
 								const running = { name: n, signal, worker }
 								list.push(running)
-								say(
-									`${worker} body ${key}/${n}#${attempt}${signal.aborted ? " aborted" : ""}`
-								)
+								say(`${worker} body ${key}/${n}#${attempt}${signal.aborted ? " aborted" : ""}`)
 								try {
 									if (ms) {
-										await new Promise(
-											resolve => setTimeout(resolve, ms)
-										)
+										await new Promise(resolve => setTimeout(resolve, ms))
 									}
 									if (fail != "none" && attempt == 1) {
 										throw step_error(kind, n)
@@ -627,16 +488,10 @@ export async function simulate_durable(seed, options, unhandled) {
 						} catch (error) {
 							const expected = error_shape(step_error(kind, n))
 							if (error instanceof Error && error.message == `fail ${n}` && error_shape(error) != expected) {
-								problems.push(
-									`${key}: ${worker} caught ${n} as ${error_shape(error)}, not ${expected}`
-								)
+								problems.push(`${key}: ${worker} caught ${n} as ${error_shape(error)}, not ${expected}`)
 							}
-							out.push(
-								`caught ${n} ${error instanceof Error ? error.message : String(error)}`
-							)
-							out.push(
-								await step(`comp-${n}`, () => `undo ${n}`)
-							)
+							out.push(`caught ${n} ${error instanceof Error ? error.message : String(error)}`)
+							out.push(await step(`comp-${n}`, () => `undo ${n}`))
 						}
 					} else {
 						out.push(`step ${n} ${await body()}`)
@@ -654,9 +509,7 @@ export async function simulate_durable(seed, options, unhandled) {
 						if (op.until != null) {
 							wait_options.until = op.until
 						}
-						out.push(
-							`got ${op.n} ${await wait(op.name, wait_options)}`
-						)
+						out.push(`got ${op.n} ${await wait(op.name, wait_options)}`)
 					} catch (error) {
 						if (!(error instanceof TimeoutError)) {
 							throw error
@@ -705,13 +558,7 @@ export async function simulate_durable(seed, options, unhandled) {
 						`${key}: ${how} rejected ${error_shape(error)}, not ${error_shape(step_error(op.error, op.n))}`
 					)
 				}
-				list.push(
-					{
-						how,
-						ok: false,
-						value: message_of(error)
-					}
-				)
+				list.push({ how, ok: false, value: message_of(error) })
 			}
 		)
 	}
@@ -720,9 +567,7 @@ export async function simulate_durable(seed, options, unhandled) {
 	 * @returns {void}
 	 */
 	function say(line) {
-		log.push(
-			`[${time() - start_time}] ${line}`
-		)
+		log.push(`[${time() - start_time}] ${line}`)
 	}
 	/**
 	 * @param {number | undefined} at
@@ -741,18 +586,9 @@ export async function simulate_durable(seed, options, unhandled) {
 		const lease = random.pick([ 3000, 30000 ])
 		const poll = random.pick([ 50, 500, 5000 ])
 		/** @type {Durable<DurableSimInput, string[]>} */
-		const worker = durable(
-			store,
-			make_fn(id),
-			{ idle, lease, owner: id, poll }
-		)
+		const worker = durable(store, make_fn(id), { idle, lease, owner: id, poll })
 		/** @type {DurableSimWorker} */
-		const created = {
-			alive: true,
-			durable: worker,
-			id,
-			serve: void 0
-		}
+		const created = { alive: true, durable: worker, id, serve: void 0 }
 		let serving = ""
 		if (serves || random.chance(0.8)) {
 			const controller = new AbortController()
@@ -762,24 +598,18 @@ export async function simulate_durable(seed, options, unhandled) {
 			worker.serve(
 				{
 					interval,
-					onError: (error, key) => say(
-						`serve of ${id}: ${key ?? "-"} ${message_of(error)}`
-					),
+					onError: (error, key) => say(`serve of ${id}: ${key ?? "-"} ${message_of(error)}`),
 					signal: controller.signal
 				}
 			).catch(
 				error => {
 					if (created.alive) {
-						problems.push(
-							`serve of ${id} rejected ${message_of(error)}`
-						)
+						problems.push(`serve of ${id} rejected ${message_of(error)}`)
 					}
 				}
 			)
 		}
-		say(
-			`spawn ${id} idle=${idle} lease=${lease} poll=${poll}${serving}`
-		)
+		say(`spawn ${id} idle=${idle} lease=${lease} poll=${poll}${serving}`)
 		return created
 	}
 }
@@ -794,10 +624,7 @@ function step_error(kind, n) {
 		return Object.assign(RangeError(message), { code: n })
 	}
 	if (kind == "timeout") {
-		return Object.assign(
-			new TimeoutError(Number(n.slice(1))),
-			{ message }
-		)
+		return Object.assign(new TimeoutError(Number(n.slice(1))), { message })
 	}
 	return new HttpError(
 		new Response(null, { status: 503 }),

@@ -16,9 +16,7 @@ export function discard(record, value) {
 		.then(
 			() => dispose(
 				value,
-				new CancelError(
-					`The result of flow node "${record.node.name}" arrived after it stopped`
-				)
+				new CancelError(`The result of flow node "${record.node.name}" arrived after it stopped`)
 			)
 		)
 		.catch(noop)
@@ -56,18 +54,14 @@ export function release_quietly(record, error) {
  */
 export function release_unused(c, name, error) {
 	const record = get_record(c, name)
-	if (!record.node.options.release || record.status != "done" || record.released || record.node.dependents.some(
-		dependent => get_record(c, dependent).status != "skipped"
-	)) {
+	if (!record.node.options.release || record.status != "done" || record.released || record.node.dependents.some(dependent => get_record(c, dependent).status != "skipped")) {
 		return
 	}
 	record.released = { error: void 0 }
 	release_quietly(
 		record,
 		error === void 0
-			? new CancelError(
-				`The dependents of flow node "${name}" lost the race`
-			)
+			? new CancelError(`The dependents of flow node "${name}" lost the race`)
 			: error
 	)
 	clear_record(c, record)

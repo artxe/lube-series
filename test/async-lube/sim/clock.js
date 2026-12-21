@@ -23,13 +23,7 @@ function add(fn, ms, repeat) {
 	const id = ++last_id
 	timers.set(
 		id,
-		{
-			at: now + delay,
-			every: repeat ? Math.max(1, delay) : void 0,
-			fn,
-			id,
-			seq: sequence++
-		}
+		{ at: now + delay, every: repeat ? Math.max(1, delay) : void 0, fn, id, seq: sequence++ }
 	)
 	const handle = {
 		[Symbol.toPrimitive]: () => id,
@@ -97,9 +91,7 @@ function earliest() {
  */
 export async function flush(rounds) {
 	for (let round = 0; round < rounds; round++) {
-		await new Promise(
-			resolve => real.set_immediate(resolve)
-		)
+		await new Promise(resolve => real.set_immediate(resolve))
 	}
 }
 /** @returns {void} */
@@ -108,14 +100,8 @@ export function install() {
 	const target = globalThis
 	target["clearInterval"] = clear
 	target["clearTimeout"] = clear
-	target["setInterval"] = (
-		/** @type {() => void} */ fn,
-		/** @type {number=} */ ms
-	) => add(fn, ms, true)
-	target["setTimeout"] = (
-		/** @type {() => void} */ fn,
-		/** @type {number=} */ ms
-	) => add(fn, ms, false)
+	target["setInterval"] = (/** @type {() => void} */ fn, /** @type {number=} */ ms) => add(fn, ms, true)
+	target["setTimeout"] = (/** @type {() => void} */ fn, /** @type {number=} */ ms) => add(fn, ms, false)
 	Date.now = () => now
 }
 /** @returns {number} */

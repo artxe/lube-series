@@ -4,19 +4,9 @@ import { assert, describe, it } from "vitest"
 const initials = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
 const medials = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"
 const finals = " ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ"
-const keys = [
-	..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅣ"
-]
+const keys = [ ..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅣ" ]
 /** @type {Record<string, string | undefined>} */
-const compound_medials = {
-	ㅗㅏ: "ㅘ",
-	ㅗㅐ: "ㅙ",
-	ㅗㅣ: "ㅚ",
-	ㅜㅓ: "ㅝ",
-	ㅜㅔ: "ㅞ",
-	ㅜㅣ: "ㅟ",
-	ㅡㅣ: "ㅢ"
-}
+const compound_medials = { ㅗㅏ: "ㅘ", ㅗㅐ: "ㅙ", ㅗㅣ: "ㅚ", ㅜㅓ: "ㅝ", ㅜㅔ: "ㅞ", ㅜㅣ: "ㅟ", ㅡㅣ: "ㅢ" }
 /** @type {Record<string, string | undefined>} */
 const compound_consonants = {
 	ㄱㅅ: "ㄳ",
@@ -32,30 +22,15 @@ const compound_consonants = {
 	ㅂㅅ: "ㅄ"
 }
 /** @type {Record<string, string | undefined>} */
-const split_medials = Object.fromEntries(
-	Object.entries(compound_medials).map(
-		([ pair, compound ]) => [ compound, pair ]
-	)
-)
+const split_medials = Object.fromEntries(Object.entries(compound_medials).map(([ pair, compound ]) => [ compound, pair ]))
 /** @type {Record<string, string | undefined>} */
 const split_consonants = Object.fromEntries(
-	Object.entries(compound_consonants).map(
-		([ pair, compound ]) => [ compound, pair ]
-	)
+	Object.entries(compound_consonants).map(([ pair, compound ]) => [ compound, pair ])
 )
 /** @type {Record<string, string | undefined>} */
-const medial_growths = {
-	ㅗ: "ㅗㅘㅙㅚ",
-	ㅜ: "ㅜㅝㅞㅟ",
-	ㅡ: "ㅡㅢ"
-}
+const medial_growths = { ㅗ: "ㅗㅘㅙㅚ", ㅜ: "ㅜㅝㅞㅟ", ㅡ: "ㅡㅢ" }
 /** @type {Record<string, string | undefined>} */
-const final_growths = {
-	ㄱ: "ㄱㄳ",
-	ㄴ: "ㄴㄵㄶ",
-	ㄹ: "ㄹㄺㄻㄼㄽㄾㄿㅀ",
-	ㅂ: "ㅂㅄ"
-}
+const final_growths = { ㄱ: "ㄱㄳ", ㄴ: "ㄴㄵㄶ", ㄹ: "ㄹㄺㄻㄼㄽㄾㄿㅀ", ㅂ: "ㅂㅄ" }
 /**
  * @param {number} seed
  * @returns {void}
@@ -64,52 +39,30 @@ function check_word(seed) {
 	const random = create_random(seed)
 	const word = random_word()
 	const latin = random() < 0.2
-		? pick(
-			[ "CNC-3", "cnc3", "A-", "no.7 " ]
-		)
+		? pick([ "CNC-3", "cnc3", "A-", "no.7 " ])
 		: ""
 	const by_initials = random() < 0.3
 	const states = type(
 		[
 			...latin,
 			...by_initials
-				? [ ...word ].map(
-					letter => /** @type {string} */(jamo(letter)?.[0])/**/
-				)
+				? [ ...word ].map(letter => /** @type {string} */(jamo(letter)?.[0])/**/)
 				: keys_of(word)
 		]
 	)
 	if (!by_initials) {
-		assert.equal(
-			states.at(-1),
-			latin + word,
-			`seed ${seed}`
-		)
+		assert.equal(states.at(-1), latin + word, `seed ${seed}`)
 	}
 	const text = `${pick([ "", "CNC-3호기 ", "(주)", "A라인/" ])}${latin.toUpperCase()}${word}${pick([ "", " 정비", "#2" ])}`
 	const spaced = [ ...text ].join(random() < 0.5 ? " " : "-")
 	for (const state of states) {
 		const at = `seed ${seed}: ${JSON.stringify(state)} in ${JSON.stringify(text)}`
-		assert.isTrue(
-			RegExp(pattern(state), "i").test(text),
-			`pattern ${at}`
-		)
+		assert.isTrue(RegExp(pattern(state), "i").test(text), `pattern ${at}`)
 		const compiled = searcher(state)
-		assert.isTrue(
-			compiled?.test(text),
-			`searcher ${at}`
-		)
-		assert.isTrue(
-			compiled?.test(spaced),
-			`searcher ${at} ${spaced}`
-		)
+		assert.isTrue(compiled?.test(text), `searcher ${at}`)
+		assert.isTrue(compiled?.test(spaced), `searcher ${at} ${spaced}`)
 		assert.equal(
-			searcher(
-				state.replace(
-					/(?<=.)./gu,
-					letter => random() < 0.2 ? `​${letter}` : letter
-				)
-			)?.source,
+			searcher(state.replace(/(?<=.)./gu, letter => random() < 0.2 ? `​${letter}` : letter))?.source,
 			compiled?.source,
 			at
 		)
@@ -132,47 +85,21 @@ function check_word(seed) {
 		const [ initial, medial, final ] = /** @type {[string, string, string]} */(jamo(letters[index]))/**/
 		const change = Math.floor(random() * 5)
 		if (change == 0) {
-			letters[index] = syllable(
-				initial,
-				medial,
-				pick([ ...finals ])
-			)
+			letters[index] = syllable(initial, medial, pick([ ...finals ]))
 		} else if (change == 1) {
-			letters[index] = syllable(
-				initial,
-				pick([ ...medials ]),
-				final
-			)
+			letters[index] = syllable(initial, pick([ ...medials ]), final)
 		} else if (change == 2) {
-			letters[index] = syllable(
-				pick([ ...initials ]),
-				medial,
-				final
-			)
+			letters[index] = syllable(pick([ ...initials ]), medial, final)
 		} else if (change == 3) {
-			letters.splice(
-				index + 1,
-				0,
-				random_syllable(true)
-			)
+			letters.splice(index + 1, 0, random_syllable(true))
 		} else {
-			letters[index] = pick(
-				[
-					initial,
-					medial,
-					...final == " " ? [] : [ final ]
-				]
-			)
+			letters[index] = pick([ initial, medial, ...final == " " ? [] : [ final ] ])
 		}
 		if (random() < 0.3) {
 			letters.splice(
-				Math.floor(
-					random() * (letters.length + 1)
-				),
+				Math.floor(random() * (letters.length + 1)),
 				0,
-				pick(
-					[ "ㄱ", "ㄳ", "ㅘ", "a", "1", " " ]
-				)
+				pick([ "ㄱ", "ㄳ", "ㅘ", "a", "1", " " ])
 			)
 		}
 		return letters.join("")
@@ -191,16 +118,8 @@ function check_word(seed) {
 	 */
 	function random_syllable(rich) {
 		return syllable(
-			pick(
-				[
-					...rich ? initials : "ㄱㄴㄷㄹㅁㅂㅅㅇㅈ"
-				]
-			),
-			pick(
-				[
-					...rich ? medials : "ㅏㅗㅜㅡㅣㅘㅢ"
-				]
-			),
+			pick([ ...rich ? initials : "ㄱㄴㄷㄹㅁㅂㅅㅇㅈ" ]),
+			pick([ ...rich ? medials : "ㅏㅗㅜㅡㅣㅘㅢ" ]),
 			random() < 0.45
 				? pick([ ...finals.slice(1) ])
 				: " "
@@ -300,11 +219,7 @@ function reference_matches(query, text) {
 							next.push(position + 1)
 						}
 						const pair = split_consonants[final]
-						if (current == syllable(
-							initial,
-							medial,
-							pair ? pair[0] : " "
-						) && jamo(letters[position + 1])?.[0] == (pair ? pair[1] : final)) {
+						if (current == syllable(initial, medial, pair ? pair[0] : " ") && jamo(letters[position + 1])?.[0] == (pair ? pair[1] : final)) {
 							next.push(position + 2)
 						}
 					}
@@ -314,13 +229,7 @@ function reference_matches(query, text) {
 					if (current == letter) {
 						next.push(position + 1)
 					}
-					if (starts_with(
-						current,
-						/** @type {string} */(pair[0])/**/
-					) && starts_with(
-						letters[position + 1],
-						/** @type {string} */(pair[1])/**/
-					)) {
+					if (starts_with(current, /** @type {string} */(pair[0])/**/) && starts_with(letters[position + 1], /** @type {string} */(pair[1])/**/)) {
 						next.push(position + 2)
 					}
 				} else if (initials.includes(letter)) {
@@ -445,9 +354,7 @@ describe(
 					const random = create_random(seed)
 					const states = type(
 						Array.from(
-							{
-								length: 1 + Math.floor(random() * 8)
-							},
+							{ length: 1 + Math.floor(random() * 8) },
 							() => /** @type {string} */(keys[Math.floor(random() * keys.length)])/**/
 						)
 					)
@@ -458,10 +365,7 @@ describe(
 							`seed ${seed}: pattern ${state} ${text}`
 						)
 						assert.isTrue(
-							new RegExp(
-								`^(?:${/** @type {RegExp} */(searcher(state))/**/.source})`,
-								"i"
-							).test(text),
+							new RegExp(`^(?:${/** @type {RegExp} */(searcher(state))/**/.source})`, "i").test(text),
 							`seed ${seed}: searcher ${state} ${text}`
 						)
 					}

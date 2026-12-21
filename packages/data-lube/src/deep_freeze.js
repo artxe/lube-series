@@ -70,9 +70,7 @@ function visit(value, depth, state) {
 			: kind_of(value, proto)
 	depth++
 	if (kind == "Array") {
-		const indices = sparse_indices(
-			/** @type {unknown[]} */(value)/**/
-		)
+		const indices = sparse_indices(/** @type {unknown[]} */(value)/**/)
 		const length = indices
 			? indices.length
 			: /** @type {unknown[]} */(value)/**/.length
@@ -103,9 +101,7 @@ function visit(value, depth, state) {
 		}
 	}
 	if (kind == "Map") {
-		for (const [ key, item ] of map_entries.call(
-			/** @type {Map<unknown, unknown>} */(value)/**/
-		)) {
+		for (const [ key, item ] of map_entries.call(/** @type {Map<unknown, unknown>} */(value)/**/)) {
 			if (key && typeof key == "object" && !state.frozen?.has(key)) {
 				visit(key, depth, state)
 			}
@@ -114,9 +110,7 @@ function visit(value, depth, state) {
 			}
 		}
 	} else if (kind == "Set") {
-		for (const item of set_values.call(
-			/** @type {Set<unknown>} */(value)/**/
-		)) {
+		for (const item of set_values.call(/** @type {Set<unknown>} */(value)/**/)) {
 			if (item && typeof item == "object" && !state.frozen?.has(item)) {
 				visit(item, depth, state)
 			}

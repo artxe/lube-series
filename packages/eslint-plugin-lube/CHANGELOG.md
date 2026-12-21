@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0
+
+- **`strict` keeps sequences and imports up to 80 columns on one line.** `pretty-sequence` and `pretty-imports` now use `maxLength` 80 in `strict` (it was the rule default, 30), the same as `recommended`; an array, object, call or import that fits in 80 columns is written on one line, and only longer ones go one item per line.
+- **`no-console` and `prefer-const` are errors in `strict`.** They were warnings.
+
 ## 0.13.0
 
 - `ascii-order` no longer sorts the conditions of a `package.json` `exports` or `imports` object (it moved a custom condition such as `source` placed before `types` on purpose): a condition object keeps its written order and only a condition after `default`, which can never match, is reported (`Condition "x" after "default" is never matched`), without a fix. A subpath map (keys starting with `.` or `#`) is sorted in ASCII order like other keys.

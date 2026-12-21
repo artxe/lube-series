@@ -20,12 +20,7 @@ function create_state(options, on_idle) {
 	let window_start = 0
 	let used = 0
 	/** @type {LimiterState} */
-	const state = {
-		queue,
-		running: 0,
-		schedule: pump,
-		take
-	}
+	const state = { queue, running: 0, schedule: pump, take }
 	/** @type {ReturnType<typeof setTimeout> | undefined} */
 	let timer
 	return state
@@ -148,22 +143,11 @@ function create_state(options, on_idle) {
  * @returns {import("../public.js").Limiter}
  */
 export function limiter(options) {
-	check_options(
-		options,
-		[ "concurrency", "rate" ],
-		"limiter"
-	)
-	check_options(
-		options.rate,
-		[ "count", "per", "window" ],
-		"limiter",
-		"rate."
-	)
+	check_options(options, [ "concurrency", "rate" ], "limiter")
+	check_options(options.rate, [ "count", "per", "window" ], "limiter", "rate.")
 	const { concurrency = Infinity, rate } = options
 	if (!(concurrency === Infinity || Number.isInteger(concurrency) && concurrency >= 1)) {
-		throw TypeError(
-			"The concurrency of limiter() must be a positive integer or Infinity"
-		)
+		throw TypeError("The concurrency of limiter() must be a positive integer or Infinity")
 	}
 	if (rate && !(Number.isInteger(rate.count) && rate.count >= 1 && typeof rate.per == "number" && rate.per > 0)) {
 		throw TypeError(
@@ -171,19 +155,12 @@ export function limiter(options) {
 		)
 	}
 	if (rate?.window !== void 0 && rate.window != "sliding" && rate.window != "fixed") {
-		throw TypeError(
-			"The rate.window of limiter() must be \"sliding\" or \"fixed\""
-		)
+		throw TypeError("The rate.window of limiter() must be \"sliding\" or \"fixed\"")
 	}
 	/** @type {Map<unknown, LimiterState>} */
 	const keyed = new Map()
 	const root = create_state(options)
-	return to_limiter(
-		() => root,
-		() => root,
-		key,
-		name => take(() => root, name)
-	)
+	return to_limiter(() => root, () => root, key, name => take(() => root, name))
 	/**
 	 * @param {unknown} name
 	 * @returns {import("../public.js").Limiter}
@@ -203,10 +180,7 @@ export function limiter(options) {
 	function state_of(name) {
 		let state = keyed.get(name)
 		if (!state) {
-			state = create_state(
-				options,
-				() => keyed.delete(name)
-			)
+			state = create_state(options, () => keyed.delete(name))
 			keyed.set(name, state)
 		}
 		return state
@@ -218,9 +192,7 @@ export function limiter(options) {
 	 */
 	function take(own, name) {
 		if (!rate) {
-			throw TypeError(
-				"take() of limiter() needs a rate"
-			)
+			throw TypeError("take() of limiter() needs a rate")
 		}
 		const state = name === void 0 ? own() : state_of(name)
 		const wait = state.take()
@@ -246,18 +218,10 @@ function to_limiter(current, peek, key, take) {
 	return /** @type {import("../public.js").Limiter} */(Object.defineProperties(
 		limit,
 		{
-			acquire: {
-				value: (
-					/** @type {AbortSignal=} */ signal
-				) => enqueue(void 0, signal)
-			},
+			acquire: { value: (/** @type {AbortSignal=} */ signal) => enqueue(void 0, signal) },
 			key: { value: key },
-			pending: {
-				get: () => peek()?.queue.length ?? 0
-			},
-			running: {
-				get: () => peek()?.running ?? 0
-			},
+			pending: { get: () => peek()?.queue.length ?? 0 },
+			running: { get: () => peek()?.running ?? 0 },
 			take: { value: take }
 		}
 	))/**/

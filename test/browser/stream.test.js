@@ -6,9 +6,7 @@ describe(
 		it(
 			"cancels the default action in the handler that sends",
 			async () => {
-				const host = mount(
-					"<a href=\"#gone\" id=\"link\">go</a>"
-				)
+				const host = mount("<a href=\"#gone\" id=\"link\">go</a>")
 				const link = /** @type {HTMLAnchorElement} */(host.querySelector("#link"))/**/
 				/** @type {import("async-lube").Channel<MouseEvent>} */
 				const clicks = channel()
@@ -48,18 +46,9 @@ describe(
 				const moves = channel()
 				/** @type {import("async-lube").Channel<MouseEvent>} */
 				const ups = channel()
-				box.addEventListener(
-					"mousedown",
-					event => downs.send(event)
-				)
-				window.addEventListener(
-					"mousemove",
-					event => moves.send(event.clientX)
-				)
-				window.addEventListener(
-					"mouseup",
-					event => ups.send(event)
-				)
+				box.addEventListener("mousedown", event => downs.send(event))
+				window.addEventListener("mousemove", event => moves.send(event.clientX))
+				window.addEventListener("mouseup", event => ups.send(event))
 				/** @type {number[]} */
 				const dragged = []
 				void (async () => {
@@ -72,23 +61,15 @@ describe(
 					}
 				})()
 				await settle()
-				box.dispatchEvent(
-					new MouseEvent("mousedown", { bubbles: true })
-				)
+				box.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
 				await settle()
-				window.dispatchEvent(
-					new MouseEvent("mousemove", { clientX: 30 })
-				)
+				window.dispatchEvent(new MouseEvent("mousemove", { clientX: 30 }))
 				await settle()
-				window.dispatchEvent(
-					new MouseEvent("mousemove", { clientX: 60 })
-				)
+				window.dispatchEvent(new MouseEvent("mousemove", { clientX: 60 }))
 				await settle()
 				window.dispatchEvent(new MouseEvent("mouseup"))
 				await settle()
-				window.dispatchEvent(
-					new MouseEvent("mousemove", { clientX: 200 })
-				)
+				window.dispatchEvent(new MouseEvent("mousemove", { clientX: 200 }))
 				await settle()
 				assert.deepEqual(dragged, [ 30, 60 ])
 				assert.equal(box.style.left, "60px")
@@ -110,9 +91,7 @@ describe(
 		}
 		/** @returns {Promise<void>} */
 		function settle() {
-			return new Promise(
-				resolve => setTimeout(resolve, 0)
-			)
+			return new Promise(resolve => setTimeout(resolve, 0))
 		}
 	}
 )

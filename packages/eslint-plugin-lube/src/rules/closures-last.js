@@ -1,13 +1,7 @@
 import { compare } from "../utils/order_compare.js"
 import { get_rule_options } from "../utils/rule_options.js"
 import { create_source_text } from "../utils/source_text.js"
-const function_owners = new Set(
-	[
-		"ArrowFunctionExpression",
-		"FunctionDeclaration",
-		"FunctionExpression"
-	]
-)
+const function_owners = new Set([ "ArrowFunctionExpression", "FunctionDeclaration", "FunctionExpression" ])
 const ends_statement_regex = /(?:Block|Body|Clause|Declaration|Statement)$/
 const hazard_regex = /^[-+/<[(`]/
 /** @type {import("eslint").Rule.RuleModule} */
@@ -29,9 +23,7 @@ export default {
 			},
 			"Program:exit": () => {
 				for (let i = bodies.length - 1; i >= 0; i--) {
-					verify(
-						/** @type {import("../../private.js").AstNode} */(bodies[i])/**/
-					)
+					verify(/** @type {import("../../private.js").AstNode} */(bodies[i])/**/)
 				}
 			}
 		}
@@ -93,9 +85,7 @@ export default {
 			const comments = /** @type {import("../../private.js").Comment[]} */(source_code.getCommentsBefore(
 				/** @type {import("eslint").AST.Token} */(source_code.getTokenByRangeStart(position))/**/
 			))/**/
-			const comment = comments.find(
-				item => item.range[0] >= previous_end && starts_line(item.range[0])
-			)
+			const comment = comments.find(item => item.range[0] >= previous_end && starts_line(item.range[0]))
 			return comment ? comment.range[0] : position
 		}
 		/**
@@ -164,22 +154,14 @@ export default {
 				const guards_next = !!next && /** @type {string} */(next.type)/**/ != "EmptyStatement"
 				/** @type {string} */
 				const type = node.type
-				if (type == "EmptyStatement" && guards_next && starts_guard(
-					node.range[0],
-					/** @type {import("../../private.js").AstNode} */(next)/**/
-				)) {
+				if (type == "EmptyStatement" && guards_next && starts_guard(node.range[0], /** @type {import("../../private.js").AstNode} */(next)/**/)) {
 					guard = node.range[0]
 					continue
 				}
-				let last = /** @type {import("eslint").AST.Token} */(source_code.getLastToken(
-					/** @type {import("estree").Node} */(node)/**/
-				))/**/
+				let last = /** @type {import("eslint").AST.Token} */(source_code.getLastToken(/** @type {import("estree").Node} */(node)/**/))/**/
 				let end = node.range[1]
 				let next_guard = -1
-				if (last.value == ";" && !is_function(node) && guards_next && starts_guard(
-					last.range[0],
-					/** @type {import("../../private.js").AstNode} */(next)/**/
-				)) {
+				if (last.value == ";" && !is_function(node) && guards_next && starts_guard(last.range[0], /** @type {import("../../private.js").AstNode} */(next)/**/)) {
 					const before = source_code.getTokenBefore(last)
 					if (before) {
 						next_guard = last.range[0]
@@ -197,9 +179,7 @@ export default {
 					last = index
 				}
 			}
-			const first = statements.findIndex(
-				(statement, index) => index < last && is_function(statement.node)
-			)
+			const first = statements.findIndex((statement, index) => index < last && is_function(statement.node))
 			if (first < 0) {
 				return
 			}
@@ -223,16 +203,11 @@ export default {
 			for (const statement of statements.slice(first)) {
 				const node = statement.node
 				const guarded = statement.guard >= 0
-				const code_start = get_start(
-					guarded ? statement.guard : node.range[0],
-					previous_end
-				)
+				const code_start = get_start(guarded ? statement.guard : node.range[0], previous_end)
 				const start = source.get_line_start(code_start)
 				const end = get_end(statement.end)
 				const after = /** @type {import("eslint").AST.Token} */(source_code.getTokenAfter(statement.last))/**/
-				const token = source_code.getFirstToken(
-					/** @type {import("estree").Node} */(node)/**/
-				)
+				const token = source_code.getFirstToken(/** @type {import("estree").Node} */(node)/**/)
 				if (
 					!starts_line(code_start)
 						|| source_code.getLocFromIndex(end).line >= after.loc.start.line
@@ -273,12 +248,7 @@ export default {
 					if (group && group.name == chunk.name) {
 						group.chunks.push(chunk)
 					} else {
-						groups.push(
-							{
-								chunks: [ chunk ],
-								name: chunk.name
-							}
-						)
+						groups.push({ chunks: [ chunk ], name: chunk.name })
 					}
 				}
 				groups.sort(compare)
@@ -287,10 +257,7 @@ export default {
 					function_chunks.push(...group.chunks)
 				}
 			}
-			const ordered = [
-				...chunks.filter(chunk => !chunk.is_function),
-				...function_chunks
-			]
+			const ordered = [ ...chunks.filter(chunk => !chunk.is_function), ...function_chunks ]
 			let rendered = ""
 			for (const [ index, chunk ] of ordered.entries()) {
 				rendered += (index ? chunk.gap : "") + render_chunk(chunk)
@@ -309,10 +276,7 @@ export default {
 							name: /** @type {import("estree").Identifier} */(/** @type {unknown} */(id))/**/.name
 						},
 						fix: fixable
-							? fixer => fixer.replaceTextRange(
-								[ region_start, region_end ],
-								rendered
-							)
+							? fixer => fixer.replaceTextRange([ region_start, region_end ], rendered)
 							: null,
 						loc: {
 							end: source_code.getLocFromIndex(id.range[1]),

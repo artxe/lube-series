@@ -4,15 +4,8 @@ import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import ts from "typescript"
 import { assert, describe, it } from "vitest"
-const root = resolve(
-	dirname(fileURLToPath(import.meta.url)),
-	".."
-)
-const globals_path = join(
-	root,
-	"test",
-	"readme_globals.d.ts"
-)
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
+const globals_path = join(root, "test", "readme_globals.d.ts")
 const packages = readdirSync(join(root, "packages"))
 const require_from_root = createRequire(join(root, "package.json"))
 const implicit_any = new Set([ 7005, 7006, 7031, 7034 ])
@@ -23,9 +16,7 @@ const implicit_any = new Set([ 7005, 7006, 7031, 7034 ])
 function code_blocks(source) {
 	/** @type {{ code: string, line: number, ts: boolean }[]} */
 	const blocks = []
-	for (const match of source.matchAll(
-		/^(\t| *)```(js|ts)\n([\s\S]*?)^\1```/gm
-	)) {
+	for (const match of source.matchAll(/^(\t| *)```(js|ts)\n([\s\S]*?)^\1```/gm)) {
 		const code = /** @type {string} */(match[3])/**/
 		if (match[1] || !resolvable(code)) {
 			continue
@@ -53,9 +44,7 @@ function normalize(source) {
  * @returns {boolean}
  */
 function resolvable(code) {
-	for (const [ , specifier ] of code.matchAll(
-		/(?:from|import)\s*\(?\s*["']([^"']+)["']/g
-	)) {
+	for (const [ , specifier ] of code.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
 		const name = /** @type {string} */(specifier)/**/
 		if (name.startsWith("node:")) {
 			continue
@@ -74,9 +63,7 @@ function resolvable(code) {
  */
 function skipped(source) {
 	let count = 0
-	for (const match of source.matchAll(
-		/^(\t| *)```(?:js|ts)\n([\s\S]*?)^\1```/gm
-	)) {
+	for (const match of source.matchAll(/^(\t| *)```(?:js|ts)\n([\s\S]*?)^\1```/gm)) {
 		const code = /** @type {string} */(match[2])/**/
 		if (!match[1] && !resolvable(code)) {
 			count++
@@ -90,9 +77,7 @@ describe(
 		for (const name of packages) {
 			const dir = join(root, "packages", name)
 			const readme_path = join(dir, "README.md")
-			const source = normalize(
-				readFileSync(readme_path, "utf8")
-			)
+			const source = normalize(readFileSync(readme_path, "utf8"))
 			const blocks = code_blocks(source)
 			const fences = (source.match(/^```(?:js|ts)\n/gm) ?? []).length
 			it(
@@ -108,16 +93,10 @@ describe(
 					/** @type {Map<string, { code: string, line: number, ts: boolean }>} */
 					const origins = new Map()
 					for (const [ index, block ] of blocks.entries()) {
-						const path = join(
-							dir,
-							`readme_${index}.${block.ts ? "mts" : "mjs"}`
-						)
+						const path = join(dir, `readme_${index}.${block.ts ? "mts" : "mjs"}`)
 							.split("\\")
 							.join("/")
-						files.set(
-							path,
-							`${block.code}\nexport {}\n`
-						)
+						files.set(path, `${block.code}\nexport {}\n`)
 						origins.set(path, block)
 					}
 					const host = ts.createCompilerHost({}, true)
@@ -126,20 +105,10 @@ describe(
 					const get_source = host.getSourceFile.bind(host)
 					host.fileExists = path => files.has(path.split("\\").join("/")) || file_exists(path)
 					host.readFile = path => files.get(path.split("\\").join("/")) ?? read_file(path)
-					host.getSourceFile = (
-						path,
-						options,
-						on_error,
-						should_create
-					) => {
+					host.getSourceFile = (path, options, on_error, should_create) => {
 						const code = files.get(path.split("\\").join("/"))
 						return code === void 0
-							? get_source(
-								path,
-								options,
-								on_error,
-								should_create
-							)
+							? get_source(path, options, on_error, should_create)
 							: ts.createSourceFile(path, code, options, true)
 					}
 					const program = ts.createProgram(
@@ -147,10 +116,7 @@ describe(
 						{
 							allowJs: true,
 							checkJs: true,
-							lib: [
-								"lib.es2023.d.ts",
-								"lib.dom.d.ts"
-							],
+							lib: [ "lib.es2023.d.ts", "lib.dom.d.ts" ],
 							module: ts.ModuleKind.NodeNext,
 							moduleResolution: ts.ModuleResolutionKind.NodeNext,
 							noEmit: true,
@@ -163,16 +129,11 @@ describe(
 					)
 					/** @type {string[]} */
 					const problems = []
-					for (const diagnostic of [
-						...program.getSemanticDiagnostics(),
-						...program.getSyntacticDiagnostics()
-					]) {
+					for (const diagnostic of [ ...program.getSemanticDiagnostics(), ...program.getSyntacticDiagnostics() ]) {
 						const path = diagnostic.file?.fileName.split("\\").join("/") ?? ""
 						const origin = origins.get(path)
 						if (!origin) {
-							problems.push(
-								ts.flattenDiagnosticMessageText(diagnostic.messageText, " ")
-							)
+							problems.push(ts.flattenDiagnosticMessageText(diagnostic.messageText, " "))
 							continue
 						}
 						if (!origin.ts && implicit_any.has(diagnostic.code)) {

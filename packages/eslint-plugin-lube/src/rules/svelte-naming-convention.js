@@ -18,14 +18,7 @@ export default {
 		const lowercase_regex = /^[a-z]/
 		const space_regex = /\s/
 		const store_regex = /^\$[^$]/
-		const svelte_expression_parents = new Set(
-			[
-				"SvelteAwaitBlock",
-				"SvelteEachBlock",
-				"SvelteIfBlock",
-				"SvelteKeyBlock"
-			]
-		)
+		const svelte_expression_parents = new Set([ "SvelteAwaitBlock", "SvelteEachBlock", "SvelteIfBlock", "SvelteKeyBlock" ])
 		const svelte_usage_parents = new Set(
 			[
 				"SvelteDebugTag",
@@ -440,9 +433,7 @@ export default {
 				for (const nodes of declarations.values()) {
 					for (const node of nodes) {
 						declared.add(node)
-						renamable.add(
-							/** @type {import("eslint").Scope.Variable} */(resolution.get(node))/**/
-						)
+						renamable.add(/** @type {import("eslint").Scope.Variable} */(resolution.get(node))/**/)
 					}
 				}
 				/** @type {import("../../private.js").RenameEdit[]} */
@@ -457,11 +448,7 @@ export default {
 					const exported = (export_locals.get(name) ?? []).filter(belongs)
 					const used = (usages.get(name) ?? []).filter(belongs)
 					reported_usages.set(name, [ ...exported, ...used ])
-					const renamed = [
-						...exported,
-						...used,
-						...store_usages.get(name) ?? []
-					]
+					const renamed = [ ...exported, ...used, ...store_usages.get(name) ?? [] ]
 					const target = to_snake_case(name)
 					if (
 						targets.has(target)
@@ -476,18 +463,13 @@ export default {
 					targets.add(target)
 					fix_node ??= nodes[0]
 					edits.push(
-						...nodes.flatMap(
-							node => declaration_edits(node, resolution)
-						),
+						...nodes.flatMap(node => declaration_edits(node, resolution)),
 						...renamed.map(rename_edit)
 					)
 				}
 				for (const [ name, nodes ] of declarations) {
 					for (const node of nodes) {
-						report(
-							node,
-							node == fix_node ? edits : null
-						)
+						report(node, node == fix_node ? edits : null)
 					}
 					if (!fix_same_names) {
 						continue
@@ -520,14 +502,9 @@ export default {
 						if (!renamable.has(variable)) {
 							continue
 						}
-						for (const scope of [
-							variable.scope,
-							...variable.references.map(reference => reference.from)
-						]) {
+						for (const scope of [ variable.scope, ...variable.references.map(reference => reference.from) ]) {
 							for (let current = /** @type {import("eslint").Scope.Scope | null} */(scope)/**/; current; current = current.upper) {
-								if (others.some(
-									other => other.scope == current
-								)) {
+								if (others.some(other => other.scope == current)) {
 									return true
 								}
 								if (current == variable.scope) {
@@ -603,10 +580,7 @@ export default {
 				}
 				edits.push(
 					{
-						range: [
-							start + match.index,
-							start + match.index + name.length
-						],
+						range: [ start + match.index, start + match.index + name.length ],
 						text: fixed_name
 					}
 				)
@@ -615,10 +589,7 @@ export default {
 				return edits
 			}
 			for (const match of text.matchAll(jsdoc_param_regex)) {
-				let index = skip_space(
-					text,
-					match.index + match[0].length
-				)
+				let index = skip_space(text, match.index + match[0].length)
 				if (text[index] == "{") {
 					for (let depth = 0; index < text.length; index++) {
 						if (text[index] == "{") {
@@ -632,18 +603,8 @@ export default {
 				if (text[index] == "[") {
 					index = skip_space(text, index + 1)
 				}
-				if (text.startsWith(name, index) && !word_character_regex.test(
-					text[index + name.length] ?? ""
-				)) {
-					edits.push(
-						{
-							range: [
-								start + index,
-								start + index + name.length
-							],
-							text: fixed_name
-						}
-					)
+				if (text.startsWith(name, index) && !word_character_regex.test(text[index + name.length] ?? "")) {
+					edits.push({ range: [ start + index, start + index + name.length ], text: fixed_name })
 				}
 			}
 			return edits
@@ -669,13 +630,7 @@ export default {
 				comments.add(leading)
 			}
 			for (const comment of comments) {
-				edits.push(
-					...comment_edits(
-						comment,
-						node.name,
-						comment == leading
-					)
-				)
+				edits.push(...comment_edits(comment, node.name, comment == leading))
 			}
 			return edits
 		}
@@ -824,9 +779,7 @@ export default {
 			if (anchor.parent.type == "ExportDefaultDeclaration" || anchor.parent.type == "ExportNamedDeclaration") {
 				anchor = anchor.parent
 			}
-			return /** @type {import("../../private.js").Comment[]} */(source.getCommentsBefore(
-				/** @type {import("estree").Node} */(anchor)/**/
-			))/**/.at(-1)
+			return /** @type {import("../../private.js").Comment[]} */(source.getCommentsBefore(/** @type {import("estree").Node} */(anchor)/**/))/**/.at(-1)
 		}
 		/**
 		 * @param {import("../../private.js").NamingIdentifier} target
@@ -852,22 +805,13 @@ export default {
 				}
 			}
 			if (shorthand_properties.has(target)) {
-				return {
-					range,
-					text: name + ": " + fixed_name
-				}
+				return { range, text: name + ": " + fixed_name }
 			}
 			if (import_shorthands.has(target)) {
-				return {
-					range,
-					text: name + " as " + fixed_name
-				}
+				return { range, text: name + " as " + fixed_name }
 			}
 			if (export_shorthands.has(target)) {
-				return {
-					range,
-					text: fixed_name + " as " + name
-				}
+				return { range, text: fixed_name + " as " + name }
 			}
 			if (parent.type == "ImportSpecifier" && parent.imported.type == "Identifier" && parent.imported.name == fixed_name) {
 				return {
@@ -897,22 +841,15 @@ export default {
 		function report(node, edits) {
 			context.report(
 				{
-					data: {
-						expected: to_snake_case(node.name),
-						name: node.name
-					},
+					data: { expected: to_snake_case(node.name), name: node.name },
 					fix(fixer) {
 						if (!edits) {
 							return null
 						}
 						/** @type {Set<number>} */
 						const starts = new Set()
-						return edits.filter(
-							edit => !starts.has(edit.range[0]) && !!starts.add(edit.range[0])
-						)
-							.map(
-								edit => fixer.replaceTextRange(edit.range, edit.text)
-							)
+						return edits.filter(edit => !starts.has(edit.range[0]) && !!starts.add(edit.range[0]))
+							.map(edit => fixer.replaceTextRange(edit.range, edit.text))
 					},
 					messageId: fixable_name_regex.test(node.name) && allow_regex.test(to_snake_case(node.name))
 						? "rename"
@@ -927,9 +864,7 @@ export default {
 		 * @returns {number}
 		 */
 		function skip_space(text, index) {
-			while (index < text.length && space_regex.test(
-				/** @type {string} */(text[index])/**/
-			)) {
+			while (index < text.length && space_regex.test(/** @type {string} */(text[index])/**/)) {
 				index++
 			}
 			return index
@@ -956,9 +891,7 @@ export default {
 		schema: [
 			{
 				additionalProperties: false,
-				properties: {
-					fixSameNames: { default: true, type: "boolean" }
-				},
+				properties: { fixSameNames: { default: true, type: "boolean" } },
 				type: "object"
 			}
 		],

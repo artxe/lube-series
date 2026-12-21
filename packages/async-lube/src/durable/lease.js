@@ -25,9 +25,7 @@ export function check_halted(d) {
  */
 export async function claim(d, key, saved, input) {
 	const stale = saved.status != "pending" && saved.revision !== d.revision
-	const next = snapshot(
-		stale && d.migrate ? await d.migrate(saved, saved.revision) : saved
-	)
+	const next = snapshot(stale && d.migrate ? await d.migrate(saved, saved.revision) : saved)
 	next.version = saved.version + 1
 	absorb(next)
 	unclaim(next)
@@ -98,7 +96,5 @@ export function refuse(execution) {
 		return
 	}
 	const { signal } = execution.controller
-	return Promise.reject(
-		signal.aborted ? signal.reason : new CancelError("The run left this worker")
-	)
+	return Promise.reject(signal.aborted ? signal.reason : new CancelError("The run left this worker"))
 }

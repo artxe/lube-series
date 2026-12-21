@@ -6,16 +6,7 @@ import { context_of } from "./context.js"
 import { error_of, saved_error, store_error } from "./error.js"
 import { rewind } from "./journal.js"
 import { copy, json_problem } from "./json.js"
-import {
-	DETACHED,
-	LOST,
-	SUSPENDED,
-	check_halted,
-	claim,
-	expiring,
-	is_due,
-	lose
-} from "./lease.js"
+import { DETACHED, LOST, SUSPENDED, check_halted, claim, expiring, is_due, lose } from "./lease.js"
 import { persist, save } from "./persist.js"
 import { snapshot, unclaim } from "./state.js"
 import { load } from "./store.js"
@@ -68,9 +59,7 @@ export async function enter(d, key, input, mode) {
 	if (mode != "join") {
 		const problem = json_problem(input)
 		if (problem) {
-			throw TypeError(
-				`The input of run "${key}" is not a JSON value: ${problem}`
-			)
+			throw TypeError(`The input of run "${key}" is not a JSON value: ${problem}`)
 		}
 	}
 	for (;;) {
@@ -149,9 +138,7 @@ function execute(d, key, saved) {
 		flights: 0,
 		gone,
 		inbox_timer: void 0,
-		interrupt: reason => interrupt(
-			/** @type {never} */(reason)/**/
-		),
+		interrupt: reason => interrupt(/** @type {never} */(reason)/**/),
 		key,
 		lease: saved.lease,
 		lost: false,
@@ -171,10 +158,7 @@ function execute(d, key, saved) {
 			if (!execution.writing) {
 				void persist(d, execution)
 			} else if (expiring(d, execution)) {
-				lose(
-					execution,
-					store_error(execution.fault)
-				)
+				lose(execution, store_error(execution.fault))
 			}
 		},
 		d.renew_ms
@@ -188,10 +172,7 @@ function execute(d, key, saved) {
 				[
 					Promise.resolve()
 						.then(
-							() => d.fn(
-								/** @type {never} */(copy(saved.input))/**/,
-								context_of(d, execution)
-							)
+							() => d.fn(/** @type {never} */(copy(saved.input))/**/, context_of(d, execution))
 						)
 						.then(value => ({ value })),
 					interrupted
@@ -205,9 +186,7 @@ function execute(d, key, saved) {
 			}
 			const problem = json_problem(result.value)
 			if (problem) {
-				throw TypeError(
-					`The result of run "${key}" is not a JSON value: ${problem}`
-				)
+				throw TypeError(`The result of run "${key}" is not a JSON value: ${problem}`)
 			}
 			execution.finished = true
 			saved.result = result.value
@@ -284,9 +263,7 @@ function launch(d, key, saved, mode) {
 	if (mode != "start") {
 		return follow(d, key, outcome)
 	}
-	void outcome.then(
-		settled => report(d, key, saved, settled)
-	)
+	void outcome.then(settled => report(d, key, saved, settled))
 	return true
 }
 /**
@@ -322,8 +299,6 @@ export async function resume(d, key) {
 	}
 	const claimed = await claim(d, key, saved)
 	if (claimed && !d.live.has(key) && !d.halted) {
-		void execute(d, key, claimed).then(
-			outcome => report(d, key, claimed, outcome)
-		)
+		void execute(d, key, claimed).then(outcome => report(d, key, claimed, outcome))
 	}
 }

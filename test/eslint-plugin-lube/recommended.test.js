@@ -10,18 +10,9 @@ describe(
 		it(
 			"ends a file of CR line breaks with one CR",
 			() => {
-				assert_converges(
-					"const a = 1\rconst b = 2\r",
-					"const a = 1\rconst b = 2\r"
-				)
-				assert_converges(
-					"const a = 1\rconst b = 2",
-					"const a = 1\rconst b = 2\r"
-				)
-				assert_converges(
-					"const a = 1\r\r\rconst b = 2\r\r\r",
-					"const a = 1\r\rconst b = 2\r"
-				)
+				assert_converges("const a = 1\rconst b = 2\r", "const a = 1\rconst b = 2\r")
+				assert_converges("const a = 1\rconst b = 2", "const a = 1\rconst b = 2\r")
+				assert_converges("const a = 1\r\r\rconst b = 2\r\r\r", "const a = 1\r\rconst b = 2\r")
 			}
 		)
 		it(
@@ -31,10 +22,7 @@ describe(
 					"import a from \"a\"\n\n\n\nconst b = a\n\nexport { b }",
 					"import a from \"a\"\n\nconst b = a\n\nexport { b }\n"
 				)
-				assert_converges(
-					"\n\nvar a = 1\n\n\n",
-					"var a = 1\n"
-				)
+				assert_converges("\n\nvar a = 1\n\n\n", "var a = 1\n")
 			}
 		)
 		it(
@@ -42,10 +30,7 @@ describe(
 			() => {
 				const config = [
 					lube.configs.recommended,
-					{
-						files: [ "**/*.ts" ],
-						languageOptions: { parser: ts_parser }
-					}
+					{ files: [ "**/*.ts" ], languageOptions: { parser: ts_parser } }
 				]
 				const result = linter.verifyAndFix(
 					"type Shape = {kind:'a'}\n\n\nexport function area(shape: Shape): number{\n  return shape.kind=='a'?1:2\n}",
@@ -121,19 +106,10 @@ describe(
 		 * @returns {void}
 		 */
 		function assert_converges(code, output) {
-			const result = linter.verifyAndFix(
-				code,
-				[ lube.configs.recommended ]
-			)
+			const result = linter.verifyAndFix(code, [ lube.configs.recommended ])
 			assert.strictEqual(result.output, output)
 			assert.deepStrictEqual(result.messages, [])
-			assert.strictEqual(
-				linter.verifyAndFix(
-					output,
-					[ lube.configs.recommended ]
-				).output,
-				output
-			)
+			assert.strictEqual(linter.verifyAndFix(output, [ lube.configs.recommended ]).output, output)
 		}
 	}
 )

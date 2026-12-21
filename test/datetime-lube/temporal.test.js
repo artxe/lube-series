@@ -1,13 +1,5 @@
 import { fuzz_seeds } from "../seeds.js"
-import {
-	add,
-	dateToString,
-	diff,
-	endOf,
-	startOf,
-	stringToDate,
-	timeZoneOffset
-} from "datetime-lube"
+import { add, dateToString, diff, endOf, startOf, stringToDate, timeZoneOffset } from "datetime-lube"
 import { createRequire } from "node:module"
 import { assert, describe, it } from "vitest"
 /** @type {{ Temporal: typeof globalThis.Temporal }} */
@@ -103,9 +95,7 @@ function expected_diff(a, b, unit, zone) {
  * @returns {string}
  */
 function iso(ms, zone) {
-	return zoned(ms, zone).toString(
-		{ smallestUnit: "millisecond" }
-	)
+	return zoned(ms, zone).toString({ smallestUnit: "millisecond" })
 }
 /**
  * @param {number} a
@@ -158,33 +148,15 @@ function check(seed, local) {
 	for (let count = 1 + int(3); count > 0; count--) {
 		const unit = pick(units)
 		const limit = limits[unit] ?? 200
-		terms.push(
-			[
-				random() < 0.2 ? 0 : int(2 * limit + 1) - limit,
-				unit
-			]
-		)
+		terms.push([ random() < 0.2 ? 0 : int(2 * limit + 1) - limit, unit ])
 	}
-	const sum = terms.map(
-		([ value, unit ]) => `${value}${unit}`
-	).join(random() < 0.5 ? " " : "")
+	const sum = terms.map(([ value, unit ]) => `${value}${unit}`).join(random() < 0.5 ? " " : "")
 	let reference = zoned(ms, zone)
 	for (const [ value, unit ] of terms) {
-		reference = reference.add(
-			{
-				[temporal_units[unit] ?? "days"]: value
-			}
-		)
+		reference = reference.add({ [temporal_units[unit] ?? "days"]: value })
 	}
 	const added = reference.epochMilliseconds
-	assert.equal(
-		iso(
-			add(date, sum, arg).getTime(),
-			zone
-		),
-		iso(added, zone),
-		`add ${sum} ${at}`
-	)
+	assert.equal(iso(add(date, sum, arg).getTime(), zone), iso(added, zone), `add ${sum} ${at}`)
 	assert.equal(date.getTime(), ms, at)
 	for (const unit of units) {
 		const other = random() < 0.5 ? added : instant()
@@ -194,17 +166,9 @@ function check(seed, local) {
 			`diff ${unit} ${iso(other, zone)} ${at}`
 		)
 	}
-	for (const [ value, unit ] of [
-		[ int(25) - 12, "M" ],
-		[ int(7) - 3, "Y" ]
-	]) {
+	for (const [ value, unit ] of [ [ int(25) - 12, "M" ], [ int(7) - 3, "Y" ] ]) {
 		assert.equal(
-			diff(
-				date,
-				add(date, `${value}${unit}`, arg),
-				/** @type {"M" | "Y"} */(unit)/**/,
-				arg
-			),
+			diff(date, add(date, `${value}${unit}`, arg), /** @type {"M" | "Y"} */(unit)/**/, arg),
 			value,
 			`diff inverts add ${value}${unit} ${at}`
 		)
@@ -214,22 +178,8 @@ function check(seed, local) {
 	)
 	const start = startOf(date, unit, arg).getTime()
 	const end = endOf(date, unit, arg).getTime()
-	assert.equal(
-		iso(start, zone),
-		iso(
-			expected_start(ms, unit, zone),
-			zone
-		),
-		`startOf ${unit} ${at}`
-	)
-	assert.equal(
-		iso(end, zone),
-		iso(
-			expected_end(ms, unit, zone),
-			zone
-		),
-		`endOf ${unit} ${at}`
-	)
+	assert.equal(iso(start, zone), iso(expected_start(ms, unit, zone), zone), `startOf ${unit} ${at}`)
+	assert.equal(iso(end, zone), iso(expected_end(ms, unit, zone), zone), `endOf ${unit} ${at}`)
 	const time = zoned(ms, zone)
 	const text = dateToString(date, undefined, arg)
 	assert.equal(
@@ -239,47 +189,23 @@ function check(seed, local) {
 	)
 	const parsed = expected_parse(time.toPlainDateTime(), zone)
 	assert.equal(
-		stringToDate(
-			text,
-			"YYYY-MM-DDTHH:mm:ss.sss",
-			arg
-		).getTime(),
+		stringToDate(text, "YYYY-MM-DDTHH:mm:ss.sss", arg).getTime(),
 		parsed,
 		`stringToDate format ${text} ${at}`
 	)
-	assert.equal(
-		stringToDate(text, undefined, arg).getTime(),
-		parsed,
-		`stringToDate ${text} ${at}`
-	)
+	assert.equal(stringToDate(text, undefined, arg).getTime(), parsed, `stringToDate ${text} ${at}`)
 	const hour = int(24)
 	const minute = pick([ 0, 15, 30, 45, 59 ])
 	const wall = `${pad(time.year, 4)}-${pad(time.month, 2)}-${pad(time.day, 2)} ${pad(hour, 2)}:${pad(minute, 2)}`
 	assert.equal(
+		iso(stringToDate(wall, "YYYY-MM-DD HH:mm", arg).getTime(), zone),
 		iso(
-			stringToDate(wall, "YYYY-MM-DD HH:mm", arg).getTime(),
-			zone
-		),
-		iso(
-			expected_parse(
-				{
-					day: time.day,
-					hour,
-					minute,
-					month: time.month,
-					year: time.year
-				},
-				zone
-			),
+			expected_parse({ day: time.day, hour, minute, month: time.month, year: time.year }, zone),
 			zone
 		),
 		`stringToDate wall ${wall} ${at}`
 	)
-	assert.equal(
-		timeZoneOffset(date, zone),
-		time.offsetNanoseconds / 1e6,
-		at
-	)
+	assert.equal(timeZoneOffset(date, zone), time.offsetNanoseconds / 1e6, at)
 	/** @returns {number} */
 	function instant() {
 		const base = Temporal.PlainDate.from(pick(anchors)).toZonedDateTime({ timeZone: zone }).epochMilliseconds
@@ -353,15 +279,8 @@ function expected_end(ms, unit, zone) {
 			time = transition
 		}
 	}
-	return zoned(
-		expected_start(ms, unit, zone),
-		zone
-	).toPlainDate()
-		.add(
-			{
-				[temporal_units[unit] ?? "days"]: 1
-			}
-		)
+	return zoned(expected_start(ms, unit, zone), zone).toPlainDate()
+		.add({ [temporal_units[unit] ?? "days"]: 1 })
 		.toZonedDateTime({ timeZone: zone }).epochMilliseconds - 1
 }
 /**
@@ -388,10 +307,7 @@ function expected_start(ms, unit, zone) {
 			if (!transition || transition.epochMilliseconds <= floor) {
 				return floor
 			}
-			const before = zoned(
-				transition.epochMilliseconds - 1,
-				zone
-			)
+			const before = zoned(transition.epochMilliseconds - 1, zone)
 			if (transition.offsetNanoseconds < before.offsetNanoseconds || clock_key(before, unit) != clock_key(time, unit)) {
 				return transition.epochMilliseconds
 			}

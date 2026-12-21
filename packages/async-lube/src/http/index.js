@@ -1,26 +1,11 @@
 /** @import { ClientContext, SharedState } from "../../private.js" */
-import {
-	merge_headers,
-	merge_hooks,
-	omit_keys
-} from "./config.js"
+import { merge_headers, merge_hooks, omit_keys } from "./config.js"
 import { report, request, scheme_regex } from "./request.js"
 import { open_socket } from "./socket.js"
 import { sse } from "./sse.js"
 import { build_url } from "./url.js"
 const config_keys = new Set(
-	[
-		"WebSocket",
-		"base",
-		"fetch",
-		"headers",
-		"ok",
-		"on",
-		"query",
-		"refresh",
-		"retry",
-		"timeout"
-	]
+	[ "WebSocket", "base", "fetch", "headers", "ok", "on", "query", "refresh", "retry", "timeout" ]
 )
 let client_count = 0
 /**
@@ -32,9 +17,7 @@ function to_socket_url(url) {
 		return url.replace(/^http(s?):/i, "ws$1:")
 	}
 	if (typeof location == "undefined") {
-		throw TypeError(
-			`The URL "${url}" is relative: set base, or use an absolute URL`
-		)
+		throw TypeError(`The URL "${url}" is relative: set base, or use an absolute URL`)
 	}
 	return new URL(url, location.href).href.replace(/^http(s?):/i, "ws$1:")
 }
@@ -45,11 +28,7 @@ function to_socket_url(url) {
  */
 function http(
 	config = {},
-	shared = {
-		latest: new Map(),
-		shared: new Map(),
-		throttles: new Map()
-	}
+	shared = { latest: new Map(), shared: new Map(), throttles: new Map() }
 ) {
 	const c = /** @type {ClientContext} */(/** @type {unknown} */({}))/**/
 	c.config = config
@@ -65,15 +44,7 @@ function http(
 		 * @param {import("../../public.js").QueryParams=} params
 		 * @param {import("../../public.js").RequestOptions=} options
 		 */
-		delete: (path, params, options = {}) => request(
-			c,
-			"DELETE",
-			path,
-			{ ...options.params, ...params },
-			options.body,
-			options,
-			false
-		),
+		delete: (path, params, options = {}) => request(c, "DELETE", path, { ...options.params, ...params }, options.body, options, false),
 		/** @param {import("../../public.js").ExtendConfig} next */
 		extend: next => {
 			/** @type {Record<string, unknown>} */
@@ -89,10 +60,7 @@ function http(
 				merged["headers"] = async () => {
 					const headers = new Headers()
 					await merge_headers(config.headers, headers)
-					await merge_headers(
-						/** @type {import("../../public.js").HeadersSource} */(next.headers)/**/,
-						headers
-					)
+					await merge_headers(/** @type {import("../../public.js").HeadersSource} */(next.headers)/**/, headers)
 					return headers
 				}
 			}
@@ -106,99 +74,43 @@ function http(
 		 * @param {import("../../public.js").QueryParams=} params
 		 * @param {import("../../public.js").RequestOptions=} options
 		 */
-		get: (path, params, options = {}) => request(
-			c,
-			"GET",
-			path,
-			{ ...options.params, ...params },
-			options.body,
-			options,
-			false
-		),
+		get: (path, params, options = {}) => request(c, "GET", path, { ...options.params, ...params }, options.body, options, false),
 		/**
 		 * @param {string} path
 		 * @param {import("../../public.js").QueryParams=} params
 		 * @param {import("../../public.js").RequestOptions=} options
 		 */
-		head: (path, params, options = {}) => request(
-			c,
-			"HEAD",
-			path,
-			{ ...options.params, ...params },
-			options.body,
-			options,
-			false
-		),
+		head: (path, params, options = {}) => request(c, "HEAD", path, { ...options.params, ...params }, options.body, options, false),
 		/**
 		 * @param {string} path
 		 * @param {import("../../public.js").QueryParams=} params
 		 * @param {import("../../public.js").RequestOptions=} options
 		 */
-		options: (path, params, options = {}) => request(
-			c,
-			"OPTIONS",
-			path,
-			{ ...options.params, ...params },
-			options.body,
-			options,
-			false
-		),
+		options: (path, params, options = {}) => request(c, "OPTIONS", path, { ...options.params, ...params }, options.body, options, false),
 		/**
 		 * @param {string} path
 		 * @param {unknown=} body
 		 * @param {import("../../public.js").RequestOptions=} options
 		 */
-		patch: (path, body, options = {}) => request(
-			c,
-			"PATCH",
-			path,
-			options.params,
-			body === void 0 ? options.body : body,
-			options,
-			false
-		),
+		patch: (path, body, options = {}) => request(c, "PATCH", path, options.params, body === void 0 ? options.body : body, options, false),
 		/**
 		 * @param {string} path
 		 * @param {unknown=} body
 		 * @param {import("../../public.js").RequestOptions=} options
 		 */
-		post: (path, body, options = {}) => request(
-			c,
-			"POST",
-			path,
-			options.params,
-			body === void 0 ? options.body : body,
-			options,
-			false
-		),
+		post: (path, body, options = {}) => request(c, "POST", path, options.params, body === void 0 ? options.body : body, options, false),
 		/**
 		 * @param {string} path
 		 * @param {unknown=} body
 		 * @param {import("../../public.js").RequestOptions=} options
 		 */
-		put: (path, body, options = {}) => request(
-			c,
-			"PUT",
-			path,
-			options.params,
-			body === void 0 ? options.body : body,
-			options,
-			false
-		),
+		put: (path, body, options = {}) => request(c, "PUT", path, options.params, body === void 0 ? options.body : body, options, false),
 		/**
 		 * @param {string} method
 		 * @param {string} path
 		 * @param {import("../../public.js").RequestOptions=} options
 		 */
-		request: (method, path, options = {}) => request(
-			c,
-			method.toUpperCase(),
-			path,
-			options.params,
-			options.body,
-			options,
-			false
-		),
+		request: (method, path, options = {}) => request(c, method.toUpperCase(), path, options.params, options.body, options, false),
 		/**
 		 * @param {string} path
 		 * @param {import("../../public.js").QueryParams=} params
@@ -215,9 +127,7 @@ function http(
 				create: (url, protocols) => {
 					const Socket = config.WebSocket ?? globalThis.WebSocket
 					if (!Socket) {
-						throw TypeError(
-							"WebSocket is not available: pass WebSocket in the config"
-						)
+						throw TypeError("WebSocket is not available: pass WebSocket in the config")
 					}
 					return protocols == null ? new Socket(url) : new Socket(url, protocols)
 				},
@@ -235,22 +145,8 @@ function http(
 						}
 					}
 					return {
-						redacted: to_socket_url(
-							build_url(
-								config.base,
-								path,
-								{ ...extra, ...hidden, ...params },
-								config.query
-							)
-						),
-						url: to_socket_url(
-							build_url(
-								config.base,
-								path,
-								{ ...extra, ...params },
-								config.query
-							)
-						)
+						redacted: to_socket_url(build_url(config.base, path, { ...extra, ...hidden, ...params }, config.query)),
+						url: to_socket_url(build_url(config.base, path, { ...extra, ...params }, config.query))
 					}
 				}
 			}

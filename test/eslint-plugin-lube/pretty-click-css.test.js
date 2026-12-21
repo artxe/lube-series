@@ -3,9 +3,7 @@ import { RuleTester } from "eslint"
 import { describe, it } from "vitest"
 RuleTester.describe = describe
 RuleTester.it = it
-const jsx = {
-	parserOptions: { ecmaFeatures: { jsx: true } }
-}
+const jsx = { parserOptions: { ecmaFeatures: { jsx: true } } }
 /**
  * @param {string} code
  * @param {string} output
@@ -14,88 +12,31 @@ const jsx = {
  * @returns {import("eslint").RuleTester.InvalidTestCase}
  */
 function fixed(code, output, message_id, extra) {
-	return {
-		code,
-		errors: [ { messageId: message_id } ],
-		output,
-		...extra
-	}
+	return { code, errors: [ { messageId: message_id } ], output, ...extra }
 }
 new RuleTester().run(
 	"pretty-click-css",
 	pretty_click_css,
 	{
 		invalid: [
-			fixed(
-				"a.className = \"color=red\"",
-				"a.className = \"c=red\"",
-				"shorthand"
-			),
+			fixed("a.className = \"color=red\"", "a.className = \"c=red\"", "shorthand"),
 			fixed(
 				"a.className = \"margin-top=4;color:red\"",
 				"a.className = \"c:red;mt=4\"",
 				"shorthand"
 			),
-			fixed(
-				"a.className = \"display=flex\"",
-				"a.className = \"flex\"",
-				"shorthand"
-			),
-			fixed(
-				"a.className = \"d=flex!\"",
-				"a.className = \"flex!\"",
-				"shorthand"
-			),
-			fixed(
-				"a.className = \"display=flex;gap=8\"",
-				"a.className = \"flex;g=8\"",
-				"shorthand"
-			),
-			fixed(
-				"a.className = \"w=1 c=red\"",
-				"a.className = \"c=red w=1\"",
-				"order"
-			),
-			fixed(
-				"a.className = \"w=1;c=red\"",
-				"a.className = \"c=red;w=1\"",
-				"order"
-			),
-			fixed(
-				"a.className = \"card w=1 btn\"",
-				"a.className = \"btn card w=1\"",
-				"order"
-			),
-			fixed(
-				"a.className = \"w=1 c=red card\"",
-				"a.className = \"c=red card w=1\"",
-				"order"
-			),
-			fixed(
-				"a.className = \"@sm@w=1 c=red\"",
-				"a.className = \"c=red @sm@w=1\"",
-				"order"
-			),
-			fixed(
-				"a.className = \"c=red  w=1\"",
-				"a.className = \"c=red w=1\"",
-				"layout"
-			),
-			fixed(
-				"a.className = \" c=red;w=1 \"",
-				"a.className = \"c=red;w=1\"",
-				"layout"
-			),
-			fixed(
-				"a.className = '>li/w=1;c=red'",
-				"a.className = '>li/c=red;w=1'",
-				"order"
-			),
-			fixed(
-				"a.className = \"c=red >li/w=1\"",
-				"a.className = `c=red\n\t>li/w=1`",
-				"layout"
-			),
+			fixed("a.className = \"display=flex\"", "a.className = \"flex\"", "shorthand"),
+			fixed("a.className = \"d=flex!\"", "a.className = \"flex!\"", "shorthand"),
+			fixed("a.className = \"display=flex;gap=8\"", "a.className = \"flex;g=8\"", "shorthand"),
+			fixed("a.className = \"w=1 c=red\"", "a.className = \"c=red w=1\"", "order"),
+			fixed("a.className = \"w=1;c=red\"", "a.className = \"c=red;w=1\"", "order"),
+			fixed("a.className = \"card w=1 btn\"", "a.className = \"btn card w=1\"", "order"),
+			fixed("a.className = \"w=1 c=red card\"", "a.className = \"c=red card w=1\"", "order"),
+			fixed("a.className = \"@sm@w=1 c=red\"", "a.className = \"c=red @sm@w=1\"", "order"),
+			fixed("a.className = \"c=red  w=1\"", "a.className = \"c=red w=1\"", "layout"),
+			fixed("a.className = \" c=red;w=1 \"", "a.className = \"c=red;w=1\"", "layout"),
+			fixed("a.className = '>li/w=1;c=red'", "a.className = '>li/c=red;w=1'", "order"),
+			fixed("a.className = \"c=red >li/w=1\"", "a.className = `c=red\n\t>li/w=1`", "layout"),
 			fixed(
 				"a.className = \">li/w=1\\n>b/c=red\"",
 				"a.className = `>b/c=red\n\t>li/w=1`",
@@ -160,32 +101,19 @@ new RuleTester().run(
 				"<div className={on ? \"w=1 c=red\" : \"h=1 c=blue\"} />",
 				"<div className={on ? \"c=red w=1\" : \"c=blue h=1\"} />",
 				"order",
-				{
-					errors: [
-						{ messageId: "order" },
-						{ messageId: "order" }
-					],
-					languageOptions: jsx
-				}
+				{ errors: [ { messageId: "order" }, { messageId: "order" } ], languageOptions: jsx }
 			),
 			fixed(
 				"<div styleName=\"w=1 c=red\" />",
 				"<div styleName=\"c=red w=1\" />",
 				"order",
-				{
-					languageOptions: jsx,
-					options: [
-						{ attributes: [ "styleName" ] }
-					]
-				}
+				{ languageOptions: jsx, options: [ { attributes: [ "styleName" ] } ] }
 			),
 			fixed(
 				"a.box = \"w=1 c=red\"",
 				"a.box = \"c=red w=1\"",
 				"order",
-				{
-					options: [ { properties: [ "box" ] } ]
-				}
+				{ options: [ { properties: [ "box" ] } ] }
 			),
 			fixed(
 				"a.setAttribute(\"class\", \"w=1 c=red\")",
@@ -197,21 +125,13 @@ new RuleTester().run(
 				"cx(\"c=red w=1\", flag && \"c=blue h=1\")",
 				"order",
 				{
-					errors: [
-						{ messageId: "order" },
-						{ messageId: "order" }
-					],
+					errors: [ { messageId: "order" }, { messageId: "order" } ],
 					options: [ { functions: [ "cx" ] } ]
 				}
 			),
 			{
 				code: "a.className = \"colr=red\"",
-				errors: [
-					{
-						data: { name: "colr" },
-						messageId: "unknown"
-					}
-				],
+				errors: [ { data: { name: "colr" }, messageId: "unknown" } ],
 				output: null
 			},
 			{
@@ -221,20 +141,12 @@ new RuleTester().run(
 			},
 			{
 				code: "a.className = \"c=blue c=red\"",
-				errors: [
-					{
-						data: { name: "color" },
-						messageId: "duplicate"
-					}
-				],
+				errors: [ { data: { name: "color" }, messageId: "duplicate" } ],
 				output: null
 			},
 			{
 				code: "a.className = \"w=1;width=2\"",
-				errors: [
-					{ messageId: "duplicate" },
-					{ messageId: "shorthand" }
-				],
+				errors: [ { messageId: "duplicate" }, { messageId: "shorthand" } ],
 				output: "a.className = \"w=1;w=2\""
 			},
 			{
@@ -276,18 +188,9 @@ new RuleTester().run(
 			"a.className = \"wrapper\"",
 			"a.setAttribute(\"title\", \"w=1 c=red\")",
 			"cx(\"w=1 c=red\")",
-			{
-				code: "<div className={`w=1 ${a}`} />",
-				languageOptions: jsx
-			},
-			{
-				code: "<div id=\"w=1 c=red\" />",
-				languageOptions: jsx
-			},
-			{
-				code: "<div className=\"c=red\n\t>li/w=1\" />",
-				languageOptions: jsx
-			}
+			{ code: "<div className={`w=1 ${a}`} />", languageOptions: jsx },
+			{ code: "<div id=\"w=1 c=red\" />", languageOptions: jsx },
+			{ code: "<div className=\"c=red\n\t>li/w=1\" />", languageOptions: jsx }
 		]
 	}
 )

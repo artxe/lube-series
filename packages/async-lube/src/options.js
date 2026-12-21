@@ -11,9 +11,7 @@ export function check_options(options, keys, kind, prefix = "") {
 	}
 	for (const key of Object.keys(options)) {
 		if (!keys.includes(key)) {
-			throw TypeError(
-				`Unknown ${kind} option "${prefix}${key}"`
-			)
+			throw TypeError(`Unknown ${kind} option "${prefix}${key}"`)
 		}
 	}
 }

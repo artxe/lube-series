@@ -13,14 +13,4 @@ export { offload } from "./offload.js"
 export { attempt } from "./attempt.js"
 export { limiter } from "./limiter.js"
 export { redial } from "./redial.js"
-export {
-	buffer,
-	channel,
-	debounce,
-	every,
-	latest,
-	merge,
-	share,
-	throttle,
-	until
-} from "./stream.js"
+export { buffer, channel, debounce, every, latest, merge, share, throttle, until } from "./stream.js"

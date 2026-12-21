@@ -32,20 +32,14 @@ function trim_fixes(rule) {
 					context,
 					{
 						report: {
-							value: (
-								/** @type {import("eslint").Rule.ReportDescriptor} */ descriptor
-							) => {
-								const fixes = get_fixes(descriptor).sort(
-									(a, b) => a.range[0] - b.range[0] || a.range[1] - b.range[1]
-								)
+							value: (/** @type {import("eslint").Rule.ReportDescriptor} */ descriptor) => {
+								const fixes = get_fixes(descriptor).sort((a, b) => a.range[0] - b.range[0] || a.range[1] - b.range[1])
 								if (!fixes.length) {
 									context.report(descriptor)
 									return
 								}
 								const start = /** @type {import("eslint").Rule.Fix} */(fixes[0])/**/.range[0]
-								const end = Math.max(
-									...fixes.map(item => item.range[1])
-								)
+								const end = Math.max(...fixes.map(item => item.range[1]))
 								let replacement = ""
 								let position = start
 								for (const item of fixes) {
@@ -54,10 +48,7 @@ function trim_fixes(rule) {
 								}
 								replacement += text.slice(position, end)
 								const original = text.slice(start, end)
-								const limit = Math.min(
-									original.length,
-									replacement.length
-								)
+								const limit = Math.min(original.length, replacement.length)
 								let head = 0
 								while (head < limit && original[head] == replacement[head]) {
 									head++
@@ -79,10 +70,7 @@ function trim_fixes(rule) {
 								const new_line = replaced_line > 0
 									? replacement.slice(replaced_line, kept)
 									: text.slice(line_start(text, start), start) + replacement.slice(0, kept)
-								const old_line = text.slice(
-									line_start(text, end - tail),
-									end - tail
-								)
+								const old_line = text.slice(line_start(text, end - tail), end - tail)
 								if (new_line.includes("//") || old_line.includes("//")) {
 									while (tail > 0 && !is_line_break(text.charCodeAt(end - tail))) {
 										tail--
@@ -91,12 +79,7 @@ function trim_fixes(rule) {
 								/** @type {import("eslint").AST.Range} */
 								const range = [ start + head, end - tail ]
 								const trimmed = replacement.slice(head, replacement.length - tail)
-								context.report(
-									{
-										...descriptor,
-										fix: fixer => fixer.replaceTextRange(range, trimmed)
-									}
-								)
+								context.report({ ...descriptor, fix: fixer => fixer.replaceTextRange(range, trimmed) })
 							}
 						}
 					}

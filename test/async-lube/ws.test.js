@@ -1,24 +1,7 @@
 /** @import { ConnectionStatus } from "async-lube" */
 import { start_server } from "./server.js"
-import {
-	CancelError,
-	NetworkError,
-	SocketError,
-	TimeoutError,
-	channel,
-	flow,
-	http,
-	latest
-} from "async-lube"
-import {
-	afterAll,
-	afterEach,
-	assert,
-	beforeAll,
-	describe,
-	it,
-	vi
-} from "vitest"
+import { CancelError, NetworkError, SocketError, TimeoutError, channel, flow, http, latest } from "async-lube"
+import { afterAll, afterEach, assert, beforeAll, describe, it, vi } from "vitest"
 describe(
 	"http ws",
 	() => {
@@ -71,13 +54,7 @@ describe(
 			async () => {
 				/** @type {ConnectionStatus[]} */
 				const statuses = []
-				const socket = create().ws(
-					"/ws",
-					{ key: "ws-cancel" },
-					{
-						onStatus: status => void statuses.push(status)
-					}
-				)
+				const socket = create().ws("/ws", { key: "ws-cancel" }, { onStatus: status => void statuses.push(status) })
 				assert.equal(socket.status, "idle")
 				/** @type {unknown[]} */
 				const received = []
@@ -90,40 +67,18 @@ describe(
 				await reading
 				assert.equal(received.length, 1)
 				assert.equal(socket.status, "closed")
-				assert.deepEqual(
-					statuses,
-					[ "connecting", "open", "closed" ]
-				)
-				assert.throws(
-					() => socket.send("late"),
-					CancelError
-				)
+				assert.deepEqual(statuses, [ "connecting", "open", "closed" ])
+				assert.throws(() => socket.send("late"), CancelError)
 				assert.deepEqual(await take(socket, 1), [])
-				await until(
-					() => server.hits.get("ws-cancel-closed") == 1
-				)
+				await until(() => server.hits.get("ws-cancel-closed") == 1)
 				const controller = new AbortController()
-				const aborted = create().ws(
-					"/ws",
-					{ key: "ws-signal" },
-					{ signal: controller.signal }
-				)
+				const aborted = create().ws("/ws", { key: "ws-signal" }, { signal: controller.signal })
 				await take(aborted, 1)
 				controller.abort("unmounted")
 				assert.equal(aborted.status, "closed")
-				assert.throws(
-					() => aborted.send("late"),
-					CancelError,
-					"unmounted"
-				)
-				await until(
-					() => server.hits.get("ws-signal-closed") == 1
-				)
-				const never = create().ws(
-					"/ws",
-					{ key: "ws-aborted" },
-					{ signal: AbortSignal.abort() }
-				)
+				assert.throws(() => aborted.send("late"), CancelError, "unmounted")
+				await until(() => server.hits.get("ws-signal-closed") == 1)
+				const never = create().ws("/ws", { key: "ws-aborted" }, { signal: AbortSignal.abort() })
 				assert.equal(never.status, "closed")
 				assert.deepEqual(await take(never, 1), [])
 				assert.isUndefined(server.hits.get("ws-aborted"))
@@ -139,74 +94,30 @@ describe(
 				assert.equal(ended.length, 1)
 				assert.equal(normal.status, "idle")
 				const again = await take(normal, 1)
-				assert.equal(
-					/** @type {{ count: number }} */(again[0])/**/.count,
-					2
-				)
+				assert.equal(/** @type {{ count: number }} */(again[0])/**/.count, 2)
 				normal.cancel()
 				/** @type {unknown[]} */
 				const errors = []
-				const reporting = create(
-					{
-						on: {
-							error: error => void errors.push(error)
-						}
-					}
-				)
-				const refused = await failure(
-					reporting.ws(
-						"/ws",
-						{
-							code: 4001,
-							fail: 1,
-							key: "ws-4001"
-						}
-					)
-				)
+				const reporting = create({ on: { error: error => void errors.push(error) } })
+				const refused = await failure(reporting.ws("/ws", { code: 4001, fail: 1, key: "ws-4001" }))
 				assert.instanceOf(refused, SocketError)
-				assert.equal(
-					/** @type {SocketError} */(refused)/**/.code,
-					4001
-				)
-				assert.equal(
-					/** @type {SocketError} */(refused)/**/.reason,
-					"failed 1"
-				)
+				assert.equal(/** @type {SocketError} */(refused)/**/.code, 4001)
+				assert.equal(/** @type {SocketError} */(refused)/**/.reason, "failed 1")
 				assert.equal(server.hits.get("ws-4001"), 1)
 				assert.deepEqual(errors, [ refused ])
-				const restarted = api.ws(
-					"/ws",
-					{
-						code: 1012,
-						fail: 2,
-						key: "ws-1012"
-					},
-					{ reconnect: { delay: () => 1 } }
-				)
+				const restarted = api.ws("/ws", { code: 1012, fail: 2, key: "ws-1012" }, { reconnect: { delay: () => 1 } })
 				const welcome = await take(restarted, 1)
-				assert.equal(
-					/** @type {{ count: number }} */(welcome[0])/**/.count,
-					3
-				)
+				assert.equal(/** @type {{ count: number }} */(welcome[0])/**/.count, 3)
 				restarted.cancel()
 				const flapping = await failure(
 					api.ws(
 						"/ws",
-						{
-							code: 1012,
-							fail: 5,
-							key: "ws-flapping"
-						},
-						{
-							reconnect: { count: 1, delay: () => 1 }
-						}
+						{ code: 1012, fail: 5, key: "ws-flapping" },
+						{ reconnect: { count: 1, delay: () => 1 } }
 					)
 				)
 				assert.instanceOf(flapping, SocketError)
-				assert.equal(
-					server.hits.get("ws-flapping"),
-					2
-				)
+				assert.equal(server.hits.get("ws-flapping"), 2)
 			}
 		)
 		it(
@@ -231,9 +142,7 @@ describe(
 					 */
 					constructor(url, protocols) {
 						created.push([ url, protocols ])
-						queueMicrotask(
-							() => this.onclose?.({ code: 4003, reason: "fake" })
-						)
+						queueMicrotask(() => this.onclose?.({ code: 4003, reason: "fake" }))
 					}
 					close() {}
 					send() {}
@@ -242,9 +151,7 @@ describe(
 					{
 						WebSocket: FakeSocket,
 						base: "https://api.example.com/v1?app=web",
-						query: params => new URLSearchParams(
-							/** @type {Record<string, string>} */(params)/**/
-						)
+						query: params => new URLSearchParams(/** @type {Record<string, string>} */(params)/**/)
 							.toString()
 					}
 				)
@@ -252,59 +159,33 @@ describe(
 					api.ws(
 						"/rooms/:id",
 						{ id: "a b", q: "1" },
-						{
-							params: async () => ({ token: "t" }),
-							protocols: [ "chat" ]
-						}
+						{ params: async () => ({ token: "t" }), protocols: [ "chat" ] }
 					)
 				)
 				assert.instanceOf(error, SocketError)
 				assert.deepEqual(
 					created,
-					[
-						[
-							"wss://api.example.com/v1/rooms/a%20b?app=web&token=t&q=1",
-							[ "chat" ]
-						]
-					]
+					[ [ "wss://api.example.com/v1/rooms/a%20b?app=web&token=t&q=1", [ "chat" ] ] ]
 				)
 				await failure(
 					http({ WebSocket: FakeSocket })
 						.ws("ws://example.com/live")
 				)
-				assert.equal(
-					created[1]?.[0],
-					"ws://example.com/live"
-				)
+				assert.equal(created[1]?.[0], "ws://example.com/live")
 				assert.isUndefined(created[1]?.[1])
-				vi.stubGlobal(
-					"location",
-					{
-						href: "http://app.example.com/page"
-					}
-				)
+				vi.stubGlobal("location", { href: "http://app.example.com/page" })
 				await failure(
-					http(
-						{
-							WebSocket: FakeSocket,
-							base: "/api"
-						}
-					)
+					http({ WebSocket: FakeSocket, base: "/api" })
 						.ws("/live")
 				)
-				assert.equal(
-					created[2]?.[0],
-					"ws://app.example.com/api/live"
-				)
+				assert.equal(created[2]?.[0], "ws://app.example.com/api/live")
 				vi.unstubAllGlobals()
 				const relative = await failure(
 					http({ WebSocket: FakeSocket })
 						.ws("/live")
 				)
 				assert.instanceOf(relative, TypeError)
-				const missing = await failure(
-					api.ws("/rooms/:id", { id: "" })
-				)
+				const missing = await failure(api.ws("/rooms/:id", { id: "" }))
 				assert.instanceOf(missing, TypeError)
 				vi.stubGlobal("WebSocket", void 0)
 				const unavailable = await failure(
@@ -312,10 +193,7 @@ describe(
 						.ws("/live")
 				)
 				assert.instanceOf(unavailable, TypeError)
-				assert.match(
-					/** @type {TypeError} */(unavailable)/**/.message,
-					/WebSocket/
-				)
+				assert.match(/** @type {TypeError} */(unavailable)/**/.message, /WebSocket/)
 			}
 		)
 		it(
@@ -323,39 +201,21 @@ describe(
 			async () => {
 				/** @type {unknown[]} */
 				const errors = []
-				const api = create(
-					{
-						on: {
-							error: error => void errors.push(error)
-						}
-					}
-				)
+				const api = create({ on: { error: error => void errors.push(error) } })
 				const socket = api.ws(
 					"/ws",
-					{
-						code: 1008,
-						fail: 1,
-						key: "ws-secret"
-					},
-					{
-						params: () => ({ token: "SECRET" })
-					}
+					{ code: 1008, fail: 1, key: "ws-secret" },
+					{ params: () => ({ token: "SECRET" }) }
 				)
 				const refused = await failure(socket)
 				assert.instanceOf(refused, SocketError)
 				assert.deepEqual(errors, [ refused ])
 				const { url } = /** @type {SocketError} */(refused)/**/.request
 				assert.notInclude(url, "SECRET")
-				assert.match(
-					url,
-					/^ws:.*\/ws\?token=\*\*\*&.*key=ws-secret/
-				)
+				assert.match(url, /^ws:.*\/ws\?token=\*\*\*&.*key=ws-secret/)
 				assert.equal(socket.status, "idle")
 				const welcome = await take(socket, 1)
-				assert.include(
-					/** @type {{ url: string }} */(welcome[0])/**/.url,
-					"token=SECRET"
-				)
+				assert.include(/** @type {{ url: string }} */(welcome[0])/**/.url, "token=SECRET")
 				socket.cancel()
 			}
 		)
@@ -367,19 +227,12 @@ describe(
 					controlled()
 					/** @type {{ reject: (error: unknown) => void, resolve: (value: unknown) => void }[]} */
 					const parsing = []
-					const socket = http(
-						{
-							WebSocket: ControlledSocket,
-							base: "https://api.example.com"
-						}
-					)
+					const socket = http({ WebSocket: ControlledSocket, base: "https://api.example.com" })
 						.ws(
 							"/live",
 							{},
 							{
-								parse: () => new Promise(
-									(resolve, reject) => void parsing.push({ reject, resolve })
-								)
+								parse: () => new Promise((resolve, reject) => void parsing.push({ reject, resolve }))
 							}
 						)
 					const resolving_reader = socket[Symbol.asyncIterator]()
@@ -390,20 +243,14 @@ describe(
 					await vi.advanceTimersByTimeAsync(0)
 					await resolving_reader.return?.()
 					parsing[0]?.resolve("one")
-					assert.deepEqual(
-						await resolving,
-						{ done: true, value: void 0 }
-					)
+					assert.deepEqual(await resolving, { done: true, value: void 0 })
 					const rejecting_reader = socket[Symbol.asyncIterator]()
 					const rejecting = rejecting_reader.next()
 					socket_at(0).onmessage?.({ data: "2" })
 					await vi.advanceTimersByTimeAsync(0)
 					await rejecting_reader.return?.()
 					parsing[1]?.reject(Error("invalid"))
-					assert.deepEqual(
-						await rejecting,
-						{ done: true, value: void 0 }
-					)
+					assert.deepEqual(await rejecting, { done: true, value: void 0 })
 					socket.cancel()
 				} finally {
 					vi.useRealTimers()
@@ -423,22 +270,11 @@ describe(
 				await until(() => handled.length == 3)
 				assert.deepEqual(
 					handled,
-					[
-						{
-							count: 1,
-							protocol: "",
-							url: "/ws?key=ws-flow"
-						},
-						{ n: 1 },
-						{ n: 2 }
-					]
+					[ { count: 1, protocol: "", url: "/ws?key=ws-flow" }, { n: 1 }, { n: 2 } ]
 				)
 				run.cancel()
 				socket.send({ n: 3 })
-				assert.deepEqual(
-					await take(socket, 1),
-					[ { n: 3 } ]
-				)
+				assert.deepEqual(await take(socket, 1), [ { n: 3 } ])
 				assert.equal(handled.length, 3)
 				socket.cancel()
 				/**
@@ -458,52 +294,25 @@ describe(
 				const socket = api.ws(
 					"/ws",
 					{ key: "ws-heartbeat" },
-					{
-						heartbeat: {
-							interval: 10,
-							message: { type: "ping" }
-						}
-					}
+					{ heartbeat: { interval: 10, message: { type: "ping" } } }
 				)
 				const messages = await take(socket, 3)
-				assert.deepEqual(
-					messages.slice(1),
-					[
-						{ type: "ping" },
-						{ type: "ping" }
-					]
-				)
+				assert.deepEqual(messages.slice(1), [ { type: "ping" }, { type: "ping" } ])
 				socket.cancel()
-				const heartbeat = {
-					interval: 10,
-					message: "ping",
-					timeout: 20
-				}
-				const silent = api.ws(
-					"/ws",
-					{ key: "ws-silent", silent: 1 },
-					{ heartbeat, reconnect: false }
-				)
+				const heartbeat = { interval: 10, message: "ping", timeout: 20 }
+				const silent = api.ws("/ws", { key: "ws-silent", silent: 1 }, { heartbeat, reconnect: false })
 				const error = await failure(silent)
 				assert.instanceOf(error, TimeoutError)
-				assert.equal(
-					/** @type {TimeoutError} */(error)/**/.timeout,
-					20
-				)
+				assert.equal(/** @type {TimeoutError} */(error)/**/.timeout, 20)
 				assert.equal(server.hits.get("ws-silent"), 1)
 				assert.equal(silent.status, "idle")
 				const revived = api.ws(
 					"/ws",
 					{ key: "ws-revived", silent: 1 },
-					{
-						heartbeat,
-						reconnect: { delay: () => 1 }
-					}
+					{ heartbeat, reconnect: { delay: () => 1 } }
 				)
 				const reading = take(revived, 1)
-				await until(
-					() => Number(server.hits.get("ws-revived")) >= 3
-				)
+				await until(() => Number(server.hits.get("ws-revived")) >= 3)
 				revived.cancel()
 				assert.deepEqual(await reading, [])
 			}
@@ -517,13 +326,7 @@ describe(
 				/** @type {unknown[]} */
 				const seen = []
 				const reading = (async () => {
-					for await (const message of latest(
-						lines,
-						line => api.ws(
-							"/ws",
-							{ key: "ws-latest-" + line }
-						)
-					)) {
+					for await (const message of latest(lines, line => api.ws("/ws", { key: "ws-latest-" + line }))) {
 						seen.push(message)
 						if (seen.length == 2) {
 							break
@@ -533,13 +336,9 @@ describe(
 				lines.send("a")
 				await until(() => seen.length == 1)
 				lines.send("b")
-				await until(
-					() => server.hits.get("ws-latest-a-closed") == 1
-				)
+				await until(() => server.hits.get("ws-latest-a-closed") == 1)
 				await reading
-				await until(
-					() => server.hits.get("ws-latest-b-closed") == 1
-				)
+				await until(() => server.hits.get("ws-latest-b-closed") == 1)
 			}
 		)
 		it(
@@ -548,12 +347,7 @@ describe(
 				vi.useFakeTimers()
 				try {
 					controlled()
-					const socket = http(
-						{
-							WebSocket: ControlledSocket,
-							base: "https://api.example.com"
-						}
-					)
+					const socket = http({ WebSocket: ControlledSocket, base: "https://api.example.com" })
 						.ws("/live")
 					const reader = socket[Symbol.asyncIterator]()
 					const first = reader.next()
@@ -561,10 +355,7 @@ describe(
 					socket_at(0).accept()
 					socket_at(0).onmessage?.({ data: "1" })
 					socket_at(0).onmessage?.({ data: "2" })
-					assert.deepEqual(
-						await first,
-						{ done: false, value: 1 }
-					)
+					assert.deepEqual(await first, { done: false, value: 1 })
 					/** @type {unknown[]} */
 					const rest = []
 					for await (const message of /** @type {AsyncIterable<unknown>} */(/** @type {unknown} */(reader))/**/) {
@@ -572,10 +363,7 @@ describe(
 						break
 					}
 					assert.deepEqual(rest, [ 2 ])
-					assert.deepEqual(
-						await reader.return?.(),
-						{ done: true, value: void 0 }
-					)
+					assert.deepEqual(await reader.return?.(), { done: true, value: void 0 })
 					socket.cancel()
 				} finally {
 					vi.useRealTimers()
@@ -585,64 +373,37 @@ describe(
 		it(
 			"limit",
 			async () => {
-				const socket = create().ws(
-					"/ws",
-					{ key: "ws-limit" },
-					{ limit: 2 }
-				)
+				const socket = create().ws("/ws", { key: "ws-limit" }, { limit: 2 })
 				const reader = socket[Symbol.asyncIterator]()
 				await reader.next()
 				for (let n = 1; n <= 5; n++) {
 					socket.send({ n })
 				}
-				await until(
-					() => server.hits.get("ws-limit-received") == 5
-				)
-				await new Promise(
-					resolve => setTimeout(resolve, 100)
-				)
-				assert.deepEqual(
-					(await reader.next()).value,
-					{ n: 4 }
-				)
-				assert.deepEqual(
-					(await reader.next()).value,
-					{ n: 5 }
-				)
+				await until(() => server.hits.get("ws-limit-received") == 5)
+				await new Promise(resolve => setTimeout(resolve, 100))
+				assert.deepEqual((await reader.next()).value, { n: 4 })
+				assert.deepEqual((await reader.next()).value, { n: 5 })
 				socket.send({ n: 6 })
-				assert.deepEqual(
-					(await reader.next()).value,
-					{ n: 6 }
-				)
+				assert.deepEqual((await reader.next()).value, { n: 6 })
 				socket.cancel()
 			}
 		)
 		it(
 			"loop teardown",
 			async () => {
-				const socket = create().ws(
-					"/ws",
-					{ key: "ws-teardown", silent: 1 }
-				)
+				const socket = create().ws("/ws", { key: "ws-teardown", silent: 1 })
 				const reader = socket[Symbol.asyncIterator]()
 				const waiting = reader.next()
 				waiting.catch(() => {})
-				await new Promise(
-					resolve => setTimeout(resolve, 50)
-				)
+				await new Promise(resolve => setTimeout(resolve, 50))
 				const released = await Promise.race(
 					[
 						/** @type {Promise<unknown>} */(reader.return?.() ?? Promise.resolve())/**/.then(() => "released"),
-						new Promise(
-							resolve => setTimeout(() => resolve("hung"), 500)
-						)
+						new Promise(resolve => setTimeout(() => resolve("hung"), 500))
 					]
 				)
 				assert.equal(released, "released")
-				assert.deepEqual(
-					await waiting,
-					{ done: true, value: void 0 }
-				)
+				assert.deepEqual(await waiting, { done: true, value: void 0 })
 				socket.cancel()
 			}
 		)
@@ -654,12 +415,7 @@ describe(
 				const socket = create().ws(
 					"/ws",
 					{ key: "ws-messages", room: 7 },
-					{
-						params: () => ({
-							token: String(tokens.push(tokens.length))
-						}),
-						protocols: "chat"
-					}
+					{ params: () => ({ token: String(tokens.push(tokens.length)) }), protocols: "chat" }
 				)
 				socket.send({ text: "queued" })
 				socket.send("plain")
@@ -669,52 +425,29 @@ describe(
 				assert.deepEqual(
 					messages.slice(0, 4),
 					[
-						{
-							count: 1,
-							protocol: "chat",
-							url: "/ws?token=1&key=ws-messages&room=7"
-						},
+						{ count: 1, protocol: "chat", url: "/ws?token=1&key=ws-messages&room=7" },
 						{ text: "queued" },
 						"plain",
 						42
 					]
 				)
 				assert.instanceOf(messages[4], ArrayBuffer)
-				assert.deepEqual(
-					[
-						...new Uint8Array(
-							/** @type {ArrayBuffer} */(messages[4])/**/
-						)
-					],
-					[ 1, 2, 3 ]
-				)
+				assert.deepEqual([ ...new Uint8Array(/** @type {ArrayBuffer} */(messages[4])/**/) ], [ 1, 2, 3 ])
 				assert.equal(socket.status, "open")
 				const second = take(socket, 2)
 				const third = take(socket, 1)
 				socket.send({ n: 1 })
 				socket.send({ n: 2 })
 				assert.deepEqual(await third, [ { n: 1 } ])
-				assert.deepEqual(
-					await second,
-					[ { n: 1 }, { n: 2 } ]
-				)
+				assert.deepEqual(await second, [ { n: 1 }, { n: 2 } ])
 				socket.send("drop")
-				await until(
-					() => socket.status == "connecting"
-				)
+				await until(() => socket.status == "connecting")
 				socket.send("after drop")
 				const reconnected = await take(socket, 2)
-				assert.include(
-					/** @type {{ url: string }} */(reconnected[0])/**/.url,
-					"token=2"
-				)
+				assert.include(/** @type {{ url: string }} */(reconnected[0])/**/.url, "token=2")
 				assert.equal(reconnected[1], "after drop")
 				socket.cancel()
-				const text = create().ws(
-					"/ws",
-					{ key: "ws-text" },
-					{ as: "text" }
-				)
+				const text = create().ws("/ws", { key: "ws-text" }, { as: "text" })
 				text.send({ a: 1 })
 				const raw = await take(text, 2)
 				assert.typeOf(raw[0], "string")
@@ -750,17 +483,13 @@ describe(
 				assert.equal(valid.length, 2)
 				assert.deepEqual(valid[1], { data: "good" })
 				assert.equal(parsed.status, "idle")
-				await until(
-					() => server.hits.get("ws-parse-closed") == 1
-				)
+				await until(() => server.hits.get("ws-parse-closed") == 1)
 				const awaited = create().ws(
 					"/ws",
 					{ key: "ws-async-parse" },
 					{
 						parse: async data => {
-							await new Promise(
-								resolve => setTimeout(resolve, data == "slow" ? 30 : 0)
-							)
+							await new Promise(resolve => setTimeout(resolve, data == "slow" ? 30 : 0))
 							if (data == "bad") {
 								throw TypeError("Invalid message")
 							}
@@ -784,13 +513,7 @@ describe(
 					rejected = error
 				}
 				assert.instanceOf(rejected, TypeError)
-				assert.deepEqual(
-					ordered.slice(1),
-					[
-						{ data: "slow" },
-						{ data: "fast" }
-					]
-				)
+				assert.deepEqual(ordered.slice(1), [ { data: "slow" }, { data: "fast" } ])
 				assert.equal(awaited.status, "idle")
 				const burst = create().ws(
 					"/ws",
@@ -804,19 +527,12 @@ describe(
 				)
 				const iterator = burst[Symbol.asyncIterator]()
 				await iterator.next()
-				const sent = Array.from(
-					{ length: 1100 },
-					(_, i) => String(i)
-				)
+				const sent = Array.from({ length: 1100 }, (_, i) => String(i))
 				for (const message of sent) {
 					burst.send(message)
 				}
-				await until(
-					() => server.hits.get("ws-burst-received") == 1100
-				)
-				await new Promise(
-					resolve => setTimeout(resolve, 50)
-				)
+				await until(() => server.hits.get("ws-burst-received") == 1100)
+				await new Promise(resolve => setTimeout(resolve, 50))
 				/** @type {unknown[]} */
 				const echoed = []
 				while (echoed.length < sent.length) {
@@ -839,39 +555,16 @@ describe(
 						{
 							WebSocket: ControlledSocket,
 							base: "https://api.example.com",
-							on: {
-								error: error => void errors.push(error)
-							}
+							on: { error: error => void errors.push(error) }
 						}
 					)
 					/** @type {((params: import("async-lube").QueryParams) => void)[]} */
 					const loaded = []
 					/** @type {((error: unknown) => void)[]} */
 					const failed = []
-					const resolved = api.ws(
-						"/live",
-						{},
-						{
-							params: () => new Promise(
-								resolve => void loaded.push(resolve)
-							)
-						}
-					)
-					const rejected = api.ws(
-						"/live",
-						{},
-						{
-							params: () => new Promise(
-								(_, reject) => void failed.push(reject)
-							)
-						}
-					)
-					const reading = Promise.all(
-						[
-							take(resolved, 1),
-							take(rejected, 1)
-						]
-					)
+					const resolved = api.ws("/live", {}, { params: () => new Promise(resolve => void loaded.push(resolve)) })
+					const rejected = api.ws("/live", {}, { params: () => new Promise((_, reject) => void failed.push(reject)) })
+					const reading = Promise.all([ take(resolved, 1), take(rejected, 1) ])
 					resolved.cancel()
 					rejected.cancel()
 					assert.deepEqual(await reading, [ [], [] ])
@@ -888,43 +581,23 @@ describe(
 		it(
 			"outbox",
 			async () => {
-				const socket = create().ws(
-					"/ws",
-					{ key: "ws-outbox" },
-					{ outbox: 2 }
-				)
+				const socket = create().ws("/ws", { key: "ws-outbox" }, { outbox: 2 })
 				for (let n = 1; n <= 5; n++) {
 					socket.send({ n })
 				}
 				const reader = socket[Symbol.asyncIterator]()
 				await reader.next()
-				assert.deepEqual(
-					(await reader.next()).value,
-					{ n: 4 }
-				)
-				assert.deepEqual(
-					(await reader.next()).value,
-					{ n: 5 }
-				)
+				assert.deepEqual((await reader.next()).value, { n: 4 })
+				assert.deepEqual((await reader.next()).value, { n: 5 })
 				socket.send({ n: 6 })
-				assert.deepEqual(
-					(await reader.next()).value,
-					{ n: 6 }
-				)
+				assert.deepEqual((await reader.next()).value, { n: 6 })
 				await reader.return?.()
-				const none = create().ws(
-					"/ws",
-					{ key: "ws-outbox-none" },
-					{ outbox: 0 }
-				)
+				const none = create().ws("/ws", { key: "ws-outbox-none" }, { outbox: 0 })
 				none.send({ n: 1 })
 				const messages = none[Symbol.asyncIterator]()
 				await messages.next()
 				none.send({ n: 2 })
-				assert.deepEqual(
-					(await messages.next()).value,
-					{ n: 2 }
-				)
+				assert.deepEqual((await messages.next()).value, { n: 2 })
 				none.cancel()
 				socket.cancel()
 			}
@@ -935,63 +608,27 @@ describe(
 				vi.useFakeTimers()
 				try {
 					controlled()
-					const api = http(
-						{
-							WebSocket: ControlledSocket,
-							base: "https://api.example.com"
-						}
-					)
+					const api = http({ WebSocket: ControlledSocket, base: "https://api.example.com" })
 					for (const [ options, message ] of /** @type {const} */([
+						[ { limt: 1 }, "Unknown ws option \"limt\"" ],
+						[ { limit: 0 }, "The limit of ws() must be a positive integer or Infinity" ],
+						[ { outbox: -1 }, "The outbox of ws() must be a non-negative integer or Infinity" ],
+						[ { as: "blob" }, "The as of ws() must be \"json\" or \"text\"" ],
 						[
-							{ limt: 1 },
-							"Unknown ws option \"limt\""
-						],
-						[
-							{ limit: 0 },
-							"The limit of ws() must be a positive integer or Infinity"
-						],
-						[
-							{ outbox: -1 },
-							"The outbox of ws() must be a non-negative integer or Infinity"
-						],
-						[
-							{ as: "blob" },
-							"The as of ws() must be \"json\" or \"text\""
-						],
-						[
-							{
-								heartbeat: { interval: 0, message: "ping" }
-							},
+							{ heartbeat: { interval: 0, message: "ping" } },
 							"The heartbeat interval of ws() must be positive milliseconds"
 						],
 						[
-							{
-								heartbeat: {
-									interval: 10,
-									message: "ping",
-									timout: 1
-								}
-							},
+							{ heartbeat: { interval: 10, message: "ping", timout: 1 } },
 							"Unknown ws option \"heartbeat.timout\""
 						],
-						[
-							{ reconnect: { cont: 1 } },
-							"Unknown ws option \"reconnect.cont\""
-						],
+						[ { reconnect: { cont: 1 } }, "Unknown ws option \"reconnect.cont\"" ],
 						[
 							{ reconnect: { count: -1 } },
 							"The reconnect count of ws() must be a non-negative integer or Infinity"
 						]
 					])/**/) {
-						assert.throws(
-							() => api.ws(
-								"/live",
-								{},
-								/** @type {never} */(options)/**/
-							),
-							TypeError,
-							message
-						)
+						assert.throws(() => api.ws("/live", {}, /** @type {never} */(options)/**/), TypeError, message)
 					}
 					assert.lengthOf(sockets, 0)
 					/** @type {unknown[][]} */
@@ -1015,18 +652,11 @@ describe(
 					}
 					assert.instanceOf(await refusing, NetworkError)
 					assert.lengthOf(sockets, 6)
-					assert.deepEqual(
-						delays.map(([ failures ]) => failures),
-						[ 1, 2, 3, 4, 5 ]
-					)
+					assert.deepEqual(delays.map(([ failures ]) => failures), [ 1, 2, 3, 4, 5 ])
 					assert.instanceOf(delays[0]?.[1], NetworkError)
 					assert.isAtLeast(Number(delays[0]?.[2]), 250)
 					assert.isAtMost(Number(delays[0]?.[2]), 500)
-					const opened = api.ws(
-						"/live",
-						{},
-						{ reconnect: { delay: 10 } }
-					)
+					const opened = api.ws("/live", {}, { reconnect: { delay: 10 } })
 					const opening = take(opened, 1)
 					await vi.advanceTimersByTimeAsync(0)
 					socket_at(6).accept()
@@ -1057,13 +687,7 @@ describe(
 			async () => {
 				/** @type {unknown[]} */
 				const reported = []
-				const api = create(
-					{
-						on: {
-							error: error => void reported.push(error)
-						}
-					}
-				)
+				const api = create({ on: { error: error => void reported.push(error) } })
 				/** @type {ConnectionStatus[]} */
 				const statuses = []
 				const rejected = api.ws(
@@ -1083,37 +707,14 @@ describe(
 					assert.instanceOf(each, NetworkError)
 				}
 				reported.length = 0
-				assert.deepEqual(
-					statuses,
-					[ "connecting", "idle" ]
-				)
-				const once = await failure(
-					api.ws(
-						"/ws-reject",
-						{ key: "ws-once" },
-						{ reconnect: false }
-					)
-				)
+				assert.deepEqual(statuses, [ "connecting", "idle" ])
+				const once = await failure(api.ws("/ws-reject", { key: "ws-once" }, { reconnect: false }))
 				assert.instanceOf(once, NetworkError)
 				assert.equal(server.hits.get("ws-once"), 1)
-				const stopped = await failure(
-					api.ws(
-						"/ws-reject",
-						{ key: "ws-stop" },
-						{
-							reconnect: { delay: () => void 0 }
-						}
-					)
-				)
+				const stopped = await failure(api.ws("/ws-reject", { key: "ws-stop" }, { reconnect: { delay: () => void 0 } }))
 				assert.instanceOf(stopped, NetworkError)
 				assert.equal(server.hits.get("ws-stop"), 1)
-				const hanging = await failure(
-					api.ws(
-						"/ws-hang",
-						{ key: "ws-hang" },
-						{ reconnect: false, timeout: 30 }
-					)
-				)
+				const hanging = await failure(api.ws("/ws-hang", { key: "ws-hang" }, { reconnect: false, timeout: 30 }))
 				assert.instanceOf(hanging, TimeoutError)
 				let token_calls = 0
 				const offline_token = api.ws(
@@ -1122,10 +723,7 @@ describe(
 					{
 						params: async () => {
 							if (++token_calls == 1) {
-								throw new NetworkError(
-									TypeError("fetch failed"),
-									{ method: "POST", url: "/token" }
-								)
+								throw new NetworkError(TypeError("fetch failed"), { method: "POST", url: "/token" })
 							}
 							return { token: "t" }
 						},
@@ -1134,24 +732,14 @@ describe(
 				)
 				assert.deepEqual(
 					await take(offline_token, 1),
-					[
-						{
-							count: 1,
-							protocol: "",
-							url: "/ws?token=t&key=ws-token"
-						}
-					]
+					[ { count: 1, protocol: "", url: "/ws?token=t&key=ws-token" } ]
 				)
 				offline_token.cancel()
 				const slow_token = await failure(
 					api.ws(
 						"/ws",
 						{ key: "ws-slow-token" },
-						{
-							params: () => new Promise(() => void 0),
-							reconnect: false,
-							timeout: 30
-						}
+						{ params: () => new Promise(() => void 0), reconnect: false, timeout: 30 }
 					)
 				)
 				assert.instanceOf(slow_token, TimeoutError)
@@ -1169,21 +757,14 @@ describe(
 				)
 				assert.instanceOf(invalid_token, TypeError)
 				const backoff = create({ timeout: 30 })
-					.ws(
-						"/ws-hang",
-						{ key: "ws-backoff" }
-					)
+					.ws("/ws-hang", { key: "ws-backoff" })
 				const reading = take(backoff, 1)
-				await until(
-					() => server.hits.get("ws-backoff") == 2
-				)
+				await until(() => server.hits.get("ws-backoff") == 2)
 				backoff.cancel()
 				assert.deepEqual(await reading, [])
 				const sender = api.ws("/ws", { key: "ws-sender" })
 				sender.send("hello")
-				await until(
-					() => server.hits.get("ws-sender-received") == 1
-				)
+				await until(() => server.hits.get("ws-sender-received") == 1)
 				sender.cancel()
 			}
 		)
@@ -1193,15 +774,8 @@ describe(
 				vi.useFakeTimers()
 				try {
 					const online = controlled()
-					const api = http(
-						{
-							WebSocket: ControlledSocket,
-							base: "https://api.example.com"
-						}
-					)
-					const options = {
-						reconnect: { count: 1, delay: () => 60000 }
-					}
+					const api = http({ WebSocket: ControlledSocket, base: "https://api.example.com" })
+					const options = { reconnect: { count: 1, delay: () => 60000 } }
 					const socket = api.ws("/live", {}, options)
 					const reading = failure(socket)
 					socket.send("a")
@@ -1240,13 +814,7 @@ describe(
 					assert.equal(stable.status, "idle")
 					assert.equal(online.length, 0)
 					assert.equal(sockets.length, 4)
-					const chatty = api.ws(
-						"/live",
-						{},
-						{
-							reconnect: { count: 2, delay: () => 1000 }
-						}
-					)
+					const chatty = api.ws("/live", {}, { reconnect: { count: 2, delay: () => 1000 } })
 					const chatty_reading = failure(chatty)
 					for (let index = 4; index < 7; index++) {
 						await vi.advanceTimersByTimeAsync(index == 4 ? 0 : 1000)
@@ -1254,10 +822,7 @@ describe(
 						socket_at(index).onmessage?.({ data: "hi" })
 						socket_at(index).drop(1012)
 					}
-					assert.instanceOf(
-						await chatty_reading,
-						SocketError
-					)
+					assert.instanceOf(await chatty_reading, SocketError)
 					assert.equal(sockets.length, 7)
 				} finally {
 					vi.useRealTimers()
@@ -1271,10 +836,7 @@ describe(
 			const online = []
 			vi.stubGlobal(
 				"addEventListener",
-				(
-					/** @type {string} */ type,
-					/** @type {() => void} */ listener
-				) => {
+				(/** @type {string} */ type, /** @type {() => void} */ listener) => {
 					if (type == "online") {
 						online.push(listener)
 					}
@@ -1282,10 +844,7 @@ describe(
 			)
 			vi.stubGlobal(
 				"removeEventListener",
-				(
-					/** @type {string} */ type,
-					/** @type {() => void} */ listener
-				) => {
+				(/** @type {string} */ type, /** @type {() => void} */ listener) => {
 					if (type == "online") {
 						online.splice(online.indexOf(listener), 1)
 					}
@@ -1298,9 +857,7 @@ describe(
 		 * @returns {import("async-lube").Http}
 		 */
 		function create(config) {
-			return http(
-				{ base: server.base, ...config }
-			)
+			return http({ base: server.base, ...config })
 		}
 		/**
 		 * @param {AsyncIterable<unknown>} socket
@@ -1351,9 +908,7 @@ describe(
 				if (Date.now() - started > 2000) {
 					assert.fail("Timed out")
 				}
-				await new Promise(
-					resolve => setTimeout(resolve, 5)
-				)
+				await new Promise(resolve => setTimeout(resolve, 5))
 			}
 		}
 	}

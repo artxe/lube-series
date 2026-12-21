@@ -1,30 +1,8 @@
 /** @import { FuzzEnd, FuzzEvent, FuzzInner, FuzzLeaf, FuzzLoop, FuzzSource, FuzzSpec, FuzzTimed } from "./private.js" */
-import {
-	advance,
-	install,
-	pending_timers,
-	rng,
-	time,
-	uninstall
-} from "./sim/clock.js"
+import { advance, install, pending_timers, rng, time, uninstall } from "./sim/clock.js"
 import { catch_unhandled, sim_seeds, within } from "./sim/seeds.js"
-import {
-	buffer,
-	channel,
-	debounce,
-	latest,
-	merge,
-	share,
-	throttle,
-	until
-} from "async-lube"
-import {
-	afterAll,
-	assert,
-	beforeAll,
-	describe,
-	it
-} from "vitest"
+import { buffer, channel, debounce, latest, merge, share, throttle, until } from "async-lube"
+import { afterAll, assert, beforeAll, describe, it } from "vitest"
 /**
  * @param {number[]} gaps
  * @returns {number[]}
@@ -50,9 +28,7 @@ function flatten(value) {
  * @returns {string}
  */
 function format(events) {
-	return events.map(
-		event => `${event.t}=${JSON.stringify(event.v)}`
-	)
+	return events.map(event => `${event.t}=${JSON.stringify(event.v)}`)
 		.join(" ")
 }
 /**
@@ -74,15 +50,7 @@ async function fuzz_stream(seed, unhandled) {
 	const timers = []
 	let names = 0
 	let tie = false
-	const mode = random.pick(
-		/** @type {const} */([
-			"fast",
-			"fast",
-			"fast",
-			"slow",
-			"share2"
-		])/**/
-	)
+	const mode = random.pick(/** @type {const} */([ "fast", "fast", "fast", "slow", "share2" ])/**/)
 	const spec = generate(between(1, 4))
 	const limit = random.chance(0.3) ? between(0, 5) : Infinity
 	const slowest = between(1, 40)
@@ -91,13 +59,7 @@ async function fuzz_stream(seed, unhandled) {
 	const source = mode == "share2" ? share(stream) : stream
 	/** @type {FuzzLoop[]} */
 	const loops = limits.map(
-		() => ({
-			end: { kind: "hang", t: NaN },
-			events: [],
-			forced: false,
-			reader: void 0,
-			throws: 0
-		})
+		() => ({ end: { kind: "hang", t: NaN }, events: [], forced: false, reader: void 0, throws: 0 })
 	)
 	const running = loops.map(
 		(loop, index) => consume(
@@ -131,21 +93,15 @@ async function fuzz_stream(seed, unhandled) {
 	}
 	await advance(1)
 	if (settled.includes(false)) {
-		problems.push(
-			"a pending next() did not settle after return()"
-		)
+		problems.push("a pending next() did not settle after return()")
 	}
-	const ended = Math.max(
-		...loops.map(loop => loop.end.t)
-	)
+	const ended = Math.max(...loops.map(loop => loop.end.t))
 	for (const timer of timers) {
 		clearTimeout(timer)
 	}
 	for (const [ index, loop ] of loops.entries()) {
 		if (loop.throws > 1) {
-			problems.push(
-				`loop ${index} threw ${loop.throws} times`
-			)
+			problems.push(`loop ${index} threw ${loop.throws} times`)
 		}
 		/** @type {Set<string>} */
 		const seen = new Set()
@@ -154,27 +110,19 @@ async function fuzz_stream(seed, unhandled) {
 		for (const event of loop.events) {
 			for (const value of flatten(event.v)) {
 				if (seen.has(value)) {
-					problems.push(
-						`loop ${index} got ${value} twice`
-					)
+					problems.push(`loop ${index} got ${value} twice`)
 				}
 				seen.add(value)
 				const [ leaf, position ] = value.split(":")
 				const before = last.get(String(leaf)) ?? -1
 				if (Number(position) <= before) {
-					problems.push(
-						`loop ${index} got ${value} after position ${before}`
-					)
+					problems.push(`loop ${index} got ${value} after position ${before}`)
 				}
 				last.set(String(leaf), Number(position))
 			}
 		}
-		if (loop.end.kind == "error" && ![ ...errors.values() ].includes(
-			/** @type {Error} */(loop.end.error)/**/
-		)) {
-			problems.push(
-				`loop ${index} failed with ${String(loop.end.error)}`
-			)
+		if (loop.end.kind == "error" && ![ ...errors.values() ].includes(/** @type {Error} */(loop.end.error)/**/)) {
+			problems.push(`loop ${index} failed with ${String(loop.end.error)}`)
 		}
 	}
 	for (const leaf of leaves) {
@@ -185,9 +133,7 @@ async function fuzz_stream(seed, unhandled) {
 		}
 	}
 	if (pending_timers()) {
-		problems.push(
-			`${pending_timers()} timers left`
-		)
+		problems.push(`${pending_timers()} timers left`)
 	}
 	if (unhandled.length > unhandled_before) {
 		problems.push(
@@ -200,9 +146,7 @@ async function fuzz_stream(seed, unhandled) {
 	if (mode != "slow" && !tie) {
 		for (const [ index, loop ] of loops.entries()) {
 			const most = /** @type {number} */(limits[index])/**/
-			const wanted = format(
-				expected.events.slice(0, most + 1)
-			)
+			const wanted = format(expected.events.slice(0, most + 1))
 			const got = format(loop.events)
 			if (wanted != got) {
 				problems.push(
@@ -217,9 +161,7 @@ async function fuzz_stream(seed, unhandled) {
 						`loop ${index} ended with ${loop.end.kind}@${loop.end.t}, expected ${kind}@${expected.end.t}`
 					)
 				} else if (kind != "hang" && expected.end.t != loop.end.t) {
-					problems.push(
-						`loop ${index} ended at ${loop.end.t}, expected ${expected.end.t}`
-					)
+					problems.push(`loop ${index} ended at ${loop.end.t}, expected ${expected.end.t}`)
 				} else if (kind == "error" && expected.end.error !== loop.end.error) {
 					problems.push(
 						`loop ${index} failed with ${String(loop.end.error)}, expected ${String(expected.end.error)}`
@@ -229,11 +171,7 @@ async function fuzz_stream(seed, unhandled) {
 		}
 	}
 	return problems.length
-		? [
-			`mode ${mode} limit ${limit}`,
-			show(spec),
-			...problems
-		]
+		? [ `mode ${mode} limit ${limit}`, show(spec), ...problems ]
 		: []
 	/**
 	 * @param {number} low
@@ -257,10 +195,7 @@ async function fuzz_stream(seed, unhandled) {
 			return debounce(build(shape.child), shape.ms)
 		case "latest": {
 			let count = 0
-			return latest(
-				build(shape.child),
-				() => make_inner(shape.inner, count++)
-			)
+			return latest(build(shape.child), () => make_inner(shape.inner, count++))
 		}
 		case "merge":
 			return merge(...shape.children.map(build))
@@ -271,10 +206,7 @@ async function fuzz_stream(seed, unhandled) {
 		case "throttle":
 			return throttle(build(shape.child), shape.ms)
 		case "until":
-			return until(
-				build(shape.child),
-				make_source(shape.stop, "")
-			)
+			return until(build(shape.child), make_source(shape.stop, ""))
 		}
 	}
 	/**
@@ -305,26 +237,16 @@ async function fuzz_stream(seed, unhandled) {
 				}
 				const delay = pause()
 				if (delay > 0) {
-					await new Promise(
-						resolve => schedule(
-							now() + delay,
-							() => resolve(void 0)
-						)
-					)
+					await new Promise(resolve => schedule(now() + delay, () => resolve(void 0)))
 				}
 			}
 		} catch (error) {
 			loop.throws++
 			loop.end = { error, kind: "error", t: now() }
 			const again = await reader.next()
-				.then(
-					step => step.done ? "" : "a value",
-					() => "a second error"
-				)
+				.then(step => step.done ? "" : "a value", () => "a second error")
 			if (again) {
-				problems.push(
-					`next() after the error gave ${again}`
-				)
+				problems.push(`next() after the error gave ${again}`)
 			}
 		}
 	}
@@ -362,10 +284,7 @@ async function fuzz_stream(seed, unhandled) {
 		case "throttle":
 			return expect_throttle(expect(shape.child), shape.ms)
 		case "until":
-			return expect_until(
-				expect(shape.child),
-				expect_source(shape.stop, 0, "")
-			)
+			return expect_until(expect(shape.child), expect_source(shape.stop, 0, ""))
 		}
 	}
 	/**
@@ -397,9 +316,7 @@ async function fuzz_stream(seed, unhandled) {
 			batch = []
 		}
 		if (upstream.end.kind != "never" && batch.length) {
-			events.push(
-				{ t: upstream.end.t, v: batch }
-			)
+			events.push({ t: upstream.end.t, v: batch })
 		}
 		return { end: upstream.end, events }
 	}
@@ -427,9 +344,7 @@ async function fuzz_stream(seed, unhandled) {
 			held = void 0
 		}
 		if (upstream.end.kind != "never" && held) {
-			events.push(
-				{ t: upstream.end.t, v: held.v }
-			)
+			events.push({ t: upstream.end.t, v: held.v })
 		}
 		return { end: upstream.end, events }
 	}
@@ -455,31 +370,17 @@ async function fuzz_stream(seed, unhandled) {
 		case "promise":
 			return inner.fail
 				? {
-					end: {
-						error: error_of(inner.name + tag),
-						kind: "error",
-						t: start + inner.dt
-					},
+					end: { error: error_of(inner.name + tag), kind: "error", t: start + inner.dt },
 					events: []
 				}
 				: {
 					end: { kind: "end", t: start + inner.dt },
-					events: [
-						{
-							t: start + inner.dt,
-							v: `${inner.name}${tag}:0`
-						}
-					]
+					events: [ { t: start + inner.dt, v: `${inner.name}${tag}:0` } ]
 				}
 		case "value":
 			return {
 				end: { kind: "end", t: start },
-				events: [
-					{
-						t: start,
-						v: `${inner.name}${tag}:0`
-					}
-				]
+				events: [ { t: start, v: `${inner.name}${tag}:0` } ]
 			}
 		}
 	}
@@ -497,17 +398,12 @@ async function fuzz_stream(seed, unhandled) {
 		/** @type {FuzzEnd | undefined} */
 		let last
 		for (const [ count, value ] of outer.events.entries()) {
-			const stop = Math.min(
-				outer.events[count + 1]?.t ?? Infinity,
-				outer_error?.t ?? Infinity
-			)
+			const stop = Math.min(outer.events[count + 1]?.t ?? Infinity, outer_error?.t ?? Infinity)
 			const run = expect_inner(inner, value.t, count)
 			if (run.events.some(event => event.t == stop) || run.end.t == stop) {
 				tie = true
 			}
-			events.push(
-				...run.events.filter(event => event.t < stop)
-			)
+			events.push(...run.events.filter(event => event.t < stop))
 			if (run.end.kind == "error" && run.end.t < stop && (!failure || run.end.t < failure.t)) {
 				failure = run.end
 			}
@@ -522,10 +418,7 @@ async function fuzz_stream(seed, unhandled) {
 			return { end: failure, events }
 		}
 		if (outer.end.kind == "never") {
-			return {
-				end: { kind: "never", t: Infinity },
-				events
-			}
+			return { end: { kind: "never", t: Infinity }, events }
 		}
 		if (!last) {
 			return { end: outer.end, events }
@@ -533,13 +426,7 @@ async function fuzz_stream(seed, unhandled) {
 		if (last.kind == "never") {
 			return { end: last, events }
 		}
-		return {
-			end: {
-				kind: "end",
-				t: Math.max(outer.end.t, last.t)
-			},
-			events
-		}
+		return { end: { kind: "end", t: Math.max(outer.end.t, last.t) }, events }
 	}
 	/**
 	 * @param {FuzzTimed[]} sources
@@ -569,28 +456,16 @@ async function fuzz_stream(seed, unhandled) {
 			}
 		}
 		const events = sources.flatMap(upstream => upstream.events)
-			.filter(
-				event => !failure || event.t <= failure.t
-			)
+			.filter(event => !failure || event.t <= failure.t)
 			.sort((a, b) => a.t - b.t)
 		if (failure) {
 			return { end: failure, events }
 		}
-		if (sources.some(
-			upstream => upstream.end.kind == "never"
-		)) {
-			return {
-				end: { kind: "never", t: Infinity },
-				events
-			}
+		if (sources.some(upstream => upstream.end.kind == "never")) {
+			return { end: { kind: "never", t: Infinity }, events }
 		}
 		return {
-			end: {
-				kind: "end",
-				t: Math.max(
-					...sources.map(upstream => upstream.end.t)
-				)
-			},
+			end: { kind: "end", t: Math.max(...sources.map(upstream => upstream.end.t)) },
 			events
 		}
 	}
@@ -608,17 +483,8 @@ async function fuzz_stream(seed, unhandled) {
 				? { kind: "never", t: Infinity }
 				: shape.term.kind == "end"
 					? { kind: "end", t: at }
-					: {
-						error: error_of(shape.name + tag),
-						kind: "error",
-						t: at
-					},
-			events: times.map(
-				(t, index) => ({
-					t: start + t,
-					v: `${shape.name}${tag}:${index}`
-				})
-			)
+					: { error: error_of(shape.name + tag), kind: "error", t: at },
+			events: times.map((t, index) => ({ t: start + t, v: `${shape.name}${tag}:${index}` }))
 		}
 	}
 	/**
@@ -644,9 +510,7 @@ async function fuzz_stream(seed, unhandled) {
 		}
 		reach(upstream.end.t, false)
 		if (upstream.end.kind != "never" && held) {
-			events.push(
-				{ t: upstream.end.t, v: held.v }
-			)
+			events.push({ t: upstream.end.t, v: held.v })
 		}
 		return { end: upstream.end, events }
 		/**
@@ -675,10 +539,7 @@ async function fuzz_stream(seed, unhandled) {
 	 * @returns {FuzzTimed}
 	 */
 	function expect_until(upstream, stop) {
-		const at = Math.min(
-			stop.events[0]?.t ?? Infinity,
-			stop.end.kind == "never" ? Infinity : stop.end.t
-		)
+		const at = Math.min(stop.events[0]?.t ?? Infinity, stop.end.kind == "never" ? Infinity : stop.end.t)
 		if (upstream.events.some(event => event.t == at) || upstream.end.t == at) {
 			tie = true
 		}
@@ -690,15 +551,9 @@ async function fuzz_stream(seed, unhandled) {
 			return { end: stop.end, events }
 		}
 		if (at < Infinity) {
-			return {
-				end: { kind: "end", t: at },
-				events
-			}
+			return { end: { kind: "end", t: at }, events }
 		}
-		return {
-			end: { kind: "never", t: Infinity },
-			events
-		}
+		return { end: { kind: "never", t: Infinity }, events }
 	}
 	/** @returns {number} */
 	function gap() {
@@ -710,72 +565,34 @@ async function fuzz_stream(seed, unhandled) {
 	 */
 	function generate(depth) {
 		if (depth <= 0 || random.chance(0.25)) {
-			return generate_source(
-				6,
-				random.chance(0.3) ? "chan" : "src"
-			)
+			return generate_source(6, random.chance(0.3) ? "chan" : "src")
 		}
 		const k = random.pick(
-			/** @type {const} */([
-				"merge",
-				"merge",
-				"buffer",
-				"debounce",
-				"throttle",
-				"until",
-				"latest",
-				"share"
-			])/**/
+			/** @type {const} */([ "merge", "merge", "buffer", "debounce", "throttle", "until", "latest", "share" ])/**/
 		)
 		switch (k) {
 		case "buffer":
 		case "debounce":
 		case "throttle":
-			return {
-				child: generate(depth - 1),
-				k,
-				ms: between(1, 30)
-			}
+			return { child: generate(depth - 1), k, ms: between(1, 30) }
 		case "latest":
-			return {
-				child: generate(depth - 1),
-				inner: generate_inner(),
-				k
-			}
+			return { child: generate(depth - 1), inner: generate_inner(), k }
 		case "merge":
-			return {
-				children: Array.from(
-					{ length: between(2, 3) },
-					() => generate(depth - 1)
-				),
-				k
-			}
+			return { children: Array.from({ length: between(2, 3) }, () => generate(depth - 1)), k }
 		case "share":
 			return { child: generate(depth - 1), k }
 		case "until":
-			return {
-				child: generate(depth - 1),
-				k,
-				stop: generate_source(1, "src")
-			}
+			return { child: generate(depth - 1), k, stop: generate_source(1, "src") }
 		}
 	}
 	/** @returns {FuzzInner} */
 	function generate_inner() {
 		const roll = random.next()
 		if (roll < 0.4) {
-			return {
-				k: "isrc",
-				src: generate_source(4, "src")
-			}
+			return { k: "isrc", src: generate_source(4, "src") }
 		}
 		if (roll < 0.6) {
-			return {
-				dt: gap(),
-				fail: random.chance(0.2),
-				k: "promise",
-				name: `P${names++}`
-			}
+			return { dt: gap(), fail: random.chance(0.2), k: "promise", name: `P${names++}` }
 		}
 		if (roll < 0.7) {
 			return { k: "value", name: `V${names++}` }
@@ -783,9 +600,7 @@ async function fuzz_stream(seed, unhandled) {
 		return {
 			k: "iop",
 			ms: between(1, 20),
-			op: random.pick(
-				/** @type {const} */([ "buffer", "debounce", "throttle" ])/**/
-			),
+			op: random.pick(/** @type {const} */([ "buffer", "debounce", "throttle" ])/**/),
 			src: generate_source(4, "src")
 		}
 	}
@@ -797,10 +612,7 @@ async function fuzz_stream(seed, unhandled) {
 	function generate_source(most, k) {
 		const roll = random.next()
 		return {
-			gaps: Array.from(
-				{ length: between(0, most) },
-				() => k == "chan" ? gap() + 1 : gap()
-			),
+			gaps: Array.from({ length: between(0, most) }, () => k == "chan" ? gap() + 1 : gap()),
 			k,
 			name: `S${names++}`,
 			term: {
@@ -821,10 +633,7 @@ async function fuzz_stream(seed, unhandled) {
 		const values = channel()
 		const times = cumulate(shape.gaps)
 		for (const [ index, at ] of times.entries()) {
-			schedule(
-				at,
-				() => values.send(`${shape.name}:${index}`)
-			)
+			schedule(at, () => values.send(`${shape.name}:${index}`))
 		}
 		if (shape.term.kind != "never") {
 			schedule(
@@ -883,12 +692,7 @@ async function fuzz_stream(seed, unhandled) {
 			[Symbol.asyncIterator]() {
 				const start = now()
 				/** @type {FuzzLeaf} */
-				const leaf = {
-					finished: false,
-					name: shape.name + tag,
-					pending: false,
-					returned: void 0
-				}
+				const leaf = { finished: false, name: shape.name + tag, pending: false, returned: void 0 }
 				leaves.push(leaf)
 				const times = cumulate(shape.gaps)
 				const end_at = (times.at(-1) ?? 0) + shape.term.dt
@@ -903,9 +707,7 @@ async function fuzz_stream(seed, unhandled) {
 							return Promise.resolve({ done: true, value: void 0 })
 						}
 						if (leaf.pending) {
-							problems.push(
-								`concurrent next() on ${leaf.name}`
-							)
+							problems.push(`concurrent next() on ${leaf.name}`)
 							return Promise.reject(Error("concurrent next()"))
 						}
 						leaf.pending = true
@@ -920,12 +722,7 @@ async function fuzz_stream(seed, unhandled) {
 										() => {
 											leaf.pending = false
 											settle = void 0
-											resolve(
-												{
-													done: false,
-													value: `${shape.name}${tag}:${at}`
-												}
-											)
+											resolve({ done: false, value: `${shape.name}${tag}:${at}` })
 										}
 									)
 								} else if (shape.term.kind != "never") {
@@ -1025,26 +822,12 @@ describe(
 				/** @type {string[]} */
 				const failures = []
 				for (const seed of sim_seeds("stream", 1000)) {
-					const problems = await within(
-						`SIM_MODE=stream SIM_SEED=${seed}`,
-						fuzz_stream(seed, unhandled)
-					)
+					const problems = await within(`SIM_MODE=stream SIM_SEED=${seed}`, fuzz_stream(seed, unhandled))
 					if (problems.length) {
-						failures.push(
-							[
-								`SIM_MODE=stream SIM_SEED=${seed}`,
-								...problems
-							].join("\n")
-						)
+						failures.push([ `SIM_MODE=stream SIM_SEED=${seed}`, ...problems ].join("\n"))
 					}
 				}
-				assert.deepEqual(
-					{
-						count: failures.length,
-						first: failures.slice(0, 3)
-					},
-					{ count: 0, first: [] }
-				)
+				assert.deepEqual({ count: failures.length, first: failures.slice(0, 3) }, { count: 0, first: [] })
 			},
 			600000
 		)

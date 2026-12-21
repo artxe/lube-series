@@ -55,9 +55,7 @@ function separator(letter) {
  * searcher(" ") //=> null
  */
 export default function(text) {
-	const letters = letters_of(text).filter(
-		letter => !ignored_regex.test(letter)
-	)
+	const letters = letters_of(text).filter(letter => !ignored_regex.test(letter))
 	if (letters.length > max_letters) {
 		return RegExp(never_source, "i")
 	}

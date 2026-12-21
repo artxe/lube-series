@@ -1,39 +1,11 @@
 /** @import { ClientContext, Job, JobSpec, Options } from "../../private.js" */
-import {
-	CancelError,
-	HttpError,
-	NetworkError,
-	TimeoutError
-} from "../errors.js"
+import { CancelError, HttpError, NetworkError, TimeoutError } from "../errors.js"
 import { random_key } from "../key.js"
-import {
-	clamp_delay,
-	link_signal,
-	noop,
-	race_signal,
-	sleep
-} from "../signal.js"
-import {
-	call_hook,
-	merge_headers,
-	omit_keys
-} from "./config.js"
-import {
-	get_refresh_state,
-	reject_refreshed,
-	wait_refresh
-} from "./refresh.js"
-import {
-	read_body,
-	read_error_data,
-	track_progress
-} from "./response.js"
-import {
-	check_retry,
-	get_retry_wait,
-	is_idempotent,
-	is_retryable
-} from "./retry.js"
+import { clamp_delay, link_signal, noop, race_signal, sleep } from "../signal.js"
+import { call_hook, merge_headers, omit_keys } from "./config.js"
+import { get_refresh_state, reject_refreshed, wait_refresh } from "./refresh.js"
+import { read_body, read_error_data, track_progress } from "./response.js"
+import { check_retry, get_retry_wait, is_idempotent, is_retryable } from "./retry.js"
 import { throttle } from "./throttle.js"
 import { build_url } from "./url.js"
 import { send_with_xhr } from "./xhr.js"
@@ -61,17 +33,8 @@ const option_keys = new Set(
 	]
 )
 export const scheme_regex = /^[a-z][\d+\-.a-z]*:/i
-const stream_types = new Set(
-	[ "events", "ndjson", "stream" ]
-)
-const unshared_option_keys = [
-	"ok",
-	"parse",
-	"progress",
-	"retry",
-	"timeout",
-	"upload"
-]
+const stream_types = new Set([ "events", "ndjson", "stream" ])
+const unshared_option_keys = [ "ok", "parse", "progress", "retry", "timeout", "upload" ]
 /**
  * @template T
  * @param {T} data
@@ -118,14 +81,7 @@ async function execute(c, spec, signal) {
 						reject_refreshed(c, refresh_state, generation, error)
 					} else {
 						refreshed = true
-						await wait_refresh(
-							c,
-							spec,
-							refresh_state,
-							generation,
-							error,
-							signal
-						)
+						await wait_refresh(c, spec, refresh_state, generation, error, signal)
 						if (is_stream_body) {
 							throw error
 						}
@@ -140,10 +96,7 @@ async function execute(c, spec, signal) {
 					throw error
 				}
 				const retryable = retry.when
-					? await race_signal(
-						Promise.resolve(retry.when(error, attempt)),
-						signal
-					)
+					? await race_signal(Promise.resolve(retry.when(error, attempt)), signal)
 						.catch(
 							(/** @type {unknown} */ reason) => {
 								throw signal.aborted ? to_cancel_error(signal.reason, summary) : reason
@@ -216,24 +169,13 @@ export function report(c, error) {
  * @param {boolean} silent
  * @returns {import("../../public.js").LubeRequest<T>}
  */
-export function request(
-	c,
-	method,
-	path,
-	params,
-	body,
-	options,
-	silent
-) {
+export function request(c, method, path, params, body, options, silent) {
 	/** @type {import("../../public.js").RequestSummary} */
 	const summary = { method, url: path }
 	const controller = new AbortController()
 	const is_stream = options.as != null && stream_types.has(options.as)
 	const raw = (async () => {
-		const unlink = link_signal(
-			controller,
-			options.signal ?? void 0
-		)
+		const unlink = link_signal(controller, options.signal ?? void 0)
 		let from_job = false
 		let keeps_link = false
 		/** @type {string | undefined} */
@@ -242,69 +184,38 @@ export function request(
 		let job
 		try {
 			if ((method == "GET" || method == "HEAD") && body !== void 0) {
-				throw TypeError(
-					`A ${method} request cannot have a body: ${path}`
-				)
+				throw TypeError(`A ${method} request cannot have a body: ${path}`)
 			}
 			if (is_stream && options.lock != null) {
 				throw TypeError(
 					`A request read as "${options.as}" cannot be locked, because its body is read once: ${path}`
 				)
 			}
-			check_retry(
-				options.retry ?? c.config.retry,
-				"request"
-			)
-			const url = build_url(
-				c.config.base,
-				path,
-				params,
-				c.config.query
-			)
+			check_retry(options.retry ?? c.config.retry, "request")
+			const url = build_url(c.config.base, path, params, c.config.query)
 			summary.url = url
 			if (!c.config.fetch && typeof location == "undefined" && !scheme_regex.test(url)) {
-				throw TypeError(
-					`The URL "${url}" is relative: set base, or use an absolute URL`
-				)
+				throw TypeError(`The URL "${url}" is relative: set base, or use an absolute URL`)
 			}
 			if (controller.signal.aborted) {
 				throw controller.signal.reason
 			}
 			if (options.latest != null) {
-				latest_key = [
-					c.client_id,
-					"latest",
-					options.latest
-				].join(" ")
+				latest_key = [ c.client_id, "latest", options.latest ].join(" ")
 			} else if (options.debounce) {
-				latest_key = [
-					c.client_id,
-					"debounce",
-					method,
-					url.replace(/[?#].*/s, "")
-				].join(" ")
+				latest_key = [ c.client_id, "debounce", method, url.replace(/[?#].*/s, "") ].join(" ")
 			}
 			if (latest_key != null) {
-				c.shared.latest.get(latest_key)?.(
-					"Superseded by a newer request"
-				)
+				c.shared.latest.get(latest_key)?.("Superseded by a newer request")
 				c.shared.latest.set(latest_key, cancel)
 			}
 			if (options.debounce) {
-				await sleep(
-					options.debounce,
-					controller.signal
-				)
+				await sleep(options.debounce, controller.signal)
 			}
 			if (options.throttle) {
 				await throttle(
 					c,
-					[
-						c.client_id,
-						"throttle",
-						method,
-						url.replace(/[?#].*/s, "")
-					].join(" "),
+					[ c.client_id, "throttle", method, url.replace(/[?#].*/s, "") ].join(" "),
 					options.throttle,
 					cancel,
 					controller.signal
@@ -318,18 +229,10 @@ export function request(
 				&& latest_key == null
 				&& !is_stream
 				&& options.as != "formData"
-				&& unshared_option_keys.every(
-					key => options[/** @type {keyof Options} */(key)/**/] == null
-				)
+				&& unshared_option_keys.every(key => options[/** @type {keyof Options} */(key)/**/] == null)
 				&& Object.keys(options).every(key => option_keys.has(key))
 			const share_key = options.lock != null
-				? [
-					c.client_id,
-					"lock",
-					method,
-					url.replace(/[?#].*/s, ""),
-					options.lock
-				].join(" ")
+				? [ c.client_id, "lock", method, url.replace(/[?#].*/s, ""), options.lock ].join(" ")
 				: is_shareable
 					? [
 						c.client_id,
@@ -337,11 +240,7 @@ export function request(
 						url,
 						options.as ?? "",
 						options.headers
-							? JSON.stringify(
-								[
-									...new Headers(options.headers)
-								]
-							)
+							? JSON.stringify([ ...new Headers(options.headers) ])
 							: ""
 					].join(" ")
 					: void 0
@@ -368,18 +267,12 @@ export function request(
 			}
 			job.refs++
 			if (is_stream) {
-				link_signal(
-					job.controller,
-					controller.signal
-				)
+				link_signal(job.controller, controller.signal)
 			}
 			from_job = true
 			const result = await race_signal(job.promise, controller.signal)
 			if (joined) {
-				return {
-					...result,
-					data: clone_data(result.data)
-				}
+				return { ...result, data: clone_data(result.data) }
 			}
 			if (!is_stream) {
 				return result
@@ -411,10 +304,7 @@ export function request(
 			}
 		} catch (error) {
 			if (controller.signal.aborted) {
-				throw to_cancel_error(
-					controller.signal.reason,
-					summary
-				)
+				throw to_cancel_error(controller.signal.reason, summary)
 			}
 			if (!from_job && !silent) {
 				report(c, error)
@@ -429,12 +319,7 @@ export function request(
 				if (job.key != null && c.shared.shared.get(job.key) == job) {
 					c.shared.shared.delete(job.key)
 				}
-				job.controller.abort(
-					new CancelError(
-						"Cancelled by all callers",
-						summary
-					)
-				)
+				job.controller.abort(new CancelError("Cancelled by all callers", summary))
 			}
 		}
 		/** @returns {void} */
@@ -502,14 +387,8 @@ async function send(c, spec, attempt, job_signal) {
 	let response
 	try {
 		const headers = new Headers()
-		await race_signal(
-			merge_headers(c.config.headers, headers),
-			controller.signal
-		)
-		await race_signal(
-			merge_headers(options.headers, headers),
-			controller.signal
-		)
+		await race_signal(merge_headers(c.config.headers, headers), controller.signal)
+		await race_signal(merge_headers(options.headers, headers), controller.signal)
 		/** @type {import("../../public.js").RequestContext} */
 		const context = {
 			attempt,
@@ -522,29 +401,18 @@ async function send(c, spec, attempt, job_signal) {
 		if (controller.signal.aborted) {
 			throw abort_error()
 		}
-		await race_signal(
-			Promise.resolve(
-				c.config.on?.request?.(context)
-			),
-			controller.signal
-		)
+		await race_signal(Promise.resolve(c.config.on?.request?.(context)), controller.signal)
 		summary.url = context.url
 		const raw_body = context.body === void 0 || is_raw_body(context.body)
 		const body = raw_body ? context.body : JSON.stringify(context.body)
 		if (!raw_body && !headers.has("Content-Type")) {
-			headers.set(
-				"Content-Type",
-				"application/json"
-			)
+			headers.set("Content-Type", "application/json")
 		}
 		if (body instanceof FormData) {
 			headers.delete("Content-Type")
 		}
 		if (spec.idempotency_key && !headers.has("Idempotency-Key")) {
-			headers.set(
-				"Idempotency-Key",
-				spec.idempotency_key
-			)
+			headers.set("Idempotency-Key", spec.idempotency_key)
 		}
 		/** @type {RequestInit & { duplex?: string, headers: Headers, method: string }} */
 		const init = {
@@ -560,9 +428,7 @@ async function send(c, spec, attempt, job_signal) {
 		}
 		const uses_xhr = !!options.upload && !c.config.fetch && typeof XMLHttpRequest != "undefined"
 		if (uses_xhr && body instanceof ReadableStream) {
-			throw TypeError(
-				"Upload progress cannot be reported for a ReadableStream body"
-			)
+			throw TypeError("Upload progress cannot be reported for a ReadableStream body")
 		}
 		const started = Date.now()
 		try {
@@ -581,10 +447,7 @@ async function send(c, spec, attempt, job_signal) {
 		}
 		const received = response
 		if (!(options.ok ?? c.config.ok ?? (() => received.ok))(received)) {
-			const error_data = await race_signal(
-				read_error_data(received),
-				controller.signal
-			)
+			const error_data = await race_signal(read_error_data(received), controller.signal)
 			throw new HttpError(received, error_data, summary)
 		}
 		if (is_stream) {
@@ -612,38 +475,19 @@ async function send(c, spec, attempt, job_signal) {
 			throw invalid_json(error)
 		}
 		if (options.as == "ndjson" || options.as == "events") {
-			data = guard_lines(
-				/** @type {AsyncIterable<unknown>} */(data)/**/
-			)
+			data = guard_lines(/** @type {AsyncIterable<unknown>} */(data)/**/)
 		}
 		if (options.parse) {
 			const parse = options.parse
 			data = options.as == "ndjson"
-				? map_lines(
-					/** @type {AsyncIterable<unknown>} */(data)/**/,
-					parse
-				)
-				: await race_signal(
-					Promise.resolve(data).then(parse),
-					controller.signal
-				)
+				? map_lines(/** @type {AsyncIterable<unknown>} */(data)/**/, parse)
+				: await race_signal(Promise.resolve(data).then(parse), controller.signal)
 		}
 		/** @type {import("../../public.js").RawResponse<unknown>} */
-		const result = {
-			data,
-			headers: received.headers,
-			response: received,
-			status: received.status
-		}
+		const result = { data, headers: received.headers, response: received, status: received.status }
 		await race_signal(
 			Promise.resolve(
-				c.config.on?.response?.(
-					{
-						...context,
-						...result,
-						duration: Date.now() - started
-					}
-				)
+				c.config.on?.response?.({ ...context, ...result, duration: Date.now() - started })
 			),
 			controller.signal
 		)
@@ -670,10 +514,7 @@ async function send(c, spec, attempt, job_signal) {
 	/** @returns {TimeoutError | CancelError} */
 	function abort_error() {
 		return timed_out
-			? new TimeoutError(
-				/** @type {number} */(timeout)/**/,
-				summary
-			)
+			? new TimeoutError(/** @type {number} */(timeout)/**/, summary)
 			: to_cancel_error(job_signal.reason, summary)
 	}
 	/**
@@ -745,9 +586,7 @@ function start_job(c, spec, key) {
  * @returns {string}
  */
 export function to_byte_string(text) {
-	return String.fromCharCode(
-		...new TextEncoder().encode(text)
-	)
+	return String.fromCharCode(...new TextEncoder().encode(text))
 }
 /**
  * @param {unknown} reason

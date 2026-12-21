@@ -6,28 +6,13 @@ export const initial_letters = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋ
 export const medial_letters = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"
 /** @type {Record<string, string | undefined>} */
 export const joined_finals = Object.fromEntries(
-	Object.entries(compound_consonant_letters).flatMap(
-		([ joined, pair ]) => pair ? [ [ pair.join(""), joined ] ] : []
-	)
+	Object.entries(compound_consonant_letters).flatMap(([ joined, pair ]) => pair ? [ [ pair.join(""), joined ] ] : [])
 )
 /** @type {Record<string, string | undefined>} */
-export const joined_vowels = {
-	ㅗㅏ: "ㅘ",
-	ㅗㅐ: "ㅙ",
-	ㅗㅣ: "ㅚ",
-	ㅜㅓ: "ㅝ",
-	ㅜㅔ: "ㅞ",
-	ㅜㅣ: "ㅟ",
-	ㅡㅣ: "ㅢ"
-}
+export const joined_vowels = { ㅗㅏ: "ㅘ", ㅗㅐ: "ㅙ", ㅗㅣ: "ㅚ", ㅜㅓ: "ㅝ", ㅜㅔ: "ㅞ", ㅜㅣ: "ㅟ", ㅡㅣ: "ㅢ" }
 /** @type {Record<string, [ first: string, second: string ] | undefined>} */
 export const split_vowels = Object.fromEntries(
-	Object.entries(joined_vowels).map(
-		([ pair, joined ]) => [
-			joined,
-			[ pair.charAt(0), pair.charAt(1) ]
-		]
-	)
+	Object.entries(joined_vowels).map(([ pair, joined ]) => [ joined, [ pair.charAt(0), pair.charAt(1) ] ])
 )
 /**
  * @param {string} char

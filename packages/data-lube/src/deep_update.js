@@ -1,19 +1,7 @@
 /** @import { Draftable, DraftScope, DraftState, MapDraft, Prototype, SetDraft } from "../private.js" */
 import { freeze_except } from "./deep_freeze.js"
-import {
-	collect,
-	draft_state,
-	drafts,
-	inspect_custom,
-	snapshot,
-	state_of
-} from "./draft.js"
-import {
-	container_kind,
-	map_size,
-	set_size,
-	sparse_indices
-} from "./kind.js"
+import { collect, draft_state, drafts, inspect_custom, snapshot, state_of } from "./draft.js"
+import { container_kind, map_size, set_size, sparse_indices } from "./kind.js"
 const {
 	assign,
 	create,
@@ -52,12 +40,7 @@ const has_own = Object.prototype.hasOwnProperty
 /** @type {WeakMap<WeakKey, boolean>} */
 const shapes = new WeakMap()
 /** @type {{ result: WeakKey | undefined, result_tree: boolean, value: unknown, value_tree: boolean }} */
-const recent = {
-	result: undefined,
-	result_tree: false,
-	value: undefined,
-	value_tree: false
-}
+const recent = { result: undefined, result_tree: false, value: undefined, value_tree: false }
 /**
  * @param {DraftState} state
  * @returns {[ DraftState ]}
@@ -200,12 +183,7 @@ function define_hidden(copy, base, names) {
 			defineProperty(
 				copy,
 				key,
-				{
-					configurable: true,
-					enumerable: false,
-					value: base[key],
-					writable: true
-				}
+				{ configurable: true, enumerable: false, value: base[key], writable: true }
 			)
 		}
 	}
@@ -235,12 +213,7 @@ function draft_for(value, kind, parent) {
 	}
 	return known
 		? /** @type {Draftable} */(known.proxy)/**/
-		: create_draft(
-			/** @type {Draftable} */(value)/**/,
-			kind,
-			parent,
-			scope
-		)
+		: create_draft(/** @type {Draftable} */(value)/**/, kind, parent, scope)
 }
 /**
  * @param {unknown} value
@@ -255,10 +228,7 @@ function draft_kind(value) {
  * @returns {boolean}
  */
 export function draft_map_has(draft, key) {
-	return map_has(
-		/** @type {DraftState<MapDraft>} */(state_of(draft))/**/,
-		key
-	)
+	return map_has(/** @type {DraftState<MapDraft>} */(state_of(draft))/**/, key)
 }
 /**
  * @param {DraftState<SetDraft>} state
@@ -328,11 +298,7 @@ const draft_traps = {
 		if (state.scope.track) {
 			const source = state.copy ?? state.base
 			if (has_own.call(source, key)) {
-				leave(
-					state,
-					source[key],
-					state.base[key]
-				)
+				leave(state, source[key], state.base[key])
 			}
 		}
 		prepare(state)
@@ -345,11 +311,7 @@ const draft_traps = {
 		const source = state.copy ?? state.base
 		if (has_own.call(source, key)) {
 			if (state.scope.track) {
-				leave(
-					state,
-					source[key],
-					state.base[key]
-				)
+				leave(state, source[key], state.base[key])
 			}
 			prepare(state)
 			mark(state)
@@ -402,9 +364,7 @@ const draft_traps = {
 		return ownKeys(state.copy ?? state.base)
 	},
 	preventExtensions() {
-		throw new TypeError(
-			"deepUpdate drafts cannot be frozen or made non-extensible"
-		)
+		throw new TypeError("deepUpdate drafts cannot be frozen or made non-extensible")
 	},
 	set(state, key, value) {
 		const source = state.copy ?? state.base
@@ -436,9 +396,7 @@ const draft_traps = {
 		return true
 	},
 	setPrototypeOf() {
-		throw new TypeError(
-			"deepUpdate drafts cannot change their prototype"
-		)
+		throw new TypeError("deepUpdate drafts cannot change their prototype")
 	}
 }
 /**
@@ -646,9 +604,7 @@ const handlers = {
 				return state
 			}
 			if (key === "size") {
-				return size_of(
-					/** @type {DraftState<MapDraft>} */(state)/**/
-				)
+				return size_of(/** @type {DraftState<MapDraft>} */(state)/**/)
 			}
 			return has_own.call(map_methods, key)
 				? map_methods[/** @type {keyof typeof map_methods} */(key)/**/]
@@ -663,9 +619,7 @@ const handlers = {
 				return state
 			}
 			if (key === "size") {
-				return size_of(
-					/** @type {DraftState<SetDraft>} */(state)/**/
-				)
+				return size_of(/** @type {DraftState<SetDraft>} */(state)/**/)
 			}
 			return has_own.call(set_methods, key)
 				? set_methods[/** @type {keyof typeof set_methods} */(key)/**/]
@@ -796,12 +750,7 @@ const map_methods = {
 	forEach(callback, this_arg) {
 		const state = draft_of(this)
 		for (const key of map_items(state, "keys")) {
-			callback.call(
-				this_arg,
-				map_get(state, key),
-				key,
-				this
-			)
+			callback.call(this_arg, map_get(state, key), key, this)
 		}
 	},
 	/**
@@ -882,10 +831,7 @@ const map_methods = {
 function base_get(state, key) {
 	return state.nested
 		? /** @type {Map<unknown, unknown>} */(state.base)/**/.get(key)
-		: map_read.call(
-			/** @type {Map<unknown, unknown>} */(state.base)/**/,
-			key
-		)
+		: map_read.call(/** @type {Map<unknown, unknown>} */(state.base)/**/, key)
 }
 /**
  * @param {DraftState} state
@@ -897,14 +843,8 @@ function base_has(state, key) {
 	return state.nested
 		? base.has(key)
 		: state.kind == "Map"
-			? map_contains.call(
-				/** @type {Map<unknown, unknown>} */(base)/**/,
-				key
-			)
-			: set_contains.call(
-				/** @type {Set<unknown>} */(base)/**/,
-				key
-			)
+			? map_contains.call(/** @type {Map<unknown, unknown>} */(base)/**/, key)
+			: set_contains.call(/** @type {Set<unknown>} */(base)/**/, key)
 }
 /**
  * @param {DraftState} state
@@ -1328,10 +1268,7 @@ function prepare(state) {
 		const copy = copy_items(array, indices)
 		state.copy = proto === array_prototype
 			? copy
-			: assign(
-				setPrototypeOf(copy, proto),
-				base
-			)
+			: assign(setPrototypeOf(copy, proto), base)
 		break
 	}
 	case "Map": {
@@ -1339,9 +1276,7 @@ function prepare(state) {
 			new Map(
 				state_of(base)
 					? /** @type {Map<unknown, unknown>} */(base)/**/
-					: map_entries.call(
-						/** @type {Map<unknown, unknown>} */(base)/**/
-					)
+					: map_entries.call(/** @type {Map<unknown, unknown>} */(base)/**/)
 			),
 			base
 		)
@@ -1382,9 +1317,7 @@ function prepare(state) {
 			new Set(
 				state_of(base)
 					? /** @type {Set<unknown>} */(base)/**/
-					: set_values.call(
-						/** @type {Set<unknown>} */(base)/**/
-					)
+					: set_values.call(/** @type {Set<unknown>} */(base)/**/)
 			),
 			base
 		)
@@ -1418,9 +1351,7 @@ function reaches_draft(value, scope, visited) {
 			? mapped.modified
 			: state
 				? state.scope === scope
-				: scope.reaching?.has(item) || (scope.seen?.get(
-					/** @type {Draftable} */(item)/**/
-				) ?? item) !== item
+				: scope.reaching?.has(item) || (scope.seen?.get(/** @type {Draftable} */(item)/**/) ?? item) !== item
 		if (found) {
 			const reaching = scope.reaching ??= new Set()
 			for (let node = parent; node !== undefined; node = parents.get(node)) {
@@ -1434,9 +1365,7 @@ function reaches_draft(value, scope, visited) {
 			}
 			continue
 		}
-		if (visited.has(item) || scope.seen?.has(
-			/** @type {Draftable} */(item)/**/
-		)) {
+		if (visited.has(item) || scope.seen?.has(/** @type {Draftable} */(item)/**/)) {
 			if (scope.track) {
 				scope.shared = true
 			}
@@ -1466,24 +1395,17 @@ function reaches_draft(value, scope, visited) {
 			break
 		}
 		case "Map":
-			for (const [ key, entry ] of map_entries.call(
-				/** @type {Map<unknown, unknown>} */(item)/**/
-			)) {
+			for (const [ key, entry ] of map_entries.call(/** @type {Map<unknown, unknown>} */(item)/**/)) {
 				stack.push(key, item, entry, item)
 			}
 			break
 		case "Object":
 			for (const key of ownKeys(item)) {
-				stack.push(
-					/** @type {Record<PropertyKey, unknown>} */(item)/**/[key],
-					item
-				)
+				stack.push(/** @type {Record<PropertyKey, unknown>} */(item)/**/[key], item)
 			}
 			break
 		default:
-			for (const entry of set_values.call(
-				/** @type {Set<unknown>} */(item)/**/
-			)) {
+			for (const entry of set_values.call(/** @type {Set<unknown>} */(item)/**/)) {
 				stack.push(entry, item)
 			}
 		}
@@ -1531,23 +1453,12 @@ function read_set(proxy, name, other) {
  * @param {boolean | undefined} result_tree
  * @returns {void}
  */
-function remember(
-	value,
-	value_tree,
-	result,
-	result_tree
-) {
+function remember(value, value_tree, result, result_tree) {
 	if (recent.result !== undefined && recent.result !== value && (recent.value !== value || !recent.result_tree)) {
-		shapes.set(
-			recent.result,
-			recent.result_tree
-		)
+		shapes.set(recent.result, recent.result_tree)
 	}
 	if (value_tree === false) {
-		shapes.set(
-			/** @type {WeakKey} */(value)/**/,
-			false
-		)
+		shapes.set(/** @type {WeakKey} */(value)/**/, false)
 	}
 	recent.result = result
 	recent.result_tree = !!result_tree
@@ -1602,9 +1513,7 @@ function resolve(value, scope) {
 		return value
 	}
 	const seen = scope.seen ??= new Map()
-	const known = seen.get(
-		/** @type {Draftable} */(value)/**/
-	)
+	const known = seen.get(/** @type {Draftable} */(value)/**/)
 	if (known) {
 		if (scope.track) {
 			scope.shared = true
@@ -1617,10 +1526,7 @@ function resolve(value, scope) {
 		const visited = new Set()
 		if (!reaches_draft(value, scope, visited)) {
 			for (const item of visited) {
-				seen.set(
-					/** @type {Draftable} */(item)/**/,
-					/** @type {Draftable} */(item)/**/
-				)
+				seen.set(/** @type {Draftable} */(item)/**/, /** @type {Draftable} */(item)/**/)
 			}
 			return value
 		}
@@ -1631,44 +1537,28 @@ function resolve(value, scope) {
 			? setPrototypeOf(
 				copy_items(
 					/** @type {unknown[]} */(value)/**/,
-					sparse_indices(
-						/** @type {unknown[]} */(value)/**/
-					)
+					sparse_indices(/** @type {unknown[]} */(value)/**/)
 				),
 				getPrototypeOf(value)
 			)
 			: own_properties(
 				kind == "Map"
 					? setPrototypeOf(
-						new Map(
-							map_entries.call(
-								/** @type {Map<unknown, unknown>} */(value)/**/
-							)
-						),
+						new Map(map_entries.call(/** @type {Map<unknown, unknown>} */(value)/**/)),
 						getPrototypeOf(value)
 					)
 					: kind == "Set"
 						? setPrototypeOf(
-							new Set(
-								set_values.call(
-									/** @type {Set<unknown>} */(value)/**/
-								)
-							),
+							new Set(set_values.call(/** @type {Set<unknown>} */(value)/**/)),
 							getPrototypeOf(value)
 						)
 						: create(getPrototypeOf(value)),
 				value
 			)
 		: value
-	seen.set(
-		/** @type {Draftable} */(value)/**/,
-		target
-	)
+	seen.set(/** @type {Draftable} */(value)/**/, target)
 	if (scope.depth > 200) {
-		later(
-			scope,
-			() => resolve_items(value, target, kind, scope)
-		)
+		later(scope, () => resolve_items(value, target, kind, scope))
 	} else {
 		resolve_items(value, target, kind, scope)
 	}
@@ -1707,16 +1597,9 @@ function resolve_items(value, target, kind, scope) {
 	}
 	case "Map": {
 		let changed = false
-		const entries = [
-			...map_entries.call(
-				/** @type {Map<unknown, unknown>} */(value)/**/
-			)
-		].map(
+		const entries = [ ...map_entries.call(/** @type {Map<unknown, unknown>} */(value)/**/) ].map(
 			([ key, item ]) => {
-				const next = [
-					resolve(key, scope),
-					resolve(item, scope)
-				]
+				const next = [ resolve(key, scope), resolve(item, scope) ]
 				if (next[0] !== key || next[1] !== item) {
 					changed = true
 				}
@@ -1733,9 +1616,7 @@ function resolve_items(value, target, kind, scope) {
 		break
 	}
 	case "Object":
-		for (const key of ownKeys(
-			/** @type {Record<PropertyKey, unknown>} */(value)/**/
-		)) {
+		for (const key of ownKeys(/** @type {Record<PropertyKey, unknown>} */(value)/**/)) {
 			const item = /** @type {Record<PropertyKey, unknown>} */(value)/**/[key]
 			if (typeof item == "object" && item !== null) {
 				const resolved = resolve(item, scope)
@@ -1747,11 +1628,7 @@ function resolve_items(value, target, kind, scope) {
 		break
 	case "Set": {
 		let changed = false
-		const items = [
-			...set_values.call(
-				/** @type {Set<unknown>} */(value)/**/
-			)
-		].map(
+		const items = [ ...set_values.call(/** @type {Set<unknown>} */(value)/**/) ].map(
 			item => {
 				const next = resolve(item, scope)
 				if (next !== item) {
@@ -1830,12 +1707,7 @@ const set_methods = {
 			const added = members && kind
 				? state.scope.graph
 					? draft_for(value, kind, state)
-					: create_draft(
-						/** @type {Draftable} */(value)/**/,
-						kind,
-						state,
-						state.scope
-					)
+					: create_draft(/** @type {Draftable} */(value)/**/, kind, state, state.scope)
 				: value
 			if (members && kind) {
 				members.set(value, added)
@@ -1933,16 +1805,7 @@ const set_methods = {
  */
 function set_own(object, key, value) {
 	if (key === "__proto__") {
-		defineProperty(
-			object,
-			key,
-			{
-				configurable: true,
-				enumerable: true,
-				value,
-				writable: true
-			}
-		)
+		defineProperty(object, key, { configurable: true, enumerable: true, value, writable: true })
 	} else {
 		object[key] = value
 	}
@@ -2048,10 +1911,7 @@ function unchanged(state, child, slot, type) {
 		if (state.kind == "Map" && type == 0) {
 			return base_has(state, slot) && base_get(state, slot) === original
 		}
-		return has_own.call(
-			state.base,
-			/** @type {PropertyKey} */(slot)/**/
-		) && /** @type {Record<PropertyKey, unknown>} */(state.base)/**/[/** @type {PropertyKey} */(slot)/**/] === original
+		return has_own.call(state.base, /** @type {PropertyKey} */(slot)/**/) && /** @type {Record<PropertyKey, unknown>} */(state.base)/**/[/** @type {PropertyKey} */(slot)/**/] === original
 	}
 }
 /**
@@ -2082,18 +1942,12 @@ export function update(value, recipe, paths, graph) {
 			: undrafted(result)
 	}
 	/** @type {DraftScope} */
-	const scope = {
-		bases: undefined,
-		depth: 0,
-		revokes: []
-	}
+	const scope = { bases: undefined, depth: 0, revokes: [] }
 	const known = value === recent.result
 		? recent.result_tree
 		: value === recent.value
 			? recent.value_tree
-			: shapes.get(
-				/** @type {WeakKey} */(value)/**/
-			)
+			: shapes.get(/** @type {WeakKey} */(value)/**/)
 	const outer = state_of(value)
 	const record = !outer && (!paths || known === true)
 	if (graph || !paths && (known === false || outer?.scope.graph)) {
@@ -2106,14 +1960,7 @@ export function update(value, recipe, paths, graph) {
 		scope.track = !outer
 	}
 	drafts.active++
-	const root = draft_of(
-		create_draft(
-			/** @type {Draftable} */(value)/**/,
-			kind,
-			undefined,
-			scope
-		)
-	)
+	const root = draft_of(create_draft(/** @type {Draftable} */(value)/**/, kind, undefined, scope))
 	let result
 	try {
 		result = recipe(root.proxy)
@@ -2168,9 +2015,7 @@ export default /** @type {import("../public.js").DeepUpdate} */(
 				: undefined
 			const graph = /** @type {{ graph?: unknown }} */(options)/**/?.graph
 			if (!keys || keys.some(key => key != "graph") || graph !== undefined && typeof graph != "boolean") {
-				throw new TypeError(
-					"deepUpdate options must be an object with an optional boolean graph"
-				)
+				throw new TypeError("deepUpdate options must be an object with an optional boolean graph")
 			}
 		}
 		return update(

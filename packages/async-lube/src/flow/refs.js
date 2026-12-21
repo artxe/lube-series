@@ -21,13 +21,9 @@ export const RUN_ID = /** @type {typeof import("../../private.js").RUN_ID} */(/*
 export const SKIP = /** @type {typeof import("../../private.js").SKIP} */(/** @type {unknown} */(Symbol("skip")))/**/
 /** @type {typeof import("../../private.js").STOP} */
 export const STOP = /** @type {typeof import("../../private.js").STOP} */(/** @type {unknown} */(Symbol("flow stop")))/**/
-export const active_statuses = new Set(
-	[ "pending", "running", "waiting" ]
-)
+export const active_statuses = new Set([ "pending", "running", "waiting" ])
 export const has_own = Object.prototype.hasOwnProperty
-export const settled_statuses = new Set(
-	[ "done", "failed", "skipped" ]
-)
+export const settled_statuses = new Set([ "done", "failed", "skipped" ])
 /**
  * @param {unknown} ref
  * @returns {string}
@@ -59,10 +55,7 @@ export function goto(...targets) {
  * @returns {InputRef}
  */
 export function input(name) {
-	return {
-		[INPUT]: name == null ? "unnamed" : "named",
-		name: name ?? "input"
-	}
+	return { [INPUT]: name == null ? "unnamed" : "named", name: name ?? "input" }
 }
 /**
  * @param {number} value
@@ -134,14 +127,9 @@ export function to_array(value) {
  */
 export function to_arriving(dependency, policy) {
 	if (!is_ref(to_ref(dependency))) {
-		throw TypeError(
-			`flow.${policy}() needs a function, an input, a flow or a stream`
-		)
+		throw TypeError(`flow.${policy}() needs a function, an input, a flow or a stream`)
 	}
-	return /** @type {NodeRef} */(/** @type {unknown} */({
-		[ARRIVE]: to_ref(dependency),
-		policy
-	}))/**/
+	return /** @type {NodeRef} */(/** @type {unknown} */({ [ARRIVE]: to_ref(dependency), policy }))/**/
 }
 /**
  * @param {unknown} dep

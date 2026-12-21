@@ -15,78 +15,28 @@ describe(
 				const next = deepPatch(
 					base,
 					[
-						{
-							op: "remove",
-							path: [ "object", "a" ]
-						},
-						{
-							op: "replace",
-							path: [ "map", "a", "value" ],
-							value: 2
-						},
-						{
-							op: "remove",
-							path: [ "list", 0 ]
-						},
-						{
-							op: "add",
-							path: [ "set", 2 ],
-							value: 2
-						},
+						{ op: "remove", path: [ "object", "a" ] },
+						{ op: "replace", path: [ "map", "a", "value" ], value: 2 },
+						{ op: "remove", path: [ "list", 0 ] },
+						{ op: "add", path: [ "set", 2 ], value: 2 },
 						{ op: "remove", path: [ "set", 1 ] }
 					]
 				)
-				assert.deepEqual(
-					/** @type {{ a?: number, b: number }} */(next.object)/**/,
-					{ b: 2 }
-				)
+				assert.deepEqual(/** @type {{ a?: number, b: number }} */(next.object)/**/, { b: 2 })
 				assert.equal(next.map.get("a")?.value, 2)
 				assert.deepEqual(next.list, [ 2 ])
 				assert.deepEqual([ ...next.set ], [ 2 ])
+				assert.throws(() => deepPatch(base, [ { op: "remove", path: [] } ]), RangeError)
 				assert.throws(
-					() => deepPatch(
-						base,
-						[ { op: "remove", path: [] } ]
-					),
-					RangeError
-				)
-				assert.throws(
-					() => deepPatch(
-						base,
-						[
-							{
-								op: /** @type {never} */("move")/**/,
-								path: [ "list", 0 ],
-								value: 1
-							}
-						]
-					),
+					() => deepPatch(base, [ { op: /** @type {never} */("move")/**/, path: [ "list", 0 ], value: 1 } ]),
 					TypeError
 				)
 				assert.throws(
-					() => deepPatch(
-						base,
-						[
-							{
-								op: "add",
-								path: [ "set", 1, "x" ],
-								value: 1
-							}
-						]
-					),
+					() => deepPatch(base, [ { op: "add", path: [ "set", 1, "x" ], value: 1 } ]),
 					TypeError
 				)
 				assert.throws(
-					() => deepPatch(
-						{ date: new Date() },
-						[
-							{
-								op: "add",
-								path: [ "date", "x" ],
-								value: 1
-							}
-						]
-					),
+					() => deepPatch({ date: new Date() }, [ { op: "add", path: [ "date", "x" ], value: 1 } ]),
 					TypeError
 				)
 				assert.deepEqual(base.object, { a: 1, b: 2 })
@@ -103,143 +53,33 @@ describe(
 				}
 				/** @type {import("data-lube").Change[][]} */
 				const missing = [
-					[
-						{
-							op: "remove",
-							path: [ "object", "zzz" ]
-						}
-					],
-					[
-						{
-							op: "replace",
-							path: [ "object", "zzz" ],
-							value: 1
-						}
-					],
-					[
-						{
-							op: "replace",
-							path: [ "object", "x", "y" ],
-							value: 1
-						}
-					],
-					[
-						{
-							op: "add",
-							path: [ "object", "x", "y" ],
-							value: 1
-						}
-					],
-					[
-						{
-							op: "remove",
-							path: [ "list", 2 ]
-						}
-					],
-					[
-						{
-							op: "replace",
-							path: [ "list", 2 ],
-							value: "c"
-						}
-					],
-					[
-						{
-							op: "add",
-							path: [ "list", 3 ],
-							value: "c"
-						}
-					],
-					[
-						{
-							op: "add",
-							path: [ "list", -1 ],
-							value: "c"
-						}
-					],
-					[
-						{
-							op: "replace",
-							path: [ "list", "1" ],
-							value: "c"
-						}
-					],
-					[
-						{
-							op: "replace",
-							path: [ "list", 0.5 ],
-							value: "c"
-						}
-					],
-					[
-						{
-							op: "replace",
-							path: [ "list", 5, "x" ],
-							value: "c"
-						}
-					],
-					[
-						{
-							op: "remove",
-							path: [ "map", "b" ]
-						}
-					],
-					[
-						{
-							op: "replace",
-							path: [ "map", "b" ],
-							value: 1
-						}
-					],
-					[
-						{
-							op: "replace",
-							path: [ "map", "b", "value" ],
-							value: 1
-						}
-					],
-					[
-						{ op: "remove", path: [ "set", 2 ] }
-					],
-					[
-						{
-							op: "add",
-							path: [ "missing", "x" ],
-							value: 1
-						}
-					],
-					[
-						{
-							op: "add",
-							path: [ "object", "toString", "x" ],
-							value: 1
-						}
-					]
+					[ { op: "remove", path: [ "object", "zzz" ] } ],
+					[ { op: "replace", path: [ "object", "zzz" ], value: 1 } ],
+					[ { op: "replace", path: [ "object", "x", "y" ], value: 1 } ],
+					[ { op: "add", path: [ "object", "x", "y" ], value: 1 } ],
+					[ { op: "remove", path: [ "list", 2 ] } ],
+					[ { op: "replace", path: [ "list", 2 ], value: "c" } ],
+					[ { op: "add", path: [ "list", 3 ], value: "c" } ],
+					[ { op: "add", path: [ "list", -1 ], value: "c" } ],
+					[ { op: "replace", path: [ "list", "1" ], value: "c" } ],
+					[ { op: "replace", path: [ "list", 0.5 ], value: "c" } ],
+					[ { op: "replace", path: [ "list", 5, "x" ], value: "c" } ],
+					[ { op: "remove", path: [ "map", "b" ] } ],
+					[ { op: "replace", path: [ "map", "b" ], value: 1 } ],
+					[ { op: "replace", path: [ "map", "b", "value" ], value: 1 } ],
+					[ { op: "remove", path: [ "set", 2 ] } ],
+					[ { op: "add", path: [ "missing", "x" ], value: 1 } ],
+					[ { op: "add", path: [ "object", "toString", "x" ], value: 1 } ]
 				]
 				for (const changes of missing) {
-					assert.throws(
-						() => deepPatch(base, changes),
-						RangeError
-					)
+					assert.throws(() => deepPatch(base, changes), RangeError)
 				}
 				const added = deepPatch(
 					base,
 					[
-						{
-							op: "add",
-							path: [ "list", 2 ],
-							value: "c"
-						},
-						{
-							op: "add",
-							path: [ "map", "b" ],
-							value: { value: 2 }
-						},
-						{
-							op: "add",
-							path: [ "object", "a" ],
-							value: 3
-						}
+						{ op: "add", path: [ "list", 2 ], value: "c" },
+						{ op: "add", path: [ "map", "b" ], value: { value: 2 } },
+						{ op: "add", path: [ "object", "a" ], value: 3 }
 					]
 				)
 				assert.deepEqual(added.list, [ "a", "b", "c" ])
@@ -248,26 +88,13 @@ describe(
 				const key = { room: 1 }
 				/** @type {import("data-lube").Change[]} */
 				const wire = JSON.parse(
-					JSON.stringify(
-						deepDiff(
-							new Map([ [ key, "a" ] ]),
-							new Map([ [ { room: 1 }, "b" ] ])
-						)
-					)
+					JSON.stringify(deepDiff(new Map([ [ key, "a" ] ]), new Map([ [ { room: 1 }, "b" ] ])))
 				)
-				assert.throws(
-					() => deepPatch(new Map([ [ key, "a" ] ]), wire),
-					RangeError
-				)
+				assert.throws(() => deepPatch(new Map([ [ key, "a" ] ]), wire), RangeError)
 				const members = new Set([ { id: 1 } ])
 				/** @type {import("data-lube").Change[]} */
-				const removed = JSON.parse(
-					JSON.stringify(deepDiff(members, new Set()))
-				)
-				assert.throws(
-					() => deepPatch(members, removed),
-					RangeError
-				)
+				const removed = JSON.parse(JSON.stringify(deepDiff(members, new Set())))
+				assert.throws(() => deepPatch(members, removed), RangeError)
 			}
 		)
 		it(
@@ -276,24 +103,13 @@ describe(
 				const client = deepFreeze(
 					/** @type {{ list: { hosts?: string[], id: number }[] }} */({ list: [ { id: 1 } ] })/**/
 				)
-				const server = {
-					list: [
-						{ id: 1 },
-						{ hosts: [ "m1" ], id: 2 }
-					]
-				}
+				const server = { list: [ { id: 1 }, { hosts: [ "m1" ], id: 2 } ] }
 				const next = deepPatch(client, deepDiff(client, server))
 				assert.deepEqual(next, server)
 				assert.isTrue(Object.isFrozen(next.list[1]))
-				assert.isTrue(
-					Object.isFrozen(next.list[1]?.hosts)
-				)
-				assert.isFalse(
-					Object.isFrozen(server.list[1])
-				)
-				assert.isFalse(
-					Object.isFrozen(server.list[1]?.hosts)
-				)
+				assert.isTrue(Object.isFrozen(next.list[1]?.hosts))
+				assert.isFalse(Object.isFrozen(server.list[1]))
+				assert.isFalse(Object.isFrozen(server.list[1]?.hosts))
 				server.list[1]?.hosts?.push("m2")
 				const shared = { id: 3 }
 				const kept = deepFreeze({ id: 4 })
@@ -302,21 +118,9 @@ describe(
 						/** @type {{ a?: { id: number }, b?: { id: number }, c?: { id: number } }} */({})/**/
 					),
 					[
-						{
-							op: "add",
-							path: [ "a" ],
-							value: shared
-						},
-						{
-							op: "add",
-							path: [ "b" ],
-							value: shared
-						},
-						{
-							op: "add",
-							path: [ "c" ],
-							value: kept
-						}
+						{ op: "add", path: [ "a" ], value: shared },
+						{ op: "add", path: [ "b" ], value: shared },
+						{ op: "add", path: [ "c" ], value: kept }
 					]
 				)
 				assert.equal(pair.a, pair.b)
@@ -326,18 +130,8 @@ describe(
 				assert.equal(pair.c, kept)
 				const room = { id: 6 }
 				const keyed = deepPatch(
-					deepFreeze(
-						{
-							map: /** @type {Map<{ id: number }, number>} */(new Map())/**/
-						}
-					),
-					[
-						{
-							op: "add",
-							path: [ "map", room ],
-							value: 1
-						}
-					]
+					deepFreeze({ map: /** @type {Map<{ id: number }, number>} */(new Map())/**/ }),
+					[ { op: "add", path: [ "map", room ], value: 1 } ]
 				)
 				const [ key ] = keyed.map.keys()
 				assert.deepEqual(key, room)
@@ -345,16 +139,8 @@ describe(
 				assert.isFalse(Object.isFrozen(room))
 				const loose = { id: 5 }
 				const open = deepPatch(
-					{
-						list: /** @type {{ id: number }[]} */([])/**/
-					},
-					[
-						{
-							op: "add",
-							path: [ "list", 0 ],
-							value: loose
-						}
-					]
+					{ list: /** @type {{ id: number }[]} */([])/**/ },
+					[ { op: "add", path: [ "list", 0 ], value: loose } ]
 				)
 				assert.equal(open.list[0], loose)
 				assert.isFalse(Object.isFrozen(loose))
@@ -402,41 +188,23 @@ describe(
 				assert.notEqual(next.list[0], after.list[0])
 				assert.isFalse(Object.isFrozen(after.list[0]))
 				assert.equal(next.list[0]?.member, inner)
-				assert.equal(
-					next.list[0]?.member.role,
-					"owner"
-				)
+				assert.equal(next.list[0]?.member.role, "owner")
 				assert.isTrue(Object.isFrozen(inner))
 				assert.equal(next.registry, after.registry)
 				assert.equal(
 					/** @type {Registry | undefined} */(/** @type {unknown} */(next.registry))/**/?.count,
 					1
 				)
-				assert.isTrue(
-					Object.isFrozen(next.registry?.get("a"))
-				)
+				assert.isTrue(Object.isFrozen(next.registry?.get("a")))
 				assert.notEqual(next.at, after.at)
 				assert.equal(next.at?.getTime(), 1)
 				assert.notEqual(next.bytes, after.bytes)
 				assert.deepEqual(next.bytes, after.bytes)
 				const keyed = deepPatch(
-					deepFreeze(
-						{
-							map: /** @type {Map<Member, number>} */(new Map())/**/
-						}
-					),
-					[
-						{
-							op: "add",
-							path: [ "map", inner ],
-							value: 1
-						}
-					]
+					deepFreeze({ map: /** @type {Map<Member, number>} */(new Map())/**/ }),
+					[ { op: "add", path: [ "map", inner ], value: 1 } ]
 				)
-				assert.equal(
-					[ ...keyed.map.keys() ][0],
-					inner
-				)
+				assert.equal([ ...keyed.map.keys() ][0], inner)
 			}
 		)
 		it(
@@ -444,9 +212,7 @@ describe(
 			() => {
 				const shared = { id: 1 }
 				const after = { list: [ 2 ], shared }
-				const before = deepFreeze(
-					/** @type {unknown} */([ 1 ])/**/
-				)
+				const before = deepFreeze(/** @type {unknown} */([ 1 ])/**/)
 				const next = /** @type {typeof after} */(deepPatch(before, deepDiff(before, after)))/**/
 				assert.deepEqual(next, after)
 				assert.notEqual(next, after)
@@ -457,16 +223,8 @@ describe(
 				const pair = /** @type {{ other?: { id: number }, shared: { id: number } }} */(deepPatch(
 					before,
 					[
-						{
-							op: "replace",
-							path: [],
-							value: { shared }
-						},
-						{
-							op: "add",
-							path: [ "other" ],
-							value: shared
-						}
+						{ op: "replace", path: [], value: { shared } },
+						{ op: "add", path: [ "other" ], value: shared }
 					]
 				))/**/
 				assert.equal(pair.other, pair.shared)
@@ -480,78 +238,37 @@ describe(
 					}
 				}
 				const member = new Member()
-				const kept = /** @type {Member} */(deepPatch(
-					before,
-					[
-						{
-							op: "replace",
-							path: [],
-							value: member
-						}
-					]
-				))/**/
+				const kept = /** @type {Member} */(deepPatch(before, [ { op: "replace", path: [], value: member } ]))/**/
 				assert.equal(kept, member)
 				assert.equal(kept.role, "owner")
 				assert.isTrue(Object.isFrozen(member))
 				const open = { list: [ 1 ] }
 				assert.equal(
-					deepPatch(
-						/** @type {unknown} */([ 1 ])/**/,
-						[
-							{
-								op: "replace",
-								path: [],
-								value: open
-							}
-						]
-					),
+					deepPatch(/** @type {unknown} */([ 1 ])/**/, [ { op: "replace", path: [], value: open } ]),
 					open
 				)
 				assert.isFalse(Object.isFrozen(open))
 				assert.equal(
 					deepPatch(
 						/** @type {unknown} */(deepFreeze(new Date(0)))/**/,
-						[
-							{
-								op: "replace",
-								path: [],
-								value: open
-							}
-						]
+						[ { op: "replace", path: [], value: open } ]
 					),
 					open
 				)
 				assert.isFalse(Object.isFrozen(open))
-				assert.throws(
-					() => deepPatch(
-						before,
-						[ { op: "remove", path: [] } ]
-					),
-					RangeError
-				)
+				assert.throws(() => deepPatch(before, [ { op: "remove", path: [] } ]), RangeError)
 			}
 		)
 		it(
 			"errors name the index of the failing change",
 			() => {
-				const base = {
-					list: [ 1 ],
-					m: new Map([ [ "v", 1 ] ])
-				}
+				const base = { list: [ 1 ], m: new Map([ [ "v", 1 ] ]) }
 				assert.throws(
 					() => deepPatch(
 						base,
 						[
-							{
-								op: "replace",
-								path: [ "list", 0 ],
-								value: 2
-							},
-							/** @type {never} */({
-								op: "replace",
-								path: "m.v",
-								value: 2
-							})/**/
+							{ op: "replace", path: [ "list", 0 ], value: 2 },
+							/** @type {never} */({ op: "replace", path: "m.v", value: 2 })/**/
 						]
 					),
 					TypeError,
@@ -561,41 +278,17 @@ describe(
 					() => deepPatch(
 						base,
 						[
-							{
-								op: "replace",
-								path: [ "list", 0 ],
-								value: 2
-							},
-							{
-								op: "remove",
-								path: [ "m", "missing" ]
-							}
+							{ op: "replace", path: [ "list", 0 ], value: 2 },
+							{ op: "remove", path: [ "m", "missing" ] }
 						]
 					),
 					RangeError,
 					/change 1/
 				)
+				assert.throws(() => deepPatch(base, [ /** @type {never} */(null)/**/ ]), TypeError)
+				assert.throws(() => deepPatch(base, /** @type {never} */("list")/**/), TypeError)
 				assert.throws(
-					() => deepPatch(
-						base,
-						[ /** @type {never} */(null)/**/ ]
-					),
-					TypeError
-				)
-				assert.throws(
-					() => deepPatch(
-						base,
-						/** @type {never} */("list")/**/
-					),
-					TypeError
-				)
-				assert.throws(
-					() => deepPatch(
-						new Date(0),
-						[
-							{ op: "add", path: [ "x" ], value: 1 }
-						]
-					),
+					() => deepPatch(new Date(0), [ { op: "add", path: [ "x" ], value: 1 } ]),
 					TypeError
 				)
 				assert.deepEqual(base.list, [ 1 ])
@@ -608,16 +301,8 @@ describe(
 				const next = deepPatch(
 					base,
 					[
-						{
-							op: "replace",
-							path: [ "a", "n" ],
-							value: 2
-						},
-						{
-							op: "replace",
-							path: [ "a" ],
-							value: base.a
-						}
+						{ op: "replace", path: [ "a", "n" ], value: 2 },
+						{ op: "replace", path: [ "a" ], value: base.a }
 					]
 				)
 				assert.notEqual(next, base)

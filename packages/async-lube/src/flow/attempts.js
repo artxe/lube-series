@@ -1,12 +1,6 @@
 /** @import { Context, RawNodeOptions, NodeRecord, Outcome, RunContext, RunState, Task } from "../../private.js" */
 import { TimeoutError } from "../errors.js"
-import {
-	clamp_delay,
-	link_signal,
-	noop,
-	race_signal,
-	sleep_until
-} from "../signal.js"
+import { clamp_delay, link_signal, noop, race_signal, sleep_until } from "../signal.js"
 import { args_of } from "./nodes.js"
 import { goto, skip } from "./refs.js"
 import { discard } from "./resources.js"
@@ -30,14 +24,7 @@ export function emit(c, event) {
  * @param {RunState=} run_state
  * @returns {Context}
  */
-export function make_context(
-	c,
-	record,
-	signal,
-	attempt,
-	index,
-	run_state
-) {
+export function make_context(c, record, signal, attempt, index, run_state) {
 	return {
 		attempt,
 		goto,
@@ -105,38 +92,18 @@ export async function run_attempts(c, record, token, parent, unit, run_once) {
 				return
 			}
 			const time = Date.now()
-			const base = {
-				attempt,
-				duration: time - started,
-				index,
-				node: record.node.name,
-				time
-			}
-			emit(
-				c,
-				type == "fail" ? { ...base, error, retry: !!again, type } : { ...base, type }
-			)
+			const base = { attempt, duration: time - started, index, node: record.node.name, time }
+			emit(c, type == "fail" ? { ...base, error, retry: !!again, type } : { ...base, type })
 		}
 		if (c.trace) {
-			emit(
-				c,
-				{
-					attempt,
-					index,
-					node: record.node.name,
-					time: started,
-					type: "start"
-				}
-			)
+			emit(c, { attempt, index, node: record.node.name, time: started, type: "start" })
 		}
 		const controller = timeout ? new AbortController() : void 0
 		const signal = controller ? controller.signal : parent
 		const unlink = controller ? link_signal(controller, parent) : noop
 		const timer = controller
 			? setTimeout(
-				() => controller.abort(
-					new TimeoutError(Number(timeout))
-				),
+				() => controller.abort(new TimeoutError(Number(timeout))),
 				clamp_delay(Number(timeout))
 			)
 			: void 0
@@ -161,10 +128,7 @@ export async function run_attempts(c, record, token, parent, unit, run_once) {
 			return { kind: "done", value }
 		} catch (error) {
 			if (signal.aborted && options.release) {
-				void pending.then(
-					value => discard(record, value),
-					noop
-				)
+				void pending.then(value => discard(record, value), noop)
 			}
 			if (token != record.token || parent.aborted) {
 				end("cancel")
@@ -189,10 +153,7 @@ export async function run_attempts(c, record, token, parent, unit, run_once) {
 					: retry.delay ?? 0
 			} catch (retry_error) {
 				end("fail", retry_error)
-				return {
-					kind: "error",
-					value: retry_error
-				}
+				return { kind: "error", value: retry_error }
 			}
 			if (delay == null) {
 				end("fail", reason)
@@ -257,17 +218,7 @@ export function run_single(c, record, token) {
 				record.gate = void 0
 			}
 			if (!node.sub) {
-				return /** @type {Task} */(node.run)/**/(
-					...values,
-					make_context(
-						c,
-						record,
-						signal,
-						run_state.attempt,
-						void 0,
-						run_state
-					)
-				)
+				return /** @type {Task} */(node.run)/**/(...values, make_context(c, record, signal, run_state.attempt, void 0, run_state))
 			}
 			const sub_state = values.length > 1
 				? values

@@ -36,32 +36,17 @@ async function collect_items(iterator, signal) {
 export function each(target) {
 	const is_flow = !!target?.[DEFINITION]
 	if (!is_flow && typeof target != "function") {
-		throw TypeError(
-			"flow.each() needs a function or a flow"
-		)
+		throw TypeError("flow.each() needs a function or a flow")
 	}
 	/** @type {TaskRef} */
 	const run_all = is_flow
 		? async (/** @type {unknown} */ items) => Promise.all(
-			(await to_items(items, void 0)).map(
-				item => /** @type {FlowRef} */(target)/**/.run(item)
-			)
+			(await to_items(items, void 0)).map(item => /** @type {FlowRef} */(target)/**/.run(item))
 		)
-		: async (
-			/** @type {unknown} */ items,
-			/** @type {unknown[]} */ ...args
-		) => Promise.all(
-			(await to_items(items, void 0)).map(
-				item => /** @type {TaskRef} */(target)/**/(item, ...args)
-			)
+		: async (/** @type {unknown} */ items, /** @type {unknown[]} */ ...args) => Promise.all(
+			(await to_items(items, void 0)).map(item => /** @type {TaskRef} */(target)/**/(item, ...args))
 		)
-	Object.defineProperty(
-		run_all,
-		"name",
-		{
-			value: is_flow ? "flow" : target.name
-		}
-	)
+	Object.defineProperty(run_all, "name", { value: is_flow ? "flow" : target.name })
 	run_all[EACH] = target
 	return run_all
 }
@@ -107,14 +92,9 @@ export async function run_each(c, record, token) {
 	/** @type {{ error: unknown, index: number | undefined } | undefined} */
 	let failure
 	let next = 0
-	const workers = Math.min(
-		options.concurrency ?? Infinity,
-		items.length
-	)
+	const workers = Math.min(options.concurrency ?? Infinity, items.length)
 	try {
-		await Promise.all(
-			Array.from({ length: workers }, worker)
-		)
+		await Promise.all(Array.from({ length: workers }, worker))
 	} finally {
 		unlink()
 	}
@@ -122,16 +102,9 @@ export async function run_each(c, record, token) {
 		return { kind: "stale" }
 	}
 	if (failure) {
-		return {
-			index: failure.index,
-			items: true,
-			kind: "error",
-			value: failure.error
-		}
+		return { index: failure.index, items: true, kind: "error", value: failure.error }
 	}
-	const values = items.map(
-		(_, index) => done[index]?.value
-	)
+	const values = items.map((_, index) => done[index]?.value)
 	if (!done.some(item => item?.failed) && !failed_sub_keys(record).length) {
 		record.items = void 0
 	}
@@ -143,9 +116,7 @@ export async function run_each(c, record, token) {
 	 */
 	function stop(error, index) {
 		failure ??= { error, index }
-		controller.abort(
-			new CancelError("Another item failed")
-		)
+		controller.abort(new CancelError("Another item failed"))
 	}
 	/** @returns {Promise<void>} */
 	async function worker() {
@@ -172,30 +143,14 @@ export async function run_each(c, record, token) {
 						first ? resume_subs?.[key] : record.sub_runs.get(key)?.snapshot(),
 						run_state.serial
 					)
-					: /** @type {Task} */(node.run)/**/(
-						item,
-						...rest,
-						make_context(
-							c,
-							record,
-							signal,
-							run_state.attempt,
-							index,
-							run_state
-						)
-					)
+					: /** @type {Task} */(node.run)/**/(item, ...rest, make_context(c, record, signal, run_state.attempt, index, run_state))
 			)
 			if (token != record.token || outcome.kind == "stale") {
 				return
 			}
 			if (outcome.kind == "done") {
 				if (is_sentinel(outcome.value)) {
-					stop(
-						TypeError(
-							`Flow node "${name}" cannot return goto() or skip() for an item`
-						),
-						index
-					)
+					stop(TypeError(`Flow node "${name}" cannot return goto() or skip() for an item`), index)
 					return
 				}
 				done[index] = { value: outcome.value }
@@ -207,22 +162,13 @@ export async function run_each(c, record, token) {
 						outcome.value,
 						item,
 						...rest,
-						make_context(
-							c,
-							record,
-							controller.signal,
-							0,
-							index,
-							record.runs.get(key)
-						)
+						make_context(c, record, controller.signal, 0, index, record.runs.get(key))
 					)
 					if (token != record.token) {
 						return
 					}
 					if (is_sentinel(value)) {
-						throw TypeError(
-							`The catch of flow node "${name}" cannot return goto() or skip() for an item`
-						)
+						throw TypeError(`The catch of flow node "${name}" cannot return goto() or skip() for an item`)
 					}
 					c.errors[name + "." + key] = outcome.value
 					done[index] = { value }
@@ -252,17 +198,10 @@ export function to_items(source, signal) {
 		return []
 	}
 	if (typeof /** @type {Partial<Iterable<unknown>>} */(source)/**/[Symbol.iterator] == "function") {
-		return Array.from(
-			/** @type {Iterable<unknown>} */(source)/**/
-		)
+		return Array.from(/** @type {Iterable<unknown>} */(source)/**/)
 	}
 	if (typeof /** @type {Partial<AsyncIterable<unknown>>} */(source)/**/[Symbol.asyncIterator] != "function") {
-		throw TypeError(
-			"flow.each() needs an iterable or an async iterable as the first dependency"
-		)
+		throw TypeError("flow.each() needs an iterable or an async iterable as the first dependency")
 	}
-	return collect_items(
-		/** @type {AsyncIterable<unknown>} */(source)/**/[Symbol.asyncIterator](),
-		signal
-	)
+	return collect_items(/** @type {AsyncIterable<unknown>} */(source)/**/[Symbol.asyncIterator](), signal)
 }

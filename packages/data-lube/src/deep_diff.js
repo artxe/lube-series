@@ -32,9 +32,7 @@ function activate(a, b, state) {
 function child(state, key, op, value) {
 	const node = state.node
 	if (node) {
-		node.items.push(
-			{ key, op, self: false, value }
-		)
+		node.items.push({ key, op, self: false, value })
 		return
 	}
 	state.path.push(key)
@@ -69,24 +67,10 @@ function compare(a, b, key, state) {
 				target.parents.push(node)
 				node.items.push({ key, node: target })
 			} else if (!deep_equal(a, b)) {
-				node.items.push(
-					{
-						key,
-						op: "replace",
-						self: false,
-						value: b
-					}
-				)
+				node.items.push({ key, op: "replace", self: false, value: b })
 			}
 		} else if (!Number.isNaN(a) || !Number.isNaN(b)) {
-			node.items.push(
-				{
-					key,
-					op: "replace",
-					self: false,
-					value: b
-				}
-			)
+			node.items.push({ key, op: "replace", self: false, value: b })
 		}
 		return
 	}
@@ -161,14 +145,7 @@ function diff(a, b, state) {
  */
 function diff_graph(before, after, kind) {
 	/** @type {DiffState} */
-	const state = {
-		changes: [],
-		nodes: [],
-		pairs: new Map(),
-		path: [],
-		trail: [],
-		visits: 0
-	}
+	const state = { changes: [], nodes: [], pairs: new Map(), path: [], trail: [], visits: 0 }
 	const root = node_of(before, after, kind, state)
 	const nodes = /** @type {DiffNode[]} */(state.nodes)/**/
 	for (let i = 0; i < nodes.length; i++) {
@@ -228,11 +205,7 @@ function diff_graph(before, after, kind) {
 			changes.push(
 				item.op == "remove"
 					? { op: item.op, path: full }
-					: {
-						op: item.op,
-						path: full,
-						value: item.value
-					}
+					: { op: item.op, path: full, value: item.value }
 			)
 		}
 	}
@@ -280,30 +253,17 @@ function diff_sparse(a, b, sparse, others, state) {
 function expand(a, b, kind, state) {
 	switch (kind) {
 	case "Array": {
-		const sparse = sparse_indices(
-			/** @type {unknown[]} */(a)/**/
-		)
-		const others = sparse_indices(
-			/** @type {unknown[]} */(b)/**/
-		)
+		const sparse = sparse_indices(/** @type {unknown[]} */(a)/**/)
+		const others = sparse_indices(/** @type {unknown[]} */(b)/**/)
 		if (sparse || others) {
 			if (sparse && others && /** @type {unknown[]} */(a)/**/.length === /** @type {unknown[]} */(b)/**/.length) {
-				diff_sparse(
-					/** @type {unknown[]} */(a)/**/,
-					/** @type {unknown[]} */(b)/**/,
-					sparse,
-					others,
-					state
-				)
+				diff_sparse(/** @type {unknown[]} */(a)/**/, /** @type {unknown[]} */(b)/**/, sparse, others, state)
 			} else {
 				push(state, "replace", b)
 			}
 			break
 		}
-		const length = Math.min(
-			/** @type {unknown[]} */(a)/**/.length,
-			/** @type {unknown[]} */(b)/**/.length
-		)
+		const length = Math.min(/** @type {unknown[]} */(a)/**/.length, /** @type {unknown[]} */(b)/**/.length)
 		for (let i = 0; i < length; i++) {
 			const x = /** @type {unknown[]} */(a)/**/[i]
 			const y = /** @type {unknown[]} */(b)/**/[i]
@@ -316,12 +276,7 @@ function expand(a, b, kind, state) {
 			}
 		}
 		for (let i = length; i < /** @type {unknown[]} */(b)/**/.length; i++) {
-			child(
-				state,
-				i,
-				"add",
-				/** @type {unknown[]} */(b)/**/[i]
-			)
+			child(state, i, "add", /** @type {unknown[]} */(b)/**/[i])
 		}
 		for (let i = /** @type {unknown[]} */(a)/**/.length - 1; i >= length; i--) {
 			child(state, i, "remove")
@@ -374,12 +329,7 @@ function expand(a, b, kind, state) {
 		}
 		for (const key of added ?? []) {
 			if (!matched.has(key)) {
-				child(
-					state,
-					key,
-					"add",
-					/** @type {Map<unknown, unknown>} */(b)/**/.get(key)
-				)
+				child(state, key, "add", /** @type {Map<unknown, unknown>} */(b)/**/.get(key))
 			}
 		}
 		break
@@ -415,12 +365,7 @@ function expand(a, b, kind, state) {
 		for (let j = i; j < others.length; j++) {
 			const key = /** @type {string} */(others[j])/**/
 			if (!property_is_enumerable.call(a, key)) {
-				child(
-					state,
-					key,
-					"add",
-					/** @type {Record<PropertyKey, unknown>} */(b)/**/[key]
-				)
+				child(state, key, "add", /** @type {Record<PropertyKey, unknown>} */(b)/**/[key])
 			}
 		}
 		break
@@ -512,9 +457,7 @@ function match(removed, added) {
 	const groups = hash_groups(added)
 	const used = new Uint8Array(added.length)
 	for (const value of removed) {
-		const index = hash_candidates(groups, value).find(
-			i => !used[i] && deep_equal(value, added[i])
-		)
+		const index = hash_candidates(groups, value).find(i => !used[i] && deep_equal(value, added[i]))
 		if (index === undefined) {
 			continue
 		}
@@ -541,16 +484,7 @@ function node_of(a, b, kind, state) {
 	}
 	let node = others.get(b)
 	if (!node) {
-		node = {
-			a,
-			active: false,
-			b,
-			changed: false,
-			done: false,
-			items: [],
-			kind,
-			parents: []
-		}
+		node = { a, active: false, b, changed: false, done: false, items: [], kind, parents: [] }
 		others.set(b, node)
 		const nodes = /** @type {DiffNode[]} */(state.nodes)/**/
 		nodes.push(node)
@@ -566,24 +500,13 @@ function node_of(a, b, kind, state) {
 function push(state, op, value) {
 	const node = state.node
 	if (node) {
-		node.items.push(
-			{
-				key: undefined,
-				op,
-				self: true,
-				value
-			}
-		)
+		node.items.push({ key: undefined, op, self: true, value })
 		return
 	}
 	state.changes.push(
 		op == "remove"
 			? { op, path: state.path.slice() }
-			: {
-				op,
-				path: state.path.slice(),
-				value
-			}
+			: { op, path: state.path.slice(), value }
 	)
 }
 /**
@@ -604,12 +527,7 @@ export default function(before, after) {
 		after = snapped[1]
 	}
 	/** @type {DiffState} */
-	const state = {
-		changes: [],
-		path: [],
-		trail: [],
-		visits: 0
-	}
+	const state = { changes: [], path: [], trail: [], visits: 0 }
 	if (typeof before == "object" && before !== null && typeof after == "object" && after !== null) {
 		if (before === after) {
 			return state.changes

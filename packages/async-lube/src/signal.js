@@ -21,10 +21,7 @@ export function link_signal(controller, signal) {
 		controller.abort(signal.reason)
 		return noop
 	}
-	return on_abort(
-		signal,
-		() => controller.abort(signal.reason)
-	)
+	return on_abort(signal, () => controller.abort(signal.reason))
 }
 /** @returns {void} */
 export function noop() {}
@@ -74,10 +71,7 @@ export function race_signal(promise, signal) {
 				reject(signal.reason)
 				return
 			}
-			const unlink = on_abort(
-				signal,
-				() => reject(signal.reason)
-			)
+			const unlink = on_abort(signal, () => reject(signal.reason))
 			promise.then(resolve, reject)
 				.then(unlink)
 		}
@@ -125,7 +119,5 @@ export function sleep_until(deadline, signal) {
 		return sleep(left, signal)
 	}
 	return sleep(max_delay, signal)
-		.then(
-			() => sleep_until(deadline, signal)
-		)
+		.then(() => sleep_until(deadline, signal))
 }

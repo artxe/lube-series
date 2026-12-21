@@ -2,13 +2,7 @@
 import { install, uninstall } from "./sim/clock.js"
 import { simulate_durable } from "./sim/durable_sim.js"
 import { catch_unhandled, sim_seeds, within } from "./sim/seeds.js"
-import {
-	afterAll,
-	assert,
-	beforeAll,
-	describe,
-	it
-} from "vitest"
+import { afterAll, assert, beforeAll, describe, it } from "vitest"
 describe(
 	"durable simulation",
 	() => {
@@ -29,54 +23,12 @@ describe(
 			}
 		)
 		for (const [ mode, options ] of /** @type {[string, DurableSimOptions][]} */([
-			[
-				"memory",
-				{
-					failures: false,
-					reads: false,
-					store: "memory"
-				}
-			],
-			[
-				"sqlite",
-				{
-					failures: false,
-					reads: false,
-					store: "sqlite"
-				}
-			],
-			[
-				"memory-failures",
-				{
-					failures: true,
-					reads: false,
-					store: "memory"
-				}
-			],
-			[
-				"memory-reads",
-				{
-					failures: true,
-					reads: true,
-					store: "memory"
-				}
-			],
-			[
-				"sqlite-reads",
-				{
-					failures: true,
-					reads: true,
-					store: "sqlite"
-				}
-			],
-			[
-				"sqlite-failures",
-				{
-					failures: true,
-					reads: false,
-					store: "sqlite"
-				}
-			]
+			[ "memory", { failures: false, reads: false, store: "memory" } ],
+			[ "sqlite", { failures: false, reads: false, store: "sqlite" } ],
+			[ "memory-failures", { failures: true, reads: false, store: "memory" } ],
+			[ "memory-reads", { failures: true, reads: true, store: "memory" } ],
+			[ "sqlite-reads", { failures: true, reads: true, store: "sqlite" } ],
+			[ "sqlite-failures", { failures: true, reads: false, store: "sqlite" } ]
 		])/**/) {
 			it(
 				mode,
@@ -86,10 +38,7 @@ describe(
 					/** @type {number[]} */
 					const seeds = []
 					for (const seed of sim_seeds(mode, 5)) {
-						const { describe: programs, log, problems } = await within(
-							`SIM_MODE=${mode} SIM_SEED=${seed}`,
-							simulate_durable(seed, options, unhandled)
-						)
+						const { describe: programs, log, problems } = await within(`SIM_MODE=${mode} SIM_SEED=${seed}`, simulate_durable(seed, options, unhandled))
 						uninstall()
 						install()
 						if (problems.length) {
@@ -97,20 +46,12 @@ describe(
 						}
 						if (problems.length) {
 							failures.push(
-								[
-									`SIM_MODE=${mode} SIM_SEED=${seed}`,
-									...problems,
-									...programs,
-									...log
-								].join("\n")
+								[ `SIM_MODE=${mode} SIM_SEED=${seed}`, ...problems, ...programs, ...log ].join("\n")
 							)
 						}
 					}
 					assert.deepEqual(
-						{
-							first: failures.slice(0, 1),
-							seeds: seeds.slice(0, 100)
-						},
+						{ first: failures.slice(0, 1), seeds: seeds.slice(0, 100) },
 						{ first: [], seeds: [] }
 					)
 				},

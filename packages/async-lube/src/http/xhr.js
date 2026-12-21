@@ -13,24 +13,15 @@ export function send_with_xhr(url, init, on_upload) {
 			const xhr = new XMLHttpRequest()
 			const signal = init.signal
 			xhr.open(init.method, url)
-			init.headers.forEach(
-				(value, key) => xhr.setRequestHeader(key, value)
-			)
+			init.headers.forEach((value, key) => xhr.setRequestHeader(key, value))
 			xhr.responseType = "blob"
 			xhr.withCredentials = init.credentials == "include"
 			xhr.upload.onprogress = event => call_progress(
 				on_upload,
-				to_progress(
-					event.loaded,
-					event.lengthComputable ? event.total : void 0
-				)
+				to_progress(event.loaded, event.lengthComputable ? event.total : void 0)
 			)
 			xhr.onabort = finish(() => reject(signal?.reason))
-			xhr.onerror = finish(
-				() => reject(
-					TypeError("Network request failed")
-				)
-			)
+			xhr.onerror = finish(() => reject(TypeError("Network request failed")))
 			xhr.ontimeout = xhr.onerror
 			xhr.onload = finish(
 				() => {
@@ -42,20 +33,13 @@ export function send_with_xhr(url, init, on_upload) {
 					for (const line of xhr.getAllResponseHeaders().split(header_line_regex)) {
 						const index = line.indexOf(":")
 						if (index > 0) {
-							headers.append(
-								line.slice(0, index).trim(),
-								line.slice(index + 1).trim()
-							)
+							headers.append(line.slice(0, index).trim(), line.slice(index + 1).trim())
 						}
 					}
 					resolve(
 						new Response(
 							null_body_statuses.has(xhr.status) ? null : xhr.response,
-							{
-								headers,
-								status: xhr.status,
-								statusText: xhr.statusText
-							}
+							{ headers, status: xhr.status, statusText: xhr.statusText }
 						)
 					)
 				}
@@ -65,9 +49,7 @@ export function send_with_xhr(url, init, on_upload) {
 				return
 			}
 			signal?.addEventListener("abort", abort, { once: true })
-			xhr.send(
-				/** @type {XMLHttpRequestBodyInit | null} */(init.body ?? null)/**/
-			)
+			xhr.send(/** @type {XMLHttpRequestBodyInit | null} */(init.body ?? null)/**/)
 			/** @returns {void} */
 			function abort() {
 				return xhr.abort()

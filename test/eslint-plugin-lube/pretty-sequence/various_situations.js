@@ -12,9 +12,7 @@ export function cases(valid, invalid) {
 			}
 			`
 		},
-		{
-			code: "func(a, /* a */(b)/* b */)"
-		},
+		{ code: "func(a, /* a */(b)/* b */)" },
 		{
 			code: `
 			var value = {
@@ -49,15 +47,9 @@ export function cases(valid, invalid) {
 			}
 			`
 		},
-		{
-			code: "let i = [\n\t\taaaaaaaaaaaaaaaaa,\n\t\tbbbbbbbbbbbbbbbbb\n\t], a = 1"
-		},
-		{
-			code: "let i = [\n\taaaaaaaaaaaaaaaaa,\n\tbbbbbbbbbbbbbbbbb\n], a = 1"
-		},
-		{
-			code: "f(\n\t\t\taaaaaaaaaaaaaaaaaaaaaaaa,\n\t\t\tbbbbbbbbbbbbbbbbbbbbbbbb\n)"
-		},
+		{ code: "let i = [\n\t\taaaaaaaaaaaaaaaaa,\n\t\tbbbbbbbbbbbbbbbbb\n\t], a = 1" },
+		{ code: "let i = [\n\taaaaaaaaaaaaaaaaa,\n\tbbbbbbbbbbbbbbbbb\n], a = 1" },
+		{ code: "f(\n\t\t\taaaaaaaaaaaaaaaaaaaaaaaa,\n\t\t\tbbbbbbbbbbbbbbbbbbbbbbbb\n)" },
 		{
 			code: "switch (x) {\ncase 1:\n\tconst a = b()\n;[\n\t\taaaaaaaaaaaaaaaaa,\n\t\tbbbbbbbbbbbbbbbbb\n\t].forEach(f)\n}"
 		}
@@ -75,26 +67,10 @@ export function cases(valid, invalid) {
 			}
 			`,
 			errors: [
-				{
-					column: 9,
-					line: 3,
-					messageId: "single_line"
-				},
-				{
-					column: 9,
-					line: 5,
-					messageId: "multiline"
-				},
-				{
-					column: 40,
-					line: 6,
-					messageId: "multiline"
-				},
-				{
-					column: 10,
-					line: 7,
-					messageId: "multiline"
-				}
+				{ column: 9, line: 3, messageId: "single_line" },
+				{ column: 9, line: 5, messageId: "multiline" },
+				{ column: 40, line: 6, messageId: "multiline" },
+				{ column: 10, line: 7, messageId: "multiline" }
 			],
 			output: `
 			var value = {
@@ -125,10 +101,7 @@ export function cases(valid, invalid) {
 		},
 		{
 			code: "const a = f(g(aaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbb)),\n\tb = 1",
-			errors: [
-				{ messageId: "multiline" },
-				{ messageId: "multiline" }
-			],
+			errors: [ { messageId: "multiline" }, { messageId: "multiline" } ],
 			output: "const a = f(\n\t\tg(\n\t\t\taaaaaaaaaaaaaaaaa,\n\t\t\tbbbbbbbbbbbbbbbbb\n\t\t)\n\t),\n\tb = 1"
 		},
 		{

@@ -1,27 +1,11 @@
 {
 	"author": "artxe",
-	"bugs": {
-		"url": "https://github.com/artxe/lube-series/issues"
-	},
-	"dependencies": {
-		"@stylistic/eslint-plugin": "^6.1.0"
-	},
+	"bugs": { "url": "https://github.com/artxe/lube-series/issues" },
+	"dependencies": { "@stylistic/eslint-plugin": "^6.1.0" },
 	"description": "Fixable ESLint rules that format code without Prettier",
-	"engines": {
-		"node": "^20.19.0 || ^22.13.0 || >=24"
-	},
-	"exports": {
-		".": {
-			"types": "./types/index.d.ts",
-			"default": "./src/index.js"
-		}
-	},
-	"files": [
-		"CHANGELOG.md",
-		"docs",
-		"src",
-		"types/index.*"
-	],
+	"engines": { "node": "^20.19.0 || ^22.13.0 || >=24" },
+	"exports": { ".": { "types": "./types/index.d.ts", "default": "./src/index.js" } },
+	"files": [ "CHANGELOG.md", "docs", "src", "types/index.*" ],
 	"homepage": "https://github.com/artxe/lube-series/tree/master/packages/eslint-plugin-lube#readme",
 	"keywords": [
 		"eslint",
@@ -53,5 +37,5 @@
 	},
 	"type": "module",
 	"types": "types/index.d.ts",
-	"version": "0.13.0"
+	"version": "0.14.0"
 }

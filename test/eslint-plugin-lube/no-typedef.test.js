@@ -10,28 +10,15 @@ new RuleTester().run(
 		invalid: [
 			{
 				code: "/** @typedef {string} Name */",
-				errors: [
-					{
-						data: { tag: "@typedef" },
-						messageId: "typedef"
-					}
-				]
+				errors: [ { data: { tag: "@typedef" }, messageId: "typedef" } ]
 			},
 			{
 				code: "/**\n * @callback Run\n * @returns {void}\n */",
-				errors: [
-					{
-						data: { tag: "@callback" },
-						messageId: "typedef"
-					}
-				]
+				errors: [ { data: { tag: "@callback" }, messageId: "typedef" } ]
 			},
 			{
 				code: "/**\n * @typedef {string} A\n * @typedef {number} B\n */",
-				errors: [
-					{ messageId: "typedef" },
-					{ messageId: "typedef" }
-				]
+				errors: [ { messageId: "typedef" }, { messageId: "typedef" } ]
 			}
 		],
 		valid: [

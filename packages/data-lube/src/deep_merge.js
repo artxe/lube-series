@@ -1,12 +1,5 @@
 /** @import { MergeState, Prototype } from "../private.js" */
-const {
-	assign,
-	create,
-	defineProperty,
-	getPrototypeOf,
-	keys,
-	setPrototypeOf
-} = Object
+const { assign, create, defineProperty, getPrototypeOf, keys, setPrototypeOf } = Object
 const object_prototype = Object.prototype
 const property_is_enumerable = object_prototype.propertyIsEnumerable
 const restart = {}
@@ -38,16 +31,7 @@ function fill(a, b, result, depth, state) {
 		}
 		const merged = merge(left, value, depth + 1, state)
 		if (key === "__proto__") {
-			defineProperty(
-				result,
-				key,
-				{
-					configurable: true,
-					enumerable: true,
-					value: merged,
-					writable: true
-				}
-			)
+			defineProperty(result, key, { configurable: true, enumerable: true, value: merged, writable: true })
 		} else {
 			result[key] = merged
 		}
@@ -148,12 +132,7 @@ export default function(...values) {
 			}
 			/** @type {MergeState} */
 			const state = { count: 0, pairs: new Map() }
-			result = merge(
-				/** @type {Record<PropertyKey, unknown>} */(result)/**/,
-				value,
-				0,
-				state
-			)
+			result = merge(/** @type {Record<PropertyKey, unknown>} */(result)/**/, value, 0, state)
 			const pending = state.pending ?? []
 			for (let task = pending.pop(); task; task = pending.pop()) {
 				fill(...task, 0, state)

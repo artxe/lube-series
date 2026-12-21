@@ -22,10 +22,5 @@
 		"target": "esnext",
 		"types": [ "node" ]
 	},
-	"include": [
-		"eslint.config.js",
-		"scripts",
-		"syntax",
-		"test"
-	]
+	"include": [ "eslint.config.js", "scripts", "syntax", "test" ]
 }

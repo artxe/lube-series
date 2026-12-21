@@ -60,10 +60,7 @@ describe(
 		it(
 			"takes back one key at a time",
 			() => {
-				assert.equal(
-					erased("한글 달가 과", 3),
-					"한글 달가 "
-				)
+				assert.equal(erased("한글 달가 과", 3), "한글 달가 ")
 				assert.equal(eraseLetter("닭"), "달")
 				assert.equal(erased("닭", 2), "다")
 				assert.equal(erased("닭", 3), "ㄷ")
@@ -93,22 +90,14 @@ describe(
 				assert.equal(typeLetter("a", "ㅏ"), "aㅏ")
 				assert.equal(typeLetter("ㄱ ", "ㅏ"), "ㄱ ㅏ")
 				assert.equal(typeLetter("가", "ㄳ"), "가ㄳ")
-				assert.equal(
-					typeLetter("가", "ㅏㅏ"),
-					"가ㅏㅏ"
-				)
+				assert.equal(typeLetter("가", "ㅏㅏ"), "가ㅏㅏ")
 				assert.equal(typeLetter("😀", "ㅏ"), "😀ㅏ")
 			}
 		)
 		it(
 			"composes a word typed key by key as a two-set keyboard does",
 			() => {
-				assert.equal(
-					typed(
-						"ㅎㅏㄴㄱㅡㄹ ㄷㅏㄹㄱㅏ ㄱㅗㅏ"
-					),
-					"한글 달가 과"
-				)
+				assert.equal(typed("ㅎㅏㄴㄱㅡㄹ ㄷㅏㄹㄱㅏ ㄱㅗㅏ"), "한글 달가 과")
 				assert.equal(typed("ㄷㅏㄹㄱ"), "닭")
 			}
 		)

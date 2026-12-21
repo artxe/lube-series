@@ -3,12 +3,7 @@ import { Linter } from "eslint"
 import lube from "eslint-plugin-lube"
 import assert from "node:assert"
 import { spawnSync } from "node:child_process"
-import {
-	mkdirSync,
-	mkdtempSync,
-	rmSync,
-	writeFileSync
-} from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, it } from "vitest"
@@ -53,33 +48,8 @@ const camel_names = [
 	"x1Y",
 	"totalMs"
 ]
-const snake_names = [
-	"max_temp",
-	"line_name",
-	"item_list",
-	"zeta",
-	"alpha",
-	"beta",
-	"count",
-	"b",
-	"a"
-]
-const key_names = [
-	"a",
-	"b",
-	"B",
-	"aB",
-	"Ab",
-	"_x",
-	"$d",
-	"z",
-	"10",
-	"2",
-	"mid",
-	"Z9",
-	"a_b",
-	"ab"
-]
+const snake_names = [ "max_temp", "line_name", "item_list", "zeta", "alpha", "beta", "count", "b", "a" ]
+const key_names = [ "a", "b", "B", "aB", "Ab", "_x", "$d", "z", "10", "2", "mid", "Z9", "a_b", "ab" ]
 /**
  * @param {number} seed
  * @returns {() => number}
@@ -152,14 +122,7 @@ function generate(seed) {
 		}
 		const body = parts.map(
 			(part, index) => {
-				const comment = weighted(
-					[
-						[ "", 6 ],
-						[ " // note", 1 ],
-						[ " /* c */", 1 ],
-						[ " // a, b }", 1 ]
-					]
-				)
+				const comment = weighted([ [ "", 6 ], [ " // note", 1 ], [ " /* c */", 1 ], [ " // a, b }", 1 ] ])
 				const comma = index < parts.length - 1 ? "," : ""
 				return comment.startsWith(" //")
 					? `\t${part}${comma}${comment}`
@@ -192,18 +155,14 @@ function generate(seed) {
 				continue
 			}
 			if (kind == 2) {
-				parts.push(
-					`[${JSON.stringify(pick(key_names))}]: ${value(depth, in_function)}`
-				)
+				parts.push(`[${JSON.stringify(pick(key_names))}]: ${value(depth, in_function)}`)
 				continue
 			}
 			const key = pick(key_names)
 			if (kind == 3) {
 				if (!used.has(key) && /^[a-zA-Z_$]/.test(key)) {
 					used.add(key)
-					parts.push(
-						`${key}() { return ${value(depth, true)} }`
-					)
+					parts.push(`${key}() { return ${value(depth, true)} }`)
 				}
 				continue
 			}
@@ -260,9 +219,7 @@ function generate(seed) {
 				lines.push(`${name} += ${int(3)}`)
 			}
 		} else if (kind == "log") {
-			lines.push(
-				`log(show(${object(0, false)}))`
-			)
+			lines.push(`log(show(${object(0, false)}))`)
 		} else if (kind == "closure" && lets.length) {
 			const target = pick(lets)
 			const name = fresh()
@@ -280,20 +237,14 @@ function generate(seed) {
 			const parts = []
 			for (let count = 1 + int(3); count > 0; count--) {
 				const key = pick([ "a", "b", "c", "aB", "zz" ])
-				if (parts.some(
-					part => part.startsWith(`${key}:`)
-				)) {
+				if (parts.some(part => part.startsWith(`${key}:`))) {
 					continue
 				}
 				const name = fresh()
 				names.push(name)
-				parts.push(
-					`${key}: ${name}${chance(0.5) ? ` = ${value(1, false)}` : ""}`
-				)
+				parts.push(`${key}: ${name}${chance(0.5) ? ` = ${value(1, false)}` : ""}`)
 			}
-			lines.push(
-				`const { ${parts.join(", ")} } = { a: 1, c: undefined, zz: ${int(5)} }`
-			)
+			lines.push(`const { ${parts.join(", ")} } = { a: 1, c: undefined, zz: ${int(5)} }`)
 			for (const name of names) {
 				lines.push(`log(show(${name}))`)
 				consts.push(name)
@@ -323,13 +274,8 @@ function generate(seed) {
 			)
 		} else if (kind == "shadow" && lets.length) {
 			const target = pick(lets)
-			const snake = target.replace(
-				/[A-Z]/g,
-				letter => `_${letter.toLowerCase()}`
-			)
-			lines.push(
-				`{ const ${snake} = "inner"; log(${target}); log(${snake}) }`
-			)
+			const snake = target.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`)
+			lines.push(`{ const ${snake} = "inner"; log(${target}); log(${snake}) }`)
 		} else if (kind == "loop" && lets.length) {
 			const target = pick(lets)
 			lines.push(
@@ -350,9 +296,7 @@ function generate(seed) {
 				`log(show(${name}(${pick([ "0", "1" ])}, ${pick([ "0", "1" ])})))`
 			)
 		} else if (kind == "sequence") {
-			lines.push(
-				`log((${value(1, false)}, ${value(1, false)}, ${value(1, false)}))`
-			)
+			lines.push(`log((${value(1, false)}, ${value(1, false)}, ${value(1, false)}))`)
 		}
 	}
 	/**
@@ -376,10 +320,7 @@ function generate(seed) {
 				[ "assign", lets.length ? 1 : 0 ],
 				[ "update", lets.length ? 1 : 0 ],
 				[ "object", depth < 2 ? 2 : 0 ],
-				[
-					"tdz",
-					in_function && tdz.length ? 2 : 0
-				],
+				[ "tdz", in_function && tdz.length ? 2 : 0 ],
 				[ "namespace", 1 ],
 				[ "import", 1 ],
 				[ "template", 1 ],
@@ -388,19 +329,7 @@ function generate(seed) {
 				[ "date", lets.length ? 1 : 0 ]
 			]
 		)) {
-		case "literal": return pick(
-			[
-				"1",
-				"0",
-				"\"s\"",
-				"null",
-				"true",
-				"-1",
-				"2.5",
-				"undefined",
-				"NaN"
-			]
-		)
+		case "literal": return pick([ "1", "0", "\"s\"", "null", "true", "-1", "2.5", "undefined", "NaN" ])
 		case "const": return pick(consts)
 		case "let": return pick(lets)
 		case "call": return `log(${JSON.stringify(`v${counter++}`)})`
@@ -427,21 +356,9 @@ function generate(seed) {
 		case "update": return `${pick(lets)}++`
 		case "object": return object(depth + 1, in_function)
 		case "tdz": return pick(tdz)
-		case "namespace": return pick(
-			[
-				"lib.counterValue",
-				"lib.bumpCounter()",
-				"lib.fixedLimit"
-			]
-		)
+		case "namespace": return pick([ "lib.counterValue", "lib.bumpCounter()", "lib.fixedLimit" ])
 		case "import": return pick(
-			[
-				"counterValue",
-				"bumpCounter()",
-				"fixedLimit",
-				"defaultHelper(2)",
-				"readCounter()"
-			]
+			[ "counterValue", "bumpCounter()", "fixedLimit", "defaultHelper(2)", "readCounter()" ]
 		)
 		case "template": return `\`t\${${pick([ "1", "log(\"tp\")", ...lets ])}}\``
 		case "member": return `${pick(consts)}?.a`
@@ -454,10 +371,7 @@ function generate(seed) {
 	 * @returns {string}
 	 */
 	function weighted(items) {
-		let rest = random() * items.reduce(
-			(total, [ , weight ]) => total + weight,
-			0
-		)
+		let rest = random() * items.reduce((total, [ , weight ]) => total + weight, 0)
 		for (const [ item, weight ] of items) {
 			rest -= weight
 			if (rest < 0) {
@@ -477,14 +391,9 @@ describe(
 				() => {
 					const linter = new Linter()
 					const config = [ lube.configs[config_name] ]
-					const dir = mkdtempSync(
-						join(tmpdir(), "lube-programs-")
-					)
+					const dir = mkdtempSync(join(tmpdir(), "lube-programs-"))
 					try {
-						writeFileSync(
-							join(dir, "package.json"),
-							"{ \"type\": \"module\" }"
-						)
+						writeFileSync(join(dir, "package.json"), "{ \"type\": \"module\" }")
 						/** @type {string[]} */
 						const files = []
 						/** @type {number[]} */
@@ -492,39 +401,20 @@ describe(
 						for (const seed of seeds) {
 							const code = generate(seed)
 							const first = linter.verifyAndFix(code, config)
-							assert.deepStrictEqual(
-								first.messages.filter(message => message.fatal),
-								[],
-								`seed ${seed}`
-							)
+							assert.deepStrictEqual(first.messages.filter(message => message.fatal), [], `seed ${seed}`)
 							assert.strictEqual(
 								linter.verifyAndFix(first.output, config).output,
 								first.output,
 								`seed ${seed} converges`
 							)
-							const crlf = linter.verifyAndFix(
-								code.replaceAll("\n", "\r\n"),
-								config
-							).output
-							assert.doesNotMatch(
-								crlf,
-								/(?<!\r)\n/,
-								`seed ${seed} CRLF`
-							)
-							assert.strictEqual(
-								linter.verifyAndFix(crlf, config).output,
-								crlf,
-								`seed ${seed} converges with CRLF`
-							)
+							const crlf = linter.verifyAndFix(code.replaceAll("\n", "\r\n"), config).output
+							assert.doesNotMatch(crlf, /(?<!\r)\n/, `seed ${seed} CRLF`)
+							assert.strictEqual(linter.verifyAndFix(crlf, config).output, crlf, `seed ${seed} converges with CRLF`)
 							if (first.output == code && crlf == code.replaceAll("\n", "\r\n")) {
 								continue
 							}
 							changed.push(seed)
-							for (const [ name, source ] of /** @type {[string, string][]} */([
-								[ "original", code ],
-								[ "fixed", first.output ],
-								[ "crlf", crlf ]
-							])/**/) {
+							for (const [ name, source ] of /** @type {[string, string][]} */([ [ "original", code ], [ "fixed", first.output ], [ "crlf", crlf ] ])/**/) {
 								const folder = join(dir, String(seed), name)
 								mkdirSync(folder, { recursive: true })
 								writeFileSync(join(folder, "lib.js"), library)
@@ -532,27 +422,12 @@ describe(
 								files.push(join(folder, "main.js"))
 							}
 						}
-						assert.ok(
-							changed.length > seeds.length / 2,
-							`${changed.length} of ${seeds.length} changed`
-						)
-						writeFileSync(
-							join(dir, "files.json"),
-							JSON.stringify(files)
-						)
+						assert.ok(changed.length > seeds.length / 2, `${changed.length} of ${seeds.length} changed`)
+						writeFileSync(join(dir, "files.json"), JSON.stringify(files))
 						const run = spawnSync(
 							process.execPath,
-							[
-								"--input-type=module",
-								"-e",
-								runner,
-								join(dir, "files.json")
-							],
-							{
-								encoding: "utf8",
-								maxBuffer: 1 << 30,
-								timeout: 60000 + seeds.length * 100
-							}
+							[ "--input-type=module", "-e", runner, join(dir, "files.json") ],
+							{ encoding: "utf8", maxBuffer: 1 << 30, timeout: 60000 + seeds.length * 100 }
 						)
 						assert.strictEqual(run.status, 0, run.stderr)
 						/** @type {string[]} */
@@ -560,17 +435,10 @@ describe(
 						for (const [ index, seed ] of changed.entries()) {
 							const [ original, fixed, crlf ] = results.slice(index * 3, index * 3 + 3)
 							assert.strictEqual(fixed, original, `seed ${seed}`)
-							assert.strictEqual(
-								crlf,
-								original,
-								`seed ${seed} CRLF`
-							)
+							assert.strictEqual(crlf, original, `seed ${seed} CRLF`)
 						}
 					} finally {
-						rmSync(
-							dir,
-							{ force: true, recursive: true }
-						)
+						rmSync(dir, { force: true, recursive: true })
 					}
 				},
 				60000 + seeds.length * 500

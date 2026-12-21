@@ -1,9 +1,6 @@
 import ts_parser from "@typescript-eslint/parser"
 /** @type {import("eslint").Linter.LanguageOptions} */
-const language_options = {
-	parser: ts_parser,
-	parserOptions: { sourceType: "module" }
-}
+const language_options = { parser: ts_parser, parserOptions: { sourceType: "module" } }
 /**
  * @param {import("eslint").RuleTester.ValidTestCase[]} valid
  * @param {import("eslint").RuleTester.InvalidTestCase[]} invalid
@@ -15,14 +12,8 @@ export function cases(valid, invalid) {
 			code: "class A { method(@Inject() aaaaaaaaaaaaaa: string, bbbbbbbbbbbbbbbbbbbbb: number) {} }",
 			languageOptions: language_options
 		},
-		{
-			code: "const f = ({ a }: P, [ c ]: T) => a",
-			languageOptions: language_options
-		},
-		{
-			code: "function f([a,b]?) {}",
-			languageOptions: language_options
-		}
+		{ code: "const f = ({ a }: P, [ c ]: T) => a", languageOptions: language_options },
+		{ code: "function f([a,b]?) {}", languageOptions: language_options }
 	)
 	invalid.push(
 		{

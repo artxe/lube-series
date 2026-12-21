@@ -17,9 +17,7 @@ export async function throttle(c, key, ms, cancel, signal) {
 	const current = slot
 	const wait = current.next - Date.now()
 	if (wait > 0 || current.cancel) {
-		current.cancel?.(
-			"Superseded by a newer request"
-		)
+		current.cancel?.("Superseded by a newer request")
 		current.cancel = cancel
 		try {
 			await sleep(Math.max(wait, 0), signal)

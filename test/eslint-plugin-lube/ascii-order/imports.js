@@ -5,67 +5,33 @@
  */
 export function cases(valid, invalid) {
 	valid.push(
-		{
-			code: "import { A, B, a } from \"m\""
-		},
-		{
-			code: "import d, { a, b } from \"m\""
-		},
-		{
-			code: "import { a as b, b as a } from \"m\""
-		},
-		{
-			code: "export { default as flow, each } from \"m\""
-		},
-		{
-			code: "var a, b\nexport { a as z, b as y }"
-		},
-		{
-			code: "import { b, a } from \"m\"",
-			options: [ { checkNames: false } ]
-		},
+		{ code: "import { A, B, a } from \"m\"" },
+		{ code: "import d, { a, b } from \"m\"" },
+		{ code: "import { a as b, b as a } from \"m\"" },
+		{ code: "export { default as flow, each } from \"m\"" },
+		{ code: "var a, b\nexport { a as z, b as y }" },
+		{ code: "import { b, a } from \"m\"", options: [ { checkNames: false } ] },
 		{
 			code: "import z from \"../z.js\"\nimport y from \"./y.js\"\nimport B from \"B\"\nimport a from \"a\""
 		},
-		{
-			code: "import b from \"b\"\nimport \"polyfill\"\nimport a from \"a\""
-		},
-		{
-			code: "import {} from \"b\"\nimport a from \"a\""
-		},
-		{
-			code: "import b from \"b\"\nvar x\nimport a from \"a\""
-		},
-		{
-			code: "export { b } from \"b\"\nexport { a } from \"a\""
-		},
+		{ code: "import b from \"b\"\nimport \"polyfill\"\nimport a from \"a\"" },
+		{ code: "import {} from \"b\"\nimport a from \"a\"" },
+		{ code: "import b from \"b\"\nvar x\nimport a from \"a\"" },
+		{ code: "export { b } from \"b\"\nexport { a } from \"a\"" },
 		{
 			code: "import b from \"b\"\nimport a from \"a\"",
 			options: [ { checkImports: false } ]
 		},
 		{
 			code: "import { d, c } from \"b\"\nimport a from \"a\"",
-			options: [
-				{
-					checkImports: false,
-					checkNames: false
-				}
-			]
+			options: [ { checkImports: false, checkNames: false } ]
 		}
 	)
 	invalid.push(
 		{
 			code: "import { b, a } from \"m\"",
 			errors: [
-				{
-					column: 13,
-					data: {
-						name: "a",
-						previous: "b",
-						reason: ""
-					},
-					messageId: "names"
-				}
+				{ column: 13, data: { name: "a", previous: "b", reason: "" }, messageId: "names" }
 			],
 			output: "import { a, b } from \"m\""
 		},
@@ -99,11 +65,7 @@ export function cases(valid, invalid) {
 			errors: [
 				{
 					column: 15,
-					data: {
-						name: "a",
-						previous: "b",
-						reason: ""
-					},
+					data: { name: "a", previous: "b", reason: "" },
 					line: 2,
 					messageId: "imports"
 				}
@@ -117,10 +79,7 @@ export function cases(valid, invalid) {
 		},
 		{
 			code: "import { d, c } from \"b\"\nimport a from \"a\"",
-			errors: [
-				{ messageId: "names" },
-				{ messageId: "imports" }
-			],
+			errors: [ { messageId: "names" }, { messageId: "imports" } ],
 			output: "import a from \"a\"\nimport { c, d } from \"b\""
 		},
 		{

@@ -1,12 +1,5 @@
 import { CancelError, attempt, limiter } from "async-lube"
-import {
-	afterEach,
-	assert,
-	beforeEach,
-	describe,
-	it,
-	vi
-} from "vitest"
+import { afterEach, assert, beforeEach, describe, it, vi } from "vitest"
 describe(
 	"limiter",
 	() => {
@@ -20,20 +13,10 @@ describe(
 		it(
 			"a fixed window limits calls to count starts per window",
 			async () => {
-				const quota = limiter(
-					{
-						rate: {
-							count: 2,
-							per: 1000,
-							window: "fixed"
-						}
-					}
-				)
+				const quota = limiter({ rate: { count: 2, per: 1000, window: "fixed" } })
 				/** @type {number[]} */
 				const started = []
-				const calls = [ 1, 2, 3, 4, 5 ].map(
-					id => quota(() => started.push(id))
-				)
+				const calls = [ 1, 2, 3, 4, 5 ].map(id => quota(() => started.push(id)))
 				await vi.advanceTimersByTimeAsync(0)
 				assert.deepEqual(started, [ 1, 2 ])
 				await vi.advanceTimersByTimeAsync(999)
@@ -53,20 +36,10 @@ describe(
 				assert.equal(tenant.pending, 0)
 				assert.equal(tenant.running, 0)
 				const reason = new CancelError("Left the page")
-				assert.equal(
-					await rejection(
-						tenant(
-							() => 1,
-							AbortSignal.abort(reason)
-						)
-					),
-					reason
-				)
+				assert.equal(await rejection(tenant(() => 1, AbortSignal.abort(reason))), reason)
 				const holder = await tenant.acquire()
 				const controller = new AbortController()
-				const queued = rejection(
-					tenant(() => 1, controller.signal)
-				)
+				const queued = rejection(tenant(() => 1, controller.signal))
 				assert.equal(tenant.pending, 1)
 				controller.abort(reason)
 				assert.equal(await queued, reason)
@@ -82,37 +55,20 @@ describe(
 				let peak = 0
 				/** @type {number[]} */
 				const order = []
-				const results = Promise.all(
-					[ 1, 2, 3, 4, 5 ].map(id => pool(() => query(id)))
-				)
+				const results = Promise.all([ 1, 2, 3, 4, 5 ].map(id => pool(() => query(id))))
 				assert.equal(pool.running, 2)
 				assert.equal(pool.pending, 3)
 				assert.deepEqual(await results, [ 1, 2, 3, 4, 5 ])
 				assert.equal(peak, 2)
 				assert.equal(pool.running, 0)
 				const controller = new AbortController()
-				const blocker = pool(
-					() => new Promise(
-						resolve => setTimeout(resolve, 30)
-					)
-				)
-				const other = pool(
-					() => new Promise(
-						resolve => setTimeout(resolve, 30)
-					)
-				)
-				const left = rejection(
-					pool(() => "never", controller.signal)
-				)
+				const blocker = pool(() => new Promise(resolve => setTimeout(resolve, 30)))
+				const other = pool(() => new Promise(resolve => setTimeout(resolve, 30)))
+				const left = rejection(pool(() => "never", controller.signal))
 				controller.abort()
 				assert.instanceOf(await left, CancelError)
 				assert.equal(pool.pending, 0)
-				assert.instanceOf(
-					await rejection(
-						pool(() => 1, AbortSignal.abort())
-					),
-					CancelError
-				)
+				assert.instanceOf(await rejection(pool(() => 1, AbortSignal.abort())), CancelError)
 				const late = new AbortController()
 				await Promise.all([ blocker, other ])
 				const started_call = pool(() => "ran", late.signal)
@@ -126,15 +82,11 @@ describe(
 							}
 						)
 					)
-						.then(
-							error => /** @type {Error} */(error)/**/.message
-						),
+						.then(error => /** @type {Error} */(error)/**/.message),
 					"query failed"
 				)
 				vi.useFakeTimers()
-				const quota = limiter(
-					{ rate: { count: 2, per: 1000 } }
-				)
+				const quota = limiter({ rate: { count: 2, per: 1000 } })
 				/** @type {number[]} */
 				const started = []
 				const calls = [ 1, 2, 3, 4, 5 ].map(
@@ -152,29 +104,16 @@ describe(
 				await vi.advanceTimersByTimeAsync(1)
 				assert.deepEqual(started, [ 1, 2, 3, 4 ])
 				await vi.advanceTimersByTimeAsync(1000)
-				assert.deepEqual(
-					await Promise.all(calls),
-					[ 1, 2, 3, 4, 5 ]
-				)
+				assert.deepEqual(await Promise.all(calls), [ 1, 2, 3, 4, 5 ])
+				assert.throws(() => limiter({ concurrency: 0 }), "concurrency")
+				assert.throws(() => limiter({ rate: { count: 1, per: 0 } }), "rate")
 				assert.throws(
-					() => limiter({ concurrency: 0 }),
-					"concurrency"
-				)
-				assert.throws(
-					() => limiter({ rate: { count: 1, per: 0 } }),
-					"rate"
-				)
-				assert.throws(
-					() => limiter(
-						/** @type {never} */({ concurency: 2 })/**/
-					),
+					() => limiter(/** @type {never} */({ concurency: 2 })/**/),
 					TypeError,
 					"Unknown limiter option \"concurency\""
 				)
 				assert.throws(
-					() => limiter(
-						/** @type {never} */({ rate: { count: 1, par: 10 } })/**/
-					),
+					() => limiter(/** @type {never} */({ rate: { count: 1, par: 10 } })/**/),
 					TypeError,
 					"Unknown limiter option \"rate.par\""
 				)
@@ -185,9 +124,7 @@ describe(
 				async function query(id) {
 					active++
 					peak = Math.max(peak, active)
-					await new Promise(
-						resolve => setTimeout(resolve, 10)
-					)
+					await new Promise(resolve => setTimeout(resolve, 10))
 					active--
 					order.push(id)
 					return id
@@ -210,9 +147,7 @@ describe(
 						}
 					)
 				const call = writer(() => order.push("call"))
-				await new Promise(
-					resolve => setTimeout(resolve, 5)
-				)
+				await new Promise(resolve => setTimeout(resolve, 5))
 				assert.deepEqual(order, [])
 				assert.equal(writer.pending, 2)
 				first.release()
@@ -224,9 +159,7 @@ describe(
 				assert.deepEqual(order, [ "second", "call" ])
 				const blocker = await writer.acquire()
 				const controller = new AbortController()
-				const waiting = rejection(
-					writer.acquire(controller.signal)
-				)
+				const waiting = rejection(writer.acquire(controller.signal))
 				controller.abort()
 				assert.instanceOf(await waiting, CancelError)
 				blocker.release()
@@ -242,38 +175,13 @@ describe(
 						per_user.key("bob")(() => job("b1", 5))
 					]
 				)
-				assert.deepEqual(
-					log,
-					[
-						"start a1",
-						"start b1",
-						"end b1",
-						"end a1",
-						"start a2",
-						"end a2"
-					]
-				)
+				assert.deepEqual(log, [ "start a1", "start b1", "end b1", "end a1", "start a2", "end a2" ])
 				assert.equal(alice.running, 0)
 				log.length = 0
-				await Promise.all(
-					[
-						alice(() => job("a3", 10)),
-						per_user.key("alice")(() => job("a4", 1))
-					]
-				)
-				assert.deepEqual(
-					log,
-					[
-						"start a3",
-						"end a3",
-						"start a4",
-						"end a4"
-					]
-				)
+				await Promise.all([ alice(() => job("a3", 10)), per_user.key("alice")(() => job("a4", 1)) ])
+				assert.deepEqual(log, [ "start a3", "end a3", "start a4", "end a4" ])
 				vi.useFakeTimers()
-				const quota = limiter(
-					{ rate: { count: 1, per: 1000 } }
-				)
+				const quota = limiter({ rate: { count: 1, per: 1000 } })
 				/** @type {number[]} */
 				const sent = []
 				await quota.key("tenant")(() => sent.push(Date.now()))
@@ -284,10 +192,7 @@ describe(
 				await vi.advanceTimersByTimeAsync(500)
 				await next
 				assert.lengthOf(sent, 2)
-				assert.isAtLeast(
-					/** @type {number} */(sent[1])/**/ - /** @type {number} */(sent[0])/**/,
-					1000
-				)
+				assert.isAtLeast(/** @type {number} */(sent[1])/**/ - /** @type {number} */(sent[0])/**/, 1000)
 				await vi.advanceTimersByTimeAsync(1000)
 				assert.equal(vi.getTimerCount(), 0)
 				/**
@@ -297,9 +202,7 @@ describe(
 				 */
 				async function job(user, ms) {
 					log.push(`start ${user}`)
-					await new Promise(
-						resolve => setTimeout(resolve, ms)
-					)
+					await new Promise(resolve => setTimeout(resolve, ms))
 					log.push(`end ${user}`)
 				}
 			}
@@ -352,9 +255,7 @@ describe(
 		it(
 			"take answers at once with 0 or the milliseconds until a start is free, with a sliding window",
 			async () => {
-				const quota = limiter(
-					{ rate: { count: 2, per: 1000 } }
-				)
+				const quota = limiter({ rate: { count: 2, per: 1000 } })
 				assert.equal(quota.take(), 0)
 				await vi.advanceTimersByTimeAsync(300)
 				assert.equal(quota.take(), 0)
@@ -371,9 +272,7 @@ describe(
 		it(
 			"take counts each key apart and takes the key of a keyed limiter from the same keys",
 			async () => {
-				const quota = limiter(
-					{ rate: { count: 1, per: 1000 } }
-				)
+				const quota = limiter({ rate: { count: 1, per: 1000 } })
 				assert.equal(quota.take("a"), 0)
 				assert.equal(quota.take("b"), 0)
 				assert.equal(quota.take("a"), 1000)
@@ -391,15 +290,7 @@ describe(
 		it(
 			"take shares the rate window with calls, so a call after a take waits",
 			async () => {
-				const quota = limiter(
-					{
-						rate: {
-							count: 1,
-							per: 1000,
-							window: "fixed"
-						}
-					}
-				)
+				const quota = limiter({ rate: { count: 1, per: 1000, window: "fixed" } })
 				assert.equal(quota.take(), 0)
 				/** @type {number[]} */
 				const started = []
@@ -422,9 +313,7 @@ describe(
 		it(
 			"take starts a fresh window for a key whose window has passed",
 			async () => {
-				const quota = limiter(
-					{ rate: { count: 1, per: 1000 } }
-				)
+				const quota = limiter({ rate: { count: 1, per: 1000 } })
 				assert.equal(quota.take("socket"), 0)
 				await vi.advanceTimersByTimeAsync(1000)
 				assert.equal(vi.getTimerCount(), 0)
@@ -440,50 +329,19 @@ describe(
 					TypeError,
 					"take() of limiter() needs a rate"
 				)
+				assert.throws(() => limiter({}).take(), TypeError, "needs a rate")
 				assert.throws(
-					() => limiter({}).take(),
-					TypeError,
-					"needs a rate"
-				)
-				assert.throws(
-					() => limiter(
-						/** @type {never} */({
-							rate: {
-								count: 1,
-								per: 10,
-								window: "tumbling"
-							}
-						})/**/
-					),
+					() => limiter(/** @type {never} */({ rate: { count: 1, per: 10, window: "tumbling" } })/**/),
 					TypeError,
 					"window"
 				)
-				assert.equal(
-					limiter(
-						{
-							rate: {
-								count: 1,
-								per: 10,
-								window: "sliding"
-							}
-						}
-					).take(),
-					0
-				)
+				assert.equal(limiter({ rate: { count: 1, per: 10, window: "sliding" } }).take(), 0)
 			}
 		)
 		it(
 			"take with a fixed window frees all starts when the window ends",
 			async () => {
-				const quota = limiter(
-					{
-						rate: {
-							count: 2,
-							per: 1000,
-							window: "fixed"
-						}
-					}
-				)
+				const quota = limiter({ rate: { count: 2, per: 1000, window: "fixed" } })
 				assert.equal(quota.take(), 0)
 				await vi.advanceTimersByTimeAsync(600)
 				assert.equal(quota.take(), 0)
@@ -502,10 +360,7 @@ describe(
 		 */
 		function rejection(promise) {
 			return Promise.resolve(promise)
-				.then(
-					() => assert.fail("No error occurred"),
-					error => error
-				)
+				.then(() => assert.fail("No error occurred"), error => error)
 		}
 	}
 )

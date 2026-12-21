@@ -1,33 +1,11 @@
 /** @import { BacklogEntry, GotoResult, NodeRecord, NodeStatus, RefProbe, ResumePlan, RunContext, RunSnapshot, RunState } from "../../private.js" */
-import {
-	CancelError,
-	FlowError,
-	TimeoutError
-} from "../errors.js"
+import { CancelError, FlowError, TimeoutError } from "../errors.js"
 import { clamp_delay } from "../signal.js"
 import { emit, make_context, run_single } from "./attempts.js"
-import {
-	abandon,
-	enter,
-	follow_edge,
-	kill_transitions,
-	reset
-} from "./graph.js"
+import { abandon, enter, follow_edge, kill_transitions, reset } from "./graph.js"
 import { run_each } from "./items.js"
-import {
-	GOTO,
-	SKIP,
-	active_statuses,
-	describe,
-	is_sentinel,
-	settled_statuses
-} from "./refs.js"
-import {
-	discard,
-	release_all,
-	release_quietly,
-	release_unused
-} from "./resources.js"
+import { GOTO, SKIP, active_statuses, describe, is_sentinel, settled_statuses } from "./refs.js"
+import { discard, release_all, release_quietly, release_unused } from "./resources.js"
 import { close_cycle, defer, drain, schedule } from "./run.js"
 import { wake_room } from "./streams.js"
 import { failed_sub_keys, snapshot_subs } from "./subflows.js"
@@ -58,9 +36,7 @@ function apply_value(c, name, value) {
 			fail(
 				c,
 				name,
-				Error(
-					`Flow node "${name}" went to ${describe(target)}, which is not added`
-				)
+				Error(`Flow node "${name}" went to ${describe(target)}, which is not added`)
 			)
 			return
 		}
@@ -103,20 +79,13 @@ export function args_of(record) {
 export function clear_record(c, record) {
 	const { name, options } = record.node
 	if (options.release && record.status == "done" && !record.released) {
-		release_quietly(
-			record,
-			new CancelError(
-				`Flow node "${name}" was reset`
-			)
-		)
+		release_quietly(record, new CancelError(`Flow node "${name}" was reset`))
 	}
 	stop_record(
 		c,
 		record,
 		record.status == "running"
-			? new CancelError(
-				`Flow node "${name}" was reset`
-			)
+			? new CancelError(`Flow node "${name}" was reset`)
 			: void 0
 	)
 	if (record.status == "done") {
@@ -180,11 +149,7 @@ export function fail(c, name, error) {
 	delete c.results[name]
 	if (record.node.options.overlap == "queue" && record.args) {
 		record.backlog = [
-			{
-				args: record.args,
-				resume: true,
-				skipped: false
-			},
+			{ args: record.args, resume: true, skipped: false },
 			...record.backlog.slice(record.backlog_head)
 		]
 		record.backlog_head = 0
@@ -192,12 +157,7 @@ export function fail(c, name, error) {
 	c.run_status = "failed"
 	const failure = new FlowError(name, error)
 	release_all(c, failure)
-	stop_all(
-		c,
-		"cancelled",
-		new CancelError("The flow failed"),
-		true
-	)
+	stop_all(c, "cancelled", new CancelError("The flow failed"), true)
 	if (!c.cycle.settled) {
 		close_cycle(c, failure, void 0)
 	}
@@ -211,13 +171,7 @@ export function fail(c, name, error) {
 export function fail_input(c, record, error) {
 	record.controller = new AbortController()
 	set_status(c, record, "running")
-	void handle_error(
-		c,
-		record.node.name,
-		error,
-		false,
-		void 0
-	)
+	void handle_error(c, record.node.name, error, false, void 0)
 }
 /**
  * @param {NodeRecord} record
@@ -257,14 +211,7 @@ async function handle_error(c, name, error, from_items, index) {
 			const value = await options.catch(
 				error,
 				...args_of(record),
-				make_context(
-					c,
-					record,
-					record.controller?.signal,
-					0,
-					void 0,
-					record.runs.get("")
-				)
+				make_context(c, record, record.controller?.signal, 0, void 0, record.runs.get(""))
 			)
 			if (token != record.token) {
 				return
@@ -311,11 +258,7 @@ function keep_resume(record) {
 		runs: record.runs.size
 			? {
 				...record.resume_runs,
-				...Object.fromEntries(
-					[ ...record.runs ].map(
-						([ unit, run_state ]) => [ unit, save_run(run_state) ]
-					)
-				)
+				...Object.fromEntries([ ...record.runs ].map(([ unit, run_state ]) => [ unit, save_run(run_state) ]))
 			}
 			: record.resume_runs,
 		subs: record.resume_subs
@@ -355,11 +298,7 @@ function launch(c, record, args) {
 		record.buffer = void 0
 		settle(c, name, "done", value)
 	} else if (kind == "input" && record.source_error) {
-		fail_input(
-			c,
-			record,
-			record.source_error.error
-		)
+		fail_input(c, record, record.source_error.error)
 	} else if (kind == "input" && record.source_ended) {
 		settle(c, name, "skipped", void 0)
 	} else if (kind == "input") {
@@ -375,17 +314,10 @@ function launch(c, record, args) {
 				if (left > 0) {
 					record.timer = setTimeout(expire, clamp_delay(left))
 				} else {
-					fail_input(
-						c,
-						record,
-						new TimeoutError(timeout)
-					)
+					fail_input(c, record, new TimeoutError(timeout))
 				}
 			}
-			record.timer = setTimeout(
-				expire,
-				clamp_delay(deadline - Date.now())
-			)
+			record.timer = setTimeout(expire, clamp_delay(deadline - Date.now()))
 		}
 	} else if (c.running >= c.concurrency) {
 		set_status(c, record, "pending")
@@ -403,9 +335,7 @@ function launch(c, record, args) {
 export function name_or_throw(c, target) {
 	const name = c.program.name_of(target)
 	if (name == null) {
-		throw Error(
-			`${describe(target)} is not added to the flow`
-		)
+		throw Error(`${describe(target)} is not added to the flow`)
 	}
 	return name
 }
@@ -441,9 +371,7 @@ function needs(c, name) {
 			return false
 		}
 	}
-	return !options.release || !record.node.dependents.length || record.node.dependents.some(
-		dependent => needs(c, dependent)
-	)
+	return !options.release || !record.node.dependents.length || record.node.dependents.some(dependent => needs(c, dependent))
 }
 /**
  * @param {NodeRecord} record
@@ -469,18 +397,8 @@ export function plan_retry(record) {
 		),
 		retrying: true,
 		runs: Object.fromEntries(
-			[
-				...Object.entries(record.resume_runs ?? {}),
-				...record.runs
-			].map(
-				([ unit, run_state ]) => [
-					unit,
-					{
-						attempt: 1,
-						serial: run_state.serial,
-						waits: []
-					}
-				]
+			[ ...Object.entries(record.resume_runs ?? {}), ...record.runs ].map(
+				([ unit, run_state ]) => [ unit, { attempt: 1, serial: run_state.serial, waits: [] } ]
 			)
 		),
 		subs: record.sub_runs.size ? snapshot_subs(record) : record.resume_subs
@@ -598,11 +516,7 @@ export function same_args(c, record) {
  */
 export function save_run(run_state) {
 	/** @type {RunSnapshot} */
-	const saved = {
-		attempt: run_state.attempt,
-		serial: run_state.serial,
-		waits: [ ...run_state.waits ]
-	}
+	const saved = { attempt: run_state.attempt, serial: run_state.serial, waits: [ ...run_state.waits ] }
 	if (run_state.delay != null) {
 		saved.delay = run_state.delay
 	}
@@ -637,16 +551,7 @@ export function settle(c, name, status, value, cancelled) {
 		defer(c, wake_room.bind(void 0, c))
 	}
 	if (c.trace && status == "skipped" && !cancelled) {
-		emit(
-			c,
-			{
-				attempt: 0,
-				index: c.item_index,
-				node: name,
-				time: Date.now(),
-				type: "skip"
-			}
-		)
+		emit(c, { attempt: 0, index: c.item_index, node: name, time: Date.now(), type: "skip" })
 	}
 	const record = get_record(c, name)
 	clearTimeout(record.timer)
@@ -734,13 +639,7 @@ export function settle(c, name, status, value, cancelled) {
 export async function start(c, name) {
 	const record = get_record(c, name)
 	if (++c.steps > c.max_steps) {
-		fail(
-			c,
-			name,
-			Error(
-				`The flow exceeded ${c.max_steps} steps`
-			)
-		)
+		fail(c, name, Error(`The flow exceeded ${c.max_steps} steps`))
 		return
 	}
 	const token = ++record.token
@@ -761,13 +660,7 @@ export async function start(c, name) {
 		release(c, record)
 		if (outcome.kind == "error") {
 			drain(c)
-			await handle_error(
-				c,
-				name,
-				outcome.value,
-				!!outcome.items,
-				outcome.index
-			)
+			await handle_error(c, name, outcome.value, !!outcome.items, outcome.index)
 		} else {
 			apply_value(c, name, outcome.value)
 		}
@@ -791,11 +684,7 @@ export function stop_all(c, status, reason, keep) {
 		const holds = keep && record.node.options.overlap == "queue"
 		if (holds && record.args && active_statuses.has(record.status)) {
 			record.backlog = [
-				{
-					args: record.args,
-					resume: true,
-					skipped: false
-				},
+				{ args: record.args, resume: true, skipped: false },
 				...record.backlog.slice(record.backlog_head)
 			]
 			record.backlog_head = 0
@@ -857,9 +746,7 @@ export function try_start(c, name) {
 				return
 			}
 			const { dependents, deps, options } = record.node
-			if (options.release && dependents.length && !dependents.some(
-				dependent => needs(c, dependent)
-			)) {
+			if (options.release && dependents.length && !dependents.some(dependent => needs(c, dependent))) {
 				return
 			}
 			const join = options.join ?? "all"

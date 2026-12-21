@@ -17,9 +17,7 @@ function keep_line_breaks(rule) {
 					context,
 					{
 						report: {
-							value: (
-								/** @type {import("eslint").Rule.ReportDescriptor} */ descriptor
-							) => {
+							value: (/** @type {import("eslint").Rule.ReportDescriptor} */ descriptor) => {
 								const fix = descriptor.fix
 								context.report(
 									fix
@@ -50,9 +48,6 @@ function keep_line_breaks(rule) {
  * @returns {import("eslint").Rule.Fix}
  */
 function to_eol(fix, eol) {
-	return {
-		range: fix.range,
-		text: fix.text.replace(lf_regex, eol)
-	}
+	return { range: fix.range, text: fix.text.replace(lf_regex, eol) }
 }
 export { keep_line_breaks }

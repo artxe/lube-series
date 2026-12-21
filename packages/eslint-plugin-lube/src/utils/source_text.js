@@ -1,7 +1,4 @@
-import {
-	get_indent_model,
-	read_indent_options
-} from "./indent_model.js"
+import { get_indent_model, read_indent_options } from "./indent_model.js"
 import { get_rule_options } from "./rule_options.js"
 const line_break_regex = /[\n\r\u2028\u2029]/
 const line_terminator_regex = /\r\n|[\n\r\u2028\u2029]/g
@@ -52,9 +49,7 @@ function create_source_text(source_code) {
 		/** @type {string} */
 		const type = token.type
 		if ((type == "String" || type == "Template" || type == "JSXText" && quote_regex.test(token.value)) && line_break_regex.test(token.value)) {
-			multiline_literals.push(
-				/** @type {[number, number]} */(token.range)/**/
-			)
+			multiline_literals.push(/** @type {[number, number]} */(token.range)/**/)
 		}
 	}
 	return {
@@ -88,11 +83,7 @@ function create_source_text(source_code) {
 			while (first > 0 && (/** @type {{ end: number }} */(edits[first - 1])/**/).end <= end) {
 				first--
 			}
-			edits.splice(
-				first,
-				index - first,
-				{ end, start, text: value }
-			)
+			edits.splice(first, index - first, { end, start, text: value })
 		},
 		eol: text.match(line_terminator_regex)?.[0] ?? "\n",
 		/**
@@ -116,30 +107,13 @@ function create_source_text(source_code) {
 		get_token_indent(position, indent) {
 			const options = get_rule_options(source_code, "indent")
 			if (options) {
-				return get_indent_model(
-					source_code,
-					read_indent_options(options)
-				).get_token_indent(position)
+				return get_indent_model(source_code, read_indent_options(options)).get_token_indent(position)
 			}
-			const model = get_indent_model(
-				source_code,
-				{
-					...read_indent_options([]),
-					unit: indent
-				}
-			)
+			const model = get_indent_model(source_code, { ...read_indent_options([]), unit: indent })
 			let line_start = get_line_start(position)
 			for (;;) {
-				const comment = comments[lower_bound(
-					comments,
-					get_range_start,
-					line_start
-				) - 1]
-				const literal = multiline_literals[lower_bound(
-					multiline_literals,
-					get_range_end,
-					line_start + 1
-				)]
+				const comment = comments[lower_bound(comments, get_range_start, line_start) - 1]
+				const literal = multiline_literals[lower_bound(multiline_literals, get_range_end, line_start + 1)]
 				const opener = comment && comment.range[1] > line_start
 					? comment.range[0]
 					: literal && literal[0] < line_start
@@ -171,11 +145,7 @@ function create_source_text(source_code) {
 		 * @returns {boolean}
 		 */
 		has_multiline_literal(start, end) {
-			const range = multiline_literals[lower_bound(
-				multiline_literals,
-				get_range_end,
-				start + 1
-			)]
+			const range = multiline_literals[lower_bound(multiline_literals, get_range_end, start + 1)]
 			return !!range && range[0] < end
 		},
 		is_space,
@@ -301,9 +271,7 @@ function lower_bound(array, get, value) {
 	let high = array.length
 	while (low < high) {
 		const middle = (low + high) >> 1
-		if (get(
-			/** @type {T} */(array[middle])/**/
-		) < value) {
+		if (get(/** @type {T} */(array[middle])/**/) < value) {
 			low = middle + 1
 		} else {
 			high = middle
@@ -311,8 +279,4 @@ function lower_bound(array, get, value) {
 	}
 	return low
 }
-export {
-	create_source_text,
-	is_space,
-	lower_bound
-}
+export { create_source_text, is_space, lower_bound }

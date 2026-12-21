@@ -19,9 +19,7 @@ function days_of(year, month, day) {
 		+ yoe * 365
 		+ Math.floor(yoe / 4)
 		- Math.floor(yoe / 100)
-		+ Math.floor(
-			(153 * (month < 2 ? month + 10 : month - 2) + 2) / 5
-		)
+		+ Math.floor((153 * (month < 2 ? month + 10 : month - 2) + 2) / 5)
 		+ day
 		- 719469
 }
@@ -82,9 +80,4 @@ function wall_of_fields(fields) {
 		+ /** @type {number} */(fields[5])/**/ * 1000
 		+ /** @type {number} */(fields[6])/**/
 }
-export {
-	days_of,
-	fields_of_wall,
-	last_day,
-	wall_of_fields
-}
+export { days_of, fields_of_wall, last_day, wall_of_fields }

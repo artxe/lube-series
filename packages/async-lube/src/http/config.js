@@ -1,11 +1,6 @@
 /** @import { Hook } from "../../private.js" */
 import { noop } from "../signal.js"
-export const hook_names = /** @type {const} */([
-	"error",
-	"request",
-	"response",
-	"unauthorized"
-])/**/
+export const hook_names = /** @type {const} */([ "error", "request", "response", "unauthorized" ])/**/
 /**
  * @template {unknown[]} A
  * @param {((...args: A) => unknown) | undefined} hook
@@ -29,9 +24,7 @@ export function call_hook(hook, ...args) {
 export async function merge_headers(source, target) {
 	const init = typeof source == "function" ? await source() : source
 	if (init) {
-		new Headers(init).forEach(
-			(value, key) => target.set(key, value)
-		)
+		new Headers(init).forEach((value, key) => target.set(key, value))
 	}
 }
 /**

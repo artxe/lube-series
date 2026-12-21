@@ -1,22 +1,5 @@
-import {
-	buffer,
-	channel,
-	debounce,
-	every,
-	latest,
-	merge,
-	share,
-	throttle,
-	until
-} from "async-lube"
-import {
-	afterEach,
-	assert,
-	beforeEach,
-	describe,
-	it,
-	vi
-} from "vitest"
+import { buffer, channel, debounce, every, latest, merge, share, throttle, until } from "async-lube"
+import { afterEach, assert, beforeEach, describe, it, vi } from "vitest"
 describe(
 	"stream",
 	() => {
@@ -40,10 +23,7 @@ describe(
 				values.send(3)
 				await settle()
 				values.close()
-				assert.deepEqual(
-					await batches,
-					[ [ 1, 2 ], [ 3 ] ]
-				)
+				assert.deepEqual(await batches, [ [ 1, 2 ], [ 3 ] ])
 				const empty = channel()
 				const none = collect(buffer(empty, 5))
 				await settle()
@@ -88,10 +68,7 @@ describe(
 				await settle()
 				failing.fail(Error("broken"))
 				assert.equal(
-					await rejected.then(
-						() => "",
-						(/** @type {Error} */ error) => error.message
-					),
+					await rejected.then(() => "", (/** @type {Error} */ error) => error.message),
 					"broken"
 				)
 				const controller = new AbortController()
@@ -100,14 +77,7 @@ describe(
 				await settle()
 				controller.abort()
 				assert.deepEqual(await ending, [])
-				assert.deepEqual(
-					await collect(
-						channel(
-							{ signal: AbortSignal.abort() }
-						)
-					),
-					[]
-				)
+				assert.deepEqual(await collect(channel({ signal: AbortSignal.abort() })), [])
 			}
 		)
 		it(
@@ -115,38 +85,20 @@ describe(
 			async () => {
 				const model = channel({ initial: "small" })
 				const first = model[Symbol.asyncIterator]()
-				assert.deepEqual(
-					await first.next(),
-					{ done: false, value: "small" }
-				)
+				assert.deepEqual(await first.next(), { done: false, value: "small" })
 				model.send("large")
-				assert.deepEqual(
-					await first.next(),
-					{ done: false, value: "large" }
-				)
+				assert.deepEqual(await first.next(), { done: false, value: "large" })
 				const second = model[Symbol.asyncIterator]()
-				assert.deepEqual(
-					await second.next(),
-					{ done: false, value: "large" }
-				)
+				assert.deepEqual(await second.next(), { done: false, value: "large" })
 				const empty = channel({ initial: void 0 })
-				assert.deepEqual(
-					await empty[Symbol.asyncIterator]().next(),
-					{ done: false, value: void 0 }
-				)
+				assert.deepEqual(await empty[Symbol.asyncIterator]().next(), { done: false, value: void 0 })
 				const limited = channel({ initial: 0, limit: 1 })
 				const late = limited[Symbol.asyncIterator]()
 				limited.send(1)
-				assert.deepEqual(
-					await late.next(),
-					{ done: false, value: 1 }
-				)
+				assert.deepEqual(await late.next(), { done: false, value: 1 })
 				model.close()
 				assert.deepEqual(await collect(model), [])
-				assert.deepEqual(
-					await first.next(),
-					{ done: true, value: void 0 }
-				)
+				assert.deepEqual(await first.next(), { done: true, value: void 0 })
 				const stale = limited[Symbol.asyncIterator]()
 				limited.fail(Error("gone"))
 				await stale.next()
@@ -196,10 +148,7 @@ describe(
 				const source = tracked(channel())
 				const merged = merge(source.stream)[Symbol.asyncIterator]()
 				await merged.return?.()
-				assert.deepEqual(
-					await merged.next(),
-					{ done: true, value: void 0 }
-				)
+				assert.deepEqual(await merged.next(), { done: true, value: void 0 })
 				assert.equal(source.released, false)
 			}
 		)
@@ -209,26 +158,17 @@ describe(
 				/** @type {AsyncIterable<number>} */
 				const failing = {
 					[Symbol.asyncIterator]: () => ({
-						next: () => new Promise(
-							(_, reject) => setTimeout(() => reject(Error("late")), 20)
-						),
+						next: () => new Promise((_, reject) => setTimeout(() => reject(Error("late")), 20)),
 						return: async () => ({ done: true, value: void 0 })
 					})
 				}
 				/** @type {AsyncIterable<string>} */
-				const silent = {
-					[Symbol.asyncIterator]: () => ({
-						next: () => new Promise(() => {})
-					})
-				}
+				const silent = { [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }) }
 				/** @type {[string, AsyncIterableIterator<unknown>][]} */
 				const cases = [
 					[ "buffer", buffer(failing, 5) ],
 					[ "debounce", debounce(failing, 5) ],
-					[
-						"latest",
-						latest(failing, value => value)
-					],
+					[ "latest", latest(failing, value => value) ],
 					[ "merge", merge(failing) ],
 					[ "throttle", throttle(failing, 5) ],
 					[ "until", until(failing, silent) ]
@@ -238,50 +178,25 @@ describe(
 					await settle()
 					await stream.return?.()
 					await sleep(30)
-					assert.deepEqual(
-						await pending,
-						{ done: true, value: void 0 },
-						name
-					)
+					assert.deepEqual(await pending, { done: true, value: void 0 }, name)
 				}
 				const unread = latest(failing, value => value)
-				assert.deepEqual(
-					await unread.return?.(),
-					{ done: true, value: void 0 }
-				)
-				assert.deepEqual(
-					await unread.next(),
-					{ done: true, value: void 0 }
-				)
+				assert.deepEqual(await unread.return?.(), { done: true, value: void 0 })
+				assert.deepEqual(await unread.next(), { done: true, value: void 0 })
 			}
 		)
 		it(
 			"ends every at once when it is left while a tick is due, and stays ended",
 			async () => {
 				const ticks = /** @type {AsyncIterableIterator<number>} */(every(100)[Symbol.asyncIterator]())/**/
-				assert.equal(
-					ticks[Symbol.asyncIterator](),
-					ticks
-				)
+				assert.equal(ticks[Symbol.asyncIterator](), ticks)
 				const tick = ticks.next()
 				vi.advanceTimersByTime(100)
 				await ticks.return?.()
-				assert.deepEqual(
-					await tick,
-					{ done: true, value: void 0 }
-				)
-				assert.deepEqual(
-					await ticks.next(),
-					{ done: true, value: void 0 }
-				)
-				const aborted = every(
-					100,
-					{ signal: AbortSignal.abort() }
-				)[Symbol.asyncIterator]()
-				assert.deepEqual(
-					await aborted.next(),
-					{ done: true, value: void 0 }
-				)
+				assert.deepEqual(await tick, { done: true, value: void 0 })
+				assert.deepEqual(await ticks.next(), { done: true, value: void 0 })
+				const aborted = every(100, { signal: AbortSignal.abort() })[Symbol.asyncIterator]()
+				assert.deepEqual(await aborted.next(), { done: true, value: void 0 })
 			}
 		)
 		it(
@@ -296,37 +211,20 @@ describe(
 				}
 				values.close()
 				/** @type {number[]} */
-				const seen = [
-					/** @type {number} */((await first).value)/**/
-				]
+				const seen = [ /** @type {number} */((await first).value)/**/ ]
 				for await (const value of reader) {
 					seen.push(value)
 				}
-				assert.deepEqual(
-					seen,
-					Array.from(
-						{ length: 3000 },
-						(_, value) => value
-					)
-				)
+				assert.deepEqual(seen, Array.from({ length: 3000 }, (_, value) => value))
 			}
 		)
 		it(
 			"held values before a failure",
 			async () => {
 				for (const [ wrap, expected ] of /** @type {[(source: AsyncIterable<number>) => AsyncIterable<unknown>, unknown[]][]} */([
-					[
-						source => buffer(source, 100),
-						[ [ 1, 2, 3 ] ]
-					],
-					[
-						source => debounce(source, 100),
-						[ 3 ]
-					],
-					[
-						source => throttle(source, 100),
-						[ 1, 3 ]
-					]
+					[ source => buffer(source, 100), [ [ 1, 2, 3 ] ] ],
+					[ source => debounce(source, 100), [ 3 ] ],
+					[ source => throttle(source, 100), [ 1, 3 ] ]
 				])/**/) {
 					/** @type {import("async-lube").Channel<number>} */
 					const source = channel()
@@ -348,19 +246,10 @@ describe(
 					source.send(3)
 					await sleep(10)
 					source.fail(Error("dropped"))
-					const error = await loop.then(
-						() => assert.fail("No error occurred"),
-						(/** @type {unknown} */ reason) => reason
-					)
-					assert.equal(
-						/** @type {Error} */(error)/**/.message,
-						"dropped"
-					)
+					const error = await loop.then(() => assert.fail("No error occurred"), (/** @type {unknown} */ reason) => reason)
+					assert.equal(/** @type {Error} */(error)/**/.message, "dropped")
 					assert.deepEqual(received, expected)
-					assert.deepEqual(
-						await stream.next(),
-						{ done: true, value: void 0 }
-					)
+					assert.deepEqual(await stream.next(), { done: true, value: void 0 })
 				}
 				/** @type {import("async-lube").Channel<number>} */
 				const left = channel()
@@ -370,15 +259,9 @@ describe(
 				left.send(1)
 				await settle()
 				left.fail(Error("dropped"))
-				assert.deepEqual(
-					await first,
-					{ done: false, value: [ 1 ] }
-				)
+				assert.deepEqual(await first, { done: false, value: [ 1 ] })
 				await held.return?.()
-				assert.deepEqual(
-					await held.next(),
-					{ done: true, value: void 0 }
-				)
+				assert.deepEqual(await held.next(), { done: true, value: void 0 })
 			}
 		)
 		it(
@@ -390,9 +273,7 @@ describe(
 					[Symbol.asyncIterator]: () => {
 						starts++
 						return {
-							next: () => new Promise(
-								(_, reject) => setTimeout(() => reject(Error("late")), 20)
-							),
+							next: () => new Promise((_, reject) => setTimeout(() => reject(Error("late")), 20)),
 							return: async () => ({ done: true, value: void 0 })
 						}
 					}
@@ -402,17 +283,11 @@ describe(
 				const pending = reader.next()
 				await settle()
 				await reader.return?.()
-				assert.deepEqual(
-					await pending,
-					{ done: true, value: void 0 }
-				)
+				assert.deepEqual(await pending, { done: true, value: void 0 })
 				await sleep(30)
 				assert.equal(starts, 1)
 				const again = collect(shared)
-					.then(
-						() => "",
-						(/** @type {Error} */ error) => error.message
-					)
+					.then(() => "", (/** @type {Error} */ error) => error.message)
 				assert.equal(await again, "late")
 				assert.equal(starts, 2)
 			}
@@ -423,19 +298,13 @@ describe(
 				/** @type {import("async-lube").Channel<number>} */
 				const values = channel()
 				const reader = /** @type {AsyncIterableIterator<number>} */(values[Symbol.asyncIterator]())/**/
-				assert.equal(
-					reader[Symbol.asyncIterator](),
-					reader
-				)
+				assert.equal(reader[Symbol.asyncIterator](), reader)
 				const pending = reader.next()
 				values.close()
 				values.close()
 				values.fail(Error("late"))
 				values.send(1)
-				assert.deepEqual(
-					await pending,
-					{ done: true, value: void 0 }
-				)
+				assert.deepEqual(await pending, { done: true, value: void 0 })
 				assert.isTrue(values.closed)
 				assert.deepEqual(await collect(values), [])
 			}
@@ -472,9 +341,7 @@ describe(
 						[Symbol.asyncIterator]: () => ({
 							next: () => ++calls == 1
 								? Promise.resolve({ done: false, value: 1 })
-								: new Promise(
-									(_, reject) => setTimeout(() => reject(Error("late")), 20)
-								),
+								: new Promise((_, reject) => setTimeout(() => reject(Error("late")), 20)),
 							return: async () => ({ done: true, value: void 0 })
 						})
 					}
@@ -513,10 +380,7 @@ describe(
 									const step = await reader.next()
 									return step.done
 										? { done: true, value: void 0 }
-										: {
-											done: false,
-											value: query + step.value
-										}
+										: { done: false, value: query + step.value }
 								},
 								async return() {
 									closed.push(query)
@@ -543,10 +407,7 @@ describe(
 				inners[1]?.send("3")
 				await settle()
 				inners[1]?.close()
-				assert.deepEqual(
-					await results,
-					[ "a1", "b1", "b2", "b3" ]
-				)
+				assert.deepEqual(await results, [ "a1", "b1", "b2", "b3" ])
 				assert.deepEqual(closed, [ "a" ])
 			}
 		)
@@ -582,10 +443,7 @@ describe(
 					await settle()
 					assert.deepEqual(cancelled, [ "a" ])
 					await reader.return?.()
-					assert.deepEqual(
-						await pending,
-						{ done: true, value: void 0 }
-					)
+					assert.deepEqual(await pending, { done: true, value: void 0 })
 					assert.deepEqual(cancelled, [ "a", "b" ])
 				}
 				/**
@@ -625,9 +483,7 @@ describe(
 				assert.deepEqual(cancelled, [ "a" ])
 				/** @type {import("async-lube").Channel<number>} */
 				const numbers = channel()
-				const doubled = collect(
-					latest(numbers, value => value * 2)
-				)
+				const doubled = collect(latest(numbers, value => value * 2))
 				await settle()
 				numbers.send(1)
 				await settle()
@@ -645,10 +501,7 @@ describe(
 						}
 					)
 				)
-					.then(
-						() => "no error",
-						error => error.message
-					)
+					.then(() => "no error", error => error.message)
 				await settle()
 				broken.send(1)
 				assert.equal(await failing, "search failed")
@@ -660,10 +513,7 @@ describe(
 				function search(q, signal) {
 					return new Promise(
 						(resolve, reject) => {
-							const timer = setTimeout(
-								() => resolve(q.toUpperCase()),
-								30
-							)
+							const timer = setTimeout(() => resolve(q.toUpperCase()), 30)
 							signal.addEventListener(
 								"abort",
 								() => {
@@ -718,10 +568,7 @@ describe(
 				second.send("b2")
 				await settle()
 				second.close()
-				assert.deepEqual(
-					await shown,
-					[ "a1", "a2", "b1", "b2" ]
-				)
+				assert.deepEqual(await shown, [ "a1", "a2", "b1", "b2" ])
 				/** @type {import("async-lube").Channel<number>} */
 				const late = channel()
 				const unread = tracked(channel())
@@ -737,10 +584,7 @@ describe(
 				late.send(1)
 				await settle()
 				await reader.return?.()
-				assert.deepEqual(
-					await pending,
-					{ done: true, value: void 0 }
-				)
+				assert.deepEqual(await pending, { done: true, value: void 0 })
 				await sleep(40)
 				assert.isTrue(unread.released)
 			}
@@ -764,10 +608,7 @@ describe(
 				b.send("b2")
 				await settle()
 				b.close()
-				assert.deepEqual(
-					await merged,
-					[ "a1", "b1", "a2", "b2" ]
-				)
+				assert.deepEqual(await merged, [ "a1", "b1", "a2", "b2" ])
 				/** @type {import("async-lube").Channel<string>} */
 				const kept = channel()
 				/** @type {import("async-lube").Channel<string>} */
@@ -777,10 +618,7 @@ describe(
 				await settle()
 				broken.fail(Error("source failed"))
 				assert.equal(
-					await failed.then(
-						() => "",
-						(/** @type {Error} */ error) => error.message
-					),
+					await failed.then(() => "", (/** @type {Error} */ error) => error.message),
 					"source failed"
 				)
 				assert.isTrue(source.released)
@@ -811,10 +649,7 @@ describe(
 				for (const room of rooms) {
 					room.close()
 				}
-				assert.deepEqual(
-					await merged,
-					[ "0-0", "1-0", "2-0", "0-1", "1-1", "2-1" ]
-				)
+				assert.deepEqual(await merged, [ "0-0", "1-0", "2-0", "0-1", "1-1", "2-1" ])
 				/**
 				 * @param {string} tag
 				 * @returns {AsyncGenerator<string>}
@@ -835,40 +670,13 @@ describe(
 			async () => {
 				/** @type {[string, (source: AsyncIterable<number>) => AsyncIterable<unknown>][]} */
 				const cases = [
-					[
-						"until merge",
-						source => until(merge(source), channel())
-					],
-					[
-						"share debounce",
-						source => share(debounce(source, 5))
-					],
-					[
-						"latest buffer",
-						source => latest(
-							buffer(source, 5),
-							value => value
-						)
-					],
-					[
-						"merge throttle",
-						source => merge(throttle(source, 5))
-					],
-					[
-						"until latest",
-						source => until(
-							latest(source, value => value),
-							channel()
-						)
-					],
-					[
-						"merge until",
-						source => merge(until(source, channel()))
-					],
-					[
-						"merge merge",
-						source => merge(merge(source))
-					]
+					[ "until merge", source => until(merge(source), channel()) ],
+					[ "share debounce", source => share(debounce(source, 5)) ],
+					[ "latest buffer", source => latest(buffer(source, 5), value => value) ],
+					[ "merge throttle", source => merge(throttle(source, 5)) ],
+					[ "until latest", source => until(latest(source, value => value), channel()) ],
+					[ "merge until", source => merge(until(source, channel())) ],
+					[ "merge merge", source => merge(merge(source)) ]
 				]
 				for (const [ name, build ] of cases) {
 					/** @type {import("async-lube").Channel<number>} */
@@ -902,10 +710,7 @@ describe(
 					[ debounce(values, 5), 1 ],
 					[ throttle(values, 5), 1 ],
 					[ until(values, others), 1 ],
-					[
-						latest(values, value => value * 2),
-						2
-					],
+					[ latest(values, value => value * 2), 2 ],
 					[ share(merge(values, others)), 1 ],
 					[ share(throttle(values, 5)), 1 ]
 				]
@@ -935,9 +740,7 @@ describe(
 			() => {
 				for (const [ build, message ] of /** @type {[() => unknown, string][]} */([
 					[
-						() => channel(
-							/** @type {never} */({ limt: 1 })/**/
-						),
+						() => channel(/** @type {never} */({ limt: 1 })/**/),
 						"Unknown channel option \"limt\""
 					],
 					[
@@ -949,10 +752,7 @@ describe(
 						"The limit of channel() must be a positive integer or Infinity"
 					],
 					[
-						() => share(
-							channel(),
-							/** @type {never} */({ limt: 1 })/**/
-						),
+						() => share(channel(), /** @type {never} */({ limt: 1 })/**/),
 						"Unknown share option \"limt\""
 					],
 					[
@@ -960,10 +760,7 @@ describe(
 						"The limit of share() must be a positive integer or Infinity"
 					],
 					[
-						() => every(
-							10,
-							/** @type {never} */({ immediately: true })/**/
-						),
+						() => every(10, /** @type {never} */({ immediately: true })/**/),
 						"Unknown every option \"immediately\""
 					],
 					[
@@ -975,10 +772,7 @@ describe(
 						"debounce() needs a non-negative number of milliseconds"
 					],
 					[
-						() => throttle(
-							channel(),
-							/** @type {never} */("10")/**/
-						),
+						() => throttle(channel(), /** @type {never} */("10")/**/),
 						"throttle() needs a non-negative number of milliseconds"
 					]
 				])/**/) {
@@ -1002,22 +796,13 @@ describe(
 				const reader = shared[Symbol.asyncIterator]()
 				assert.match(
 					await reader.next()
-						.then(
-							() => "",
-							(/** @type {Error} */ error) => error.message
-						),
+						.then(() => "", (/** @type {Error} */ error) => error.message),
 					/must be an async iterable/
 				)
-				assert.deepEqual(
-					await reader.return?.(),
-					{ done: true, value: void 0 }
-				)
+				assert.deepEqual(await reader.return?.(), { done: true, value: void 0 })
 				assert.match(
 					await collect(shared)
-						.then(
-							() => "",
-							(/** @type {Error} */ error) => error.message
-						),
+						.then(() => "", (/** @type {Error} */ error) => error.message),
 					/must be an async iterable/
 				)
 			}
@@ -1026,10 +811,7 @@ describe(
 			"releases the readers merge opened before a source that is no stream",
 			async () => {
 				const first = tracked(channel())
-				await merge(
-					first.stream,
-					/** @type {never} */(7)/**/
-				)
+				await merge(first.stream, /** @type {never} */(7)/**/)
 					.next()
 					.catch(() => void 0)
 				assert.equal(first.released, true)
@@ -1102,17 +884,12 @@ describe(
 				let failures = 0
 				const failing = share(
 					/** @type {AsyncIterable<number>} */({
-						[Symbol.asyncIterator]: () => ({
-							next: () => Promise.reject(Error(`failed ${++failures}`))
-						})
+						[Symbol.asyncIterator]: () => ({ next: () => Promise.reject(Error(`failed ${++failures}`)) })
 					})/**/
 				)
 				for (const expected of [ "failed 1", "failed 2" ]) {
 					assert.equal(
-						await collect(failing).then(
-							() => "",
-							(/** @type {Error} */ error) => error.message
-						),
+						await collect(failing).then(() => "", (/** @type {Error} */ error) => error.message),
 						expected
 					)
 				}
@@ -1122,27 +899,12 @@ describe(
 			"stream misuse",
 			async () => {
 				for (const build of [
-					() => collect(
-						merge(/** @type {never} */(7)/**/)
-					),
-					() => collect(
-						until(
-							/** @type {never} */([ 1 ])/**/,
-							channel()
-						)
-					),
-					() => collect(
-						buffer(
-							/** @type {never} */(null)/**/,
-							1
-						)
-					)
+					() => collect(merge(/** @type {never} */(7)/**/)),
+					() => collect(until(/** @type {never} */([ 1 ])/**/, channel())),
+					() => collect(buffer(/** @type {never} */(null)/**/, 1))
 				]) {
 					assert.match(
-						await build().then(
-							() => "",
-							(/** @type {Error} */ error) => error.message
-						),
+						await build().then(() => "", (/** @type {Error} */ error) => error.message),
 						/must be an async iterable/
 					)
 				}
@@ -1203,13 +965,7 @@ describe(
 				await settle()
 				const problem = Error("stop failed")
 				broken.fail(problem)
-				assert.equal(
-					await failing.then(
-						() => void 0,
-						(/** @type {unknown} */ error) => error
-					),
-					problem
-				)
+				assert.equal(await failing.then(() => void 0, (/** @type {unknown} */ error) => error), problem)
 			}
 		)
 		it(
@@ -1219,27 +975,16 @@ describe(
 				const started = Date.now()
 				/** @type {[AsyncIterable<unknown>, number][]} */
 				const cases = [
-					[
-						throttle(sensor([ 10, 50, 110 ]), 100),
-						3
-					],
-					[
-						buffer(sensor([ 10, 50, 110 ]), 100),
-						2
-					],
-					[
-						debounce(sensor([ 10, 110 ]), 100),
-						2
-					]
+					[ throttle(sensor([ 10, 50, 110 ]), 100), 3 ],
+					[ buffer(sensor([ 10, 50, 110 ]), 100), 2 ],
+					[ debounce(sensor([ 10, 110 ]), 100), 2 ]
 				]
 				const loops = cases.map(
 					async ([ stream, count ]) => {
 						/** @type {string[]} */
 						const seen = []
 						for await (const value of stream) {
-							seen.push(
-								`${value}@${Date.now() - started}`
-							)
+							seen.push(`${value}@${Date.now() - started}`)
 							if (seen.length == count) {
 								break
 							}
@@ -1255,11 +1000,7 @@ describe(
 				}
 				assert.deepEqual(
 					await Promise.all(loops),
-					[
-						[ "v1@10", "v2@110", "v3@210" ],
-						[ "v1,v2@110", "v3@210" ],
-						[ "v1@110", "v2@210" ]
-					]
+					[ [ "v1@10", "v2@110", "v3@210" ], [ "v1,v2@110", "v3@210" ], [ "v1@110", "v2@210" ] ]
 				)
 				/**
 				 * @param {number[]} times
@@ -1288,15 +1029,8 @@ describe(
 							}
 							return {
 								next: () => ready.length
-									? Promise.resolve(
-										{
-											done: false,
-											value: /** @type {string} */(ready.shift())/**/
-										}
-									)
-									: new Promise(
-										resolve => waiting.push(resolve)
-									),
+									? Promise.resolve({ done: false, value: /** @type {string} */(ready.shift())/**/ })
+									: new Promise(resolve => waiting.push(resolve)),
 								return: async () => ({ done: true, value: void 0 })
 							}
 						}
@@ -1319,18 +1053,14 @@ describe(
 		}
 		/** @returns {Promise<void>} */
 		function settle() {
-			return new Promise(
-				resolve => setTimeout(resolve, 0)
-			)
+			return new Promise(resolve => setTimeout(resolve, 0))
 		}
 		/**
 		 * @param {number} ms
 		 * @returns {Promise<void>}
 		 */
 		function sleep(ms) {
-			return new Promise(
-				resolve => setTimeout(resolve, ms)
-			)
+			return new Promise(resolve => setTimeout(resolve, ms))
 		}
 		/**
 		 * @template T

@@ -1,14 +1,7 @@
 /** @import { FlowDefinition, FlowRunner, SavedFlow, FlowStatus, NodeRecord, Program, RunContext } from "../../private.js" */
 import { compile } from "./compile.js"
 import { get_record, name_or_throw } from "./nodes.js"
-import {
-	FAILURES,
-	INDEX,
-	ON_CHANGE,
-	RUN_ID,
-	STOP,
-	active_statuses
-} from "./refs.js"
+import { FAILURES, INDEX, ON_CHANGE, RUN_ID, STOP, active_statuses } from "./refs.js"
 import { report, schedule, start_run } from "./run.js"
 /**
  * @param {Program} program
@@ -23,31 +16,23 @@ function check_path(program, path, full, need) {
 	const name = program.name_of(head)
 	const node = name == null ? void 0 : program.node_of(name)
 	if (!node) {
-		throw Error(
-			`"${head}" is not added to the flow`
-		)
+		throw Error(`"${head}" is not added to the flow`)
 	}
 	if (dot < 0) {
 		if (need == "input" && node.kind != "input") {
-			throw Error(
-				`Flow node "${node.name}" is not an input`
-			)
+			throw Error(`Flow node "${node.name}" is not an input`)
 		}
 		return
 	}
 	if (node.kind != "flow") {
-		throw Error(
-			`Flow node "${node.name}" is not a flow, so "${full}" names nothing`
-		)
+		throw Error(`Flow node "${node.name}" is not a flow, so "${full}" names nothing`)
 	}
 	let rest = path.slice(dot + 1)
 	if (node.each) {
 		const next = rest.indexOf(".")
 		const key = next < 0 ? rest : rest.slice(0, next)
 		if (!is_index(key)) {
-			throw Error(
-				`Flow node "${node.name}" has no item ${key}`
-			)
+			throw Error(`Flow node "${node.name}" has no item ${key}`)
 		}
 		rest = next < 0 ? "" : rest.slice(next + 1)
 	}
@@ -55,18 +40,9 @@ function check_path(program, path, full, need) {
 		if (need == "any") {
 			return
 		}
-		throw Error(
-			`The path "${full}" does not name ${need == "input" ? "an input" : "a node"}`
-		)
+		throw Error(`The path "${full}" does not name ${need == "input" ? "an input" : "a node"}`)
 	}
-	check_path(
-		compile(
-			/** @type {FlowDefinition} */(node.sub)/**/
-		),
-		rest,
-		full,
-		need
-	)
+	check_path(compile(/** @type {FlowDefinition} */(node.sub)/**/), rest, full, need)
 }
 /**
  * @param {Program} program
@@ -85,11 +61,7 @@ export function check_snapshot_names(program, path, problems) {
 			problems.push(message)
 		}
 		if (node.sub) {
-			check_snapshot_names(
-				compile(node.sub),
-				name + ".",
-				problems
-			)
+			check_snapshot_names(compile(node.sub), name + ".", problems)
 		}
 	}
 }
@@ -112,13 +84,9 @@ function count_sub(record, status, change) {
  */
 export function failed_sub_keys(record) {
 	if (record.sub_runs.size) {
-		return [ ...record.sub_runs ].filter(
-			([ , sub_run ]) => sub_run[FAILURES]()
-		).map(([ key ]) => key)
+		return [ ...record.sub_runs ].filter(([ , sub_run ]) => sub_run[FAILURES]()).map(([ key ]) => key)
 	}
-	return Object.entries(record.resume_subs ?? {}).filter(
-		([ , sub ]) => has_snapshot_failures(sub)
-	)
+	return Object.entries(record.resume_subs ?? {}).filter(([ , sub ]) => has_snapshot_failures(sub))
 		.map(([ key ]) => key)
 }
 /**
@@ -129,14 +97,9 @@ export function failed_sub_keys(record) {
  */
 export function find_sub_run(c, path, need) {
 	const dot = path.indexOf(".")
-	const record = get_record(
-		c,
-		name_or_throw(c, path.slice(0, dot))
-	)
+	const record = get_record(c, name_or_throw(c, path.slice(0, dot)))
 	if (record.node.kind != "flow") {
-		throw Error(
-			`Flow node "${record.node.name}" is not a flow, so "${path}" names nothing`
-		)
+		throw Error(`Flow node "${record.node.name}" is not a flow, so "${path}" names nothing`)
 	}
 	let rest = path.slice(dot + 1)
 	let key = ""
@@ -152,9 +115,7 @@ export function find_sub_run(c, path, need) {
 	check_path(c.program, path, path, need)
 	const count = record.status == "running" ? record.items?.length : void 0
 	if (count != null && Number(key) >= count) {
-		throw Error(
-			`Flow node "${record.node.name}" has no item ${key}`
-		)
+		throw Error(`Flow node "${record.node.name}" has no item ${key}`)
 	}
 	return [ void 0, rest ]
 }
@@ -200,23 +161,13 @@ function is_index(key) {
  * @param {number} serial
  * @returns {Promise<unknown>}
  */
-export async function run_sub(
-	c,
-	record,
-	key,
-	sub_state,
-	signal,
-	sub_snapshot,
-	serial
-) {
+export async function run_sub(c, record, key, sub_state, signal, sub_snapshot, serial) {
 	const index = key ? Number(key) : c.item_index
 	/** @type {FlowStatus} */
 	let reported = "running"
 	count_sub(record, reported, 1)
 	const sub_run = start_run(
-		compile(
-			/** @type {FlowDefinition} */(record.node.sub)/**/
-		),
+		compile(/** @type {FlowDefinition} */(record.node.sub)/**/),
 		sub_state,
 		sub_snapshot
 			? {
@@ -278,10 +229,7 @@ export async function run_sub(
  */
 export function send_path(c, path, value) {
 	const dot = path.indexOf(".")
-	const record = get_record(
-		c,
-		name_or_throw(c, path.slice(0, dot))
-	)
+	const record = get_record(c, name_or_throw(c, path.slice(0, dot)))
 	const { each, kind, name } = record.node
 	let rest = path.slice(dot + 1)
 	let key = ""
@@ -303,9 +251,7 @@ export function send_path(c, path, value) {
 	}
 	const count = record.status == "running" ? record.items?.length : void 0
 	if (count != null && Number(key) >= count) {
-		throw Error(
-			`Flow node "${name}" has no item ${key}`
-		)
+		throw Error(`Flow node "${name}" has no item ${key}`)
 	}
 	const item = record.items?.[Number(key)]
 	const is_kept = record.sub_runs.has(key) || !!record.resume_subs?.[key] || !!item?.failed
@@ -325,9 +271,5 @@ export function send_path(c, path, value) {
  * @returns {Record<string, SavedFlow>}
  */
 export function snapshot_subs(record) {
-	return Object.fromEntries(
-		[ ...record.sub_runs ].map(
-			([ key, sub_run ]) => [ key, sub_run.snapshot() ]
-		)
-	)
+	return Object.fromEntries([ ...record.sub_runs ].map(([ key, sub_run ]) => [ key, sub_run.snapshot() ]))
 }

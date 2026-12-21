@@ -1,11 +1,7 @@
 export default [
 	{
 		"dimensions": [
-			{
-				"runtime": {
-					"common": { "client": 1, "server": "a" }
-				}
-			},
+			{ "runtime": { "common": { "client": 1, "server": "a" } } },
 			{
 				"device": {
 					"android": null,
@@ -26,12 +22,7 @@ export default [
 			},
 			{
 				"lang": {
-					"ar": {
-						"ar-EG": null,
-						"ar-JO": null,
-						"ar-MA": null,
-						"ar-SA": null
-					},
+					"ar": { "ar-EG": null, "ar-JO": null, "ar-MA": null, "ar-SA": null },
 					"bn": { "bn-IN": null },
 					"ca": { "ca-ES": null },
 					"cs": { "cs-CZ": null },
@@ -69,12 +60,7 @@ export default [
 						"es-VE": null
 					},
 					"fi": { "fi-FI": null },
-					"fr": {
-						"fr-BE": null,
-						"fr-CA": null,
-						"fr-FR": null,
-						"fr-GF": null
-					},
+					"fr": { "fr-BE": null, "fr-CA": null, "fr-FR": null, "fr-GF": null },
 					"hi": { "hi-IN": null },
 					"hu": { "hu-HU": null },
 					"id": { "id-ID": null },
@@ -86,11 +72,7 @@ export default [
 					"mr": { "mr-IN": null },
 					"ms": { "ms-MY": null },
 					"nb": { "nb-NO": null },
-					"nl": {
-						"nl-BE": null,
-						"nl-NL": null,
-						"nl-SR": null
-					},
+					"nl": { "nl-BE": null, "nl-NL": null, "nl-SR": null },
 					"pl": { "pl-PL": null },
 					"pt": { "pt-BR": null },
 					"ro": { "ro-RO": null },
@@ -103,10 +85,7 @@ export default [
 					"vi": { "vi-VN": null },
 					"zh": {
 						"zh-Hans": { "zh-Hans-CN": null },
-						"zh-Hant": {
-							"zh-Hant-HK": null,
-							"zh-Hant-TW": null
-						}
+						"zh-Hant": { "zh-Hant-HK": null, "zh-Hant-TW": null }
 					}
 				}
 			}

@@ -35,10 +35,7 @@ new RuleTester().run(
 			},
 			{
 				code: "function outer() {\n\tfunction f() {}\n}",
-				errors: [
-					{ messageId: "missing" },
-					{ messageId: "missing" }
-				],
+				errors: [ { messageId: "missing" }, { messageId: "missing" } ],
 				output: "/** @returns {void} */\nfunction outer() {\n\t/** @returns {void} */\n\tfunction f() {}\n}"
 			},
 			{
@@ -71,26 +68,14 @@ new RuleTester().run(
 				errors: [ { messageId: "missing" } ],
 				output: null
 			},
-			{
-				code: "const f = () => 1",
-				errors: [ { messageId: "missing" } ],
-				output: null
-			},
+			{ code: "const f = () => 1", errors: [ { messageId: "missing" } ], output: null },
 			{
 				code: "async function f() {\n\treturn await g()\n}",
 				errors: [ { messageId: "missing" } ],
 				output: null
 			},
-			{
-				code: "function* f() {}",
-				errors: [ { messageId: "missing" } ],
-				output: null
-			},
-			{
-				code: "a(); function f() {}",
-				errors: [ { messageId: "missing" } ],
-				output: null
-			},
+			{ code: "function* f() {}", errors: [ { messageId: "missing" } ], output: null },
+			{ code: "a(); function f() {}", errors: [ { messageId: "missing" } ], output: null },
 			{
 				code: "/** @returns {void} */\nfunction outer() {\n\tconst inner = () => 1\n}",
 				errors: [ { messageId: "missing" } ],

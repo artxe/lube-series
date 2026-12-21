@@ -30,10 +30,7 @@ export function entry_of(execution, name, type) {
  * @returns {Promise<never>}
  */
 export function fail(execution, entry, error) {
-	execution.failures.set(
-		error,
-		{ entry, reached: execution.cursor }
-	)
+	execution.failures.set(error, { entry, reached: execution.cursor })
 	return Promise.reject(error)
 }
 /**
@@ -64,9 +61,7 @@ export function rewind(execution, error) {
 				return
 			}
 			const { saved } = execution
-			for (const later of saved.journal.splice(
-				saved.journal.indexOf(failure.entry)
-			).reverse()) {
+			for (const later of saved.journal.splice(saved.journal.indexOf(failure.entry)).reverse()) {
 				if (later.type != "wait" || !later.done || later.timed_out) {
 					continue
 				}
@@ -93,9 +88,7 @@ export function take_waiter(execution, name, at) {
 	if (!list) {
 		return
 	}
-	const index = list.findIndex(
-		waiter => waiter.entry.until == null || at <= waiter.entry.until
-	)
+	const index = list.findIndex(waiter => waiter.entry.until == null || at <= waiter.entry.until)
 	return index < 0 ? void 0 : list.splice(index, 1)[0]
 }
 /**
@@ -107,9 +100,6 @@ export function unblock(execution, waiter) {
 	if (!waiter.block) {
 		return
 	}
-	execution.blocked.splice(
-		execution.blocked.indexOf(waiter.block),
-		1
-	)
+	execution.blocked.splice(execution.blocked.indexOf(waiter.block), 1)
 	waiter.block = void 0
 }

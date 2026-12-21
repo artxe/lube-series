@@ -1,9 +1,4 @@
-import {
-	CancelError,
-	TimeoutError,
-	attempt,
-	flow
-} from "async-lube"
+import { CancelError, TimeoutError, attempt, flow } from "async-lube"
 import { afterEach, assert, describe, it, vi } from "vitest"
 describe(
 	"attempt",
@@ -50,13 +45,7 @@ describe(
 					),
 					stopped_error
 				)
-				assert.deepEqual(
-					delays,
-					[
-						[ 1, stopped_error, 0 ],
-						[ 2, stopped_error, 0 ]
-					]
-				)
+				assert.deepEqual(delays, [ [ 1, stopped_error, 0 ], [ 2, stopped_error, 0 ] ])
 				let flow_attempts = 0
 				const flow_error = /** @type {Error} */(await rejection(
 					flow()
@@ -79,10 +68,7 @@ describe(
 				))/**/
 				assert.equal(flow_error.cause, stopped_error)
 				assert.equal(flow_attempts, 1)
-				assert.deepEqual(
-					delays.at(-1),
-					[ 1, stopped_error, 0 ]
-				)
+				assert.deepEqual(delays.at(-1), [ 1, stopped_error, 0 ])
 				const denied = Error("denied")
 				assert.equal(
 					await rejection(
@@ -90,12 +76,7 @@ describe(
 							() => {
 								throw denied
 							},
-							{
-								retry: {
-									count: 5,
-									when: error => error != denied
-								}
-							}
+							{ retry: { count: 5, when: error => error != denied } }
 						)
 					),
 					denied
@@ -113,10 +94,7 @@ describe(
 							}
 						)
 					),
-					{
-						retry: { count: 1, delay: 1000 },
-						timeout: 500
-					}
+					{ retry: { count: 1, delay: 1000 }, timeout: 500 }
 				)
 				const failed = rejection(slow)
 				await vi.advanceTimersByTimeAsync(500)
@@ -130,10 +108,7 @@ describe(
 						() => {
 							throw Error("down")
 						},
-						{
-							retry: { count: 3, delay: 60000 },
-							signal: controller.signal
-						}
+						{ retry: { count: 3, delay: 60000 }, signal: controller.signal }
 					)
 				)
 				await vi.advanceTimersByTimeAsync(10)
@@ -141,15 +116,7 @@ describe(
 				const cancel = /** @type {CancelError} */(await waiting)/**/
 				assert.instanceOf(cancel, CancelError)
 				assert.equal(cancel.message, "Leaving")
-				assert.instanceOf(
-					await rejection(
-						attempt(
-							() => 1,
-							{ signal: AbortSignal.abort() }
-						)
-					),
-					CancelError
-				)
+				assert.instanceOf(await rejection(attempt(() => 1, { signal: AbortSignal.abort() })), CancelError)
 				for (const [ options, message ] of /** @type {const} */([
 					[
 						{ timeout: -1 },
@@ -164,35 +131,20 @@ describe(
 						"The retry delay of attempt() must be non-negative milliseconds or a function"
 					],
 					[
-						{
-							retry: { count: 1, when: true }
-						},
+						{ retry: { count: 1, when: true } },
 						"The retry when of attempt() must be a function"
 					],
 					[
 						{ retry: "2" },
 						"The retry of attempt() must be a non-negative integer or { count, delay, when }"
 					],
-					[
-						{ timout: 10 },
-						"Unknown attempt option \"timout\""
-					],
-					[
-						{ retry: { count: 1, delays: 5 } },
-						"Unknown attempt option \"retry.delays\""
-					]
+					[ { timout: 10 }, "Unknown attempt option \"timout\"" ],
+					[ { retry: { count: 1, delays: 5 } }, "Unknown attempt option \"retry.delays\"" ]
 				])/**/) {
 					/** @type {Promise<unknown> | undefined} */
 					let pending
-					assert.doesNotThrow(
-						() => pending = attempt(
-							() => 1,
-							/** @type {never} */(options)/**/
-						)
-					)
-					const error = /** @type {Error} */(await rejection(
-						/** @type {Promise<unknown>} */(pending)/**/
-					))/**/
+					assert.doesNotThrow(() => pending = attempt(() => 1, /** @type {never} */(options)/**/))
+					const error = /** @type {Error} */(await rejection(/** @type {Promise<unknown>} */(pending)/**/))/**/
 					assert.instanceOf(error, TypeError)
 					assert.equal(error.message, message)
 				}
@@ -222,23 +174,8 @@ describe(
 			"rejects with the CancelError that aborted its signal, and calls a reason that is no Error or text Cancelled",
 			async () => {
 				const reason = new CancelError("Left the page")
-				assert.equal(
-					await rejection(
-						attempt(
-							() => 1,
-							{
-								signal: AbortSignal.abort(reason)
-							}
-						)
-					),
-					reason
-				)
-				const error = /** @type {CancelError} */(await rejection(
-					attempt(
-						() => 1,
-						{ signal: AbortSignal.abort(42) }
-					)
-				))/**/
+				assert.equal(await rejection(attempt(() => 1, { signal: AbortSignal.abort(reason) })), reason)
+				const error = /** @type {CancelError} */(await rejection(attempt(() => 1, { signal: AbortSignal.abort(42) })))/**/
 				assert.instanceOf(error, CancelError)
 				assert.equal(error.message, "Cancelled")
 				assert.equal(error.cause, 42)
@@ -250,10 +187,7 @@ describe(
 		 */
 		function rejection(promise) {
 			return Promise.resolve(promise)
-				.then(
-					() => assert.fail("No error occurred"),
-					error => error
-				)
+				.then(() => assert.fail("No error occurred"), error => error)
 		}
 	}
 )

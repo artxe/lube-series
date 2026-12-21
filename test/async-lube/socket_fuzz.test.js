@@ -1,29 +1,12 @@
 /** @import { ConnectionStatus } from "async-lube" */
 /** @import { SimRng, SseFuzzCase, SseFuzzConnection, WsFuzzCase, WsFuzzConnection } from "./private.js" */
-import {
-	close_frame,
-	read_frames,
-	write_frame
-} from "./server.js"
+import { close_frame, read_frames, write_frame } from "./server.js"
 import { rng } from "./sim/clock.js"
 import { sim_seeds } from "./sim/seeds.js"
-import {
-	CancelError,
-	HttpError,
-	NetworkError,
-	SocketError,
-	TimeoutError,
-	http
-} from "async-lube"
+import { CancelError, HttpError, NetworkError, SocketError, TimeoutError, http } from "async-lube"
 import { createHash } from "node:crypto"
 import { createServer } from "node:http"
-import {
-	afterAll,
-	assert,
-	beforeAll,
-	describe,
-	it
-} from "vitest"
+import { afterAll, assert, beforeAll, describe, it } from "vitest"
 /**
  * @param {SimRng} random
  * @param {number} low
@@ -42,15 +25,11 @@ function check_statuses(statuses) {
 	const problems = []
 	for (let i = 1; i < statuses.length; i++) {
 		if (statuses[i] == statuses[i - 1]) {
-			problems.push(
-				`status ${statuses[i]} twice in a row`
-			)
+			problems.push(`status ${statuses[i]} twice in a row`)
 		}
 	}
 	if (statuses.at(-1) != "closed") {
-		problems.push(
-			`status ${statuses.at(-1)} after cancel()`
-		)
+		problems.push(`status ${statuses.at(-1)} after cancel()`)
 	}
 	if (statuses.indexOf("closed") != statuses.length - 1) {
 		problems.push("status left closed")
@@ -90,9 +69,7 @@ function kind_of(error) {
  * @returns {Promise<void>}
  */
 function sleep(ms) {
-	return new Promise(
-		resolve => setTimeout(resolve, ms)
-	)
+	return new Promise(resolve => setTimeout(resolve, ms))
 }
 /**
  * @param {() => boolean} condition
@@ -123,31 +100,18 @@ describe(
 		const server = createServer(
 			(request, response) => {
 				request.socket.on("error", () => {})
-				const url = new URL(
-					/** @type {string} */(request.url)/**/,
-					"http://localhost"
-				)
-				const state = streams.get(
-					url.searchParams.get("case") ?? ""
-				)
+				const url = new URL(/** @type {string} */(request.url)/**/, "http://localhost")
+				const state = streams.get(url.searchParams.get("case") ?? "")
 				if (!state) {
 					response.writeHead(404)
 					response.end()
 					return
 				}
 				const count = state.connections++
-				const last_id = Number(
-					request.headers["last-event-id"] ?? 0
-				)
+				const last_id = Number(request.headers["last-event-id"] ?? 0)
 				state.last_ids.push(last_id)
 				/** @type {SseFuzzConnection} */
-				const connection = state.script[count] ?? {
-					gap: 0,
-					k: "events",
-					n: 0,
-					retry: void 0,
-					then: "stay"
-				}
+				const connection = state.script[count] ?? { gap: 0, k: "events", n: 0, retry: void 0, then: "stay" }
 				switch (connection.k) {
 				case "hang":
 					state.open.add(response)
@@ -156,31 +120,19 @@ describe(
 					response.writeHead(
 						connection.status,
 						connection.retry_after
-							? {
-								"Retry-After": connection.retry_after
-							}
+							? { "Retry-After": connection.retry_after }
 							: {}
 					)
 					response.end()
 					return
 				case "wrong-type":
-					response.writeHead(
-						200,
-						{ "Content-Type": "text/html" }
-					)
+					response.writeHead(200, { "Content-Type": "text/html" })
 					response.end("<html>")
 					return
 				}
-				response.writeHead(
-					200,
-					{
-						"Content-Type": "text/event-stream"
-					}
-				)
+				response.writeHead(200, { "Content-Type": "text/event-stream" })
 				if (connection.retry != null) {
-					response.write(
-						`retry: ${connection.retry}\n\n`
-					)
+					response.write(`retry: ${connection.retry}\n\n`)
 				}
 				state.open.add(response)
 				const stream = state
@@ -195,9 +147,7 @@ describe(
 					if (sent < events.n) {
 						sent++
 						stream.next_id = Math.max(last_id, stream.next_id) + 1
-						response.write(
-							`id: ${stream.next_id}\ndata: {"id":${stream.next_id}}\n\n`
-						)
+						response.write(`id: ${stream.next_id}\ndata: {"id":${stream.next_id}}\n\n`)
 						setTimeout(tick, events.gap)
 					} else if (events.then == "end") {
 						response.end()
@@ -211,44 +161,26 @@ describe(
 			"upgrade",
 			(request, socket) => {
 				upgrades.add(socket)
-				socket.on(
-					"close",
-					() => upgrades.delete(socket)
-				)
+				socket.on("close", () => upgrades.delete(socket))
 				socket.on("error", () => {})
-				const url = new URL(
-					/** @type {string} */(request.url)/**/,
-					"http://localhost"
-				)
-				const state = sockets.get(
-					url.searchParams.get("case") ?? ""
-				)
+				const url = new URL(/** @type {string} */(request.url)/**/, "http://localhost")
+				const state = sockets.get(url.searchParams.get("case") ?? "")
 				if (!state) {
 					socket.destroy()
 					return
 				}
 				const count = state.connections++
 				/** @type {WsFuzzConnection} */
-				const connection = state.script[count] ?? {
-					gap: 0,
-					k: "accept",
-					messages: 0,
-					pong: true,
-					then: "stay"
-				}
+				const connection = state.script[count] ?? { gap: 0, k: "accept", messages: 0, pong: true, then: "stay" }
 				if (connection.k == "refuse") {
-					socket.end(
-						"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n"
-					)
+					socket.end("HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n")
 					return
 				}
 				if (connection.k == "hang") {
 					return
 				}
 				const accept = createHash("sha1")
-					.update(
-						request.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-					)
+					.update(request.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
 					.digest("base64")
 				socket.write(
 					`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`
@@ -263,11 +195,7 @@ describe(
 						const text = payload.toString()
 						state.received.push(text)
 						if (connection.pong && text.includes("ping")) {
-							write_frame(
-								socket,
-								1,
-								Buffer.from("{\"pong\":true}")
-							)
+							write_frame(socket, 1, Buffer.from("{\"pong\":true}"))
 						}
 					}
 				)
@@ -282,13 +210,7 @@ describe(
 					}
 					if (sent < accepted.messages) {
 						sent++
-						write_frame(
-							socket,
-							1,
-							Buffer.from(
-								JSON.stringify({ seq: ++known.sequence })
-							)
-						)
+						write_frame(socket, 1, Buffer.from(JSON.stringify({ seq: ++known.sequence })))
 						setTimeout(tick, accepted.gap)
 						return
 					}
@@ -303,39 +225,22 @@ describe(
 		let origin = ""
 		afterAll(
 			async () => {
-				process.off(
-					"unhandledRejection",
-					on_unhandled
-				)
+				process.off("unhandledRejection", on_unhandled)
 				for (const socket of upgrades) {
 					socket.destroy()
 				}
 				server.closeAllConnections()
-				await new Promise(
-					resolve => server.close(resolve)
-				)
+				await new Promise(resolve => server.close(resolve))
 			}
 		)
 		beforeAll(
 			async () => {
-				process.on(
-					"unhandledRejection",
-					on_unhandled
-				)
-				await new Promise(
-					resolve => server.listen(
-						0,
-						"127.0.0.1",
-						() => resolve(void 0)
-					)
-				)
+				process.on("unhandledRejection", on_unhandled)
+				await new Promise(resolve => server.listen(0, "127.0.0.1", () => resolve(void 0)))
 				origin = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */(server.address())/**/.port}`
 			}
 		)
-		for (const [ mode, fuzz, count ] of /** @type {const} */([
-			[ "ws", fuzz_ws, 24 ],
-			[ "sse", fuzz_sse, 24 ]
-		])/**/) {
+		for (const [ mode, fuzz, count ] of /** @type {const} */([ [ "ws", fuzz_ws, 24 ], [ "sse", fuzz_sse, 24 ] ])/**/) {
 			it(
 				mode,
 				async () => {
@@ -351,12 +256,7 @@ describe(
 									const seed = /** @type {number} */(seeds[next++])/**/
 									const problems = await fuzz(seed)
 									if (problems.length) {
-										failures.push(
-											[
-												`SIM_MODE=${mode} SIM_SEED=${seed}`,
-												...problems
-											].join("\n")
-										)
+										failures.push([ `SIM_MODE=${mode} SIM_SEED=${seed}`, ...problems ].join("\n"))
 									}
 								}
 							}
@@ -390,9 +290,7 @@ describe(
 						return {
 							k: "status",
 							retry_after: random.chance(0.5) ? "0" : void 0,
-							status: random.pick(
-								[ 204, 401, 404, 429, 500, 503, 503 ]
-							)
+							status: random.pick([ 204, 401, 404, 429, 500, 503, 503 ])
 						}
 					}
 					if (roll < 0.25) {
@@ -406,20 +304,12 @@ describe(
 						k: "events",
 						n: random.int(6),
 						retry: random.chance(0.5) ? between(random, 1, 20) : void 0,
-						then: random.pick(
-							/** @type {const} */([ "end", "drop", "drop", "stay" ])/**/
-						)
+						then: random.pick(/** @type {const} */([ "end", "drop", "drop", "stay" ])/**/)
 					}
 				}
 			)
 			/** @type {SseFuzzCase} */
-			const state = {
-				connections: 0,
-				last_ids: [],
-				next_id: 0,
-				open: new Set(),
-				script
-			}
+			const state = { connections: 0, last_ids: [], next_id: 0, open: new Set(), script }
 			streams.set(id, state)
 			/** @type {unknown[]} */
 			const errors = []
@@ -447,18 +337,8 @@ describe(
 			const use_signal = random.chance(0.4)
 			/** @type {ConnectionStatus[]} */
 			const statuses = []
-			const as = random.pick(
-				/** @type {const} */([ void 0, "text", "json" ])/**/
-			)
-			const parse_mode = random.pick(
-				/** @type {const} */([
-					"none",
-					"none",
-					"sync",
-					"async",
-					"fail"
-				])/**/
-			)
+			const as = random.pick(/** @type {const} */([ void 0, "text", "json" ])/**/)
+			const parse_mode = random.pick(/** @type {const} */([ "none", "none", "sync", "async", "fail" ])/**/)
 			const fail_at = between(random, 1, 6)
 			let parsed = 0
 			const on_status = random.chance(0.8)
@@ -476,12 +356,7 @@ describe(
 								throw TypeError("bad event")
 							}
 							if (parse_mode == "async") {
-								return new Promise(
-									resolve => setTimeout(
-										() => resolve(data),
-										random.int(4)
-									)
-								)
+								return new Promise(resolve => setTimeout(() => resolve(data), random.int(4)))
 							}
 							return data
 						},
@@ -496,9 +371,7 @@ describe(
 			/** @type {string[]} */
 			const ends = []
 			const rounds = between(random, 1, 3)
-			const action = random.pick(
-				/** @type {const} */([ "cancel", "abort", "none", "none" ])/**/
-			)
+			const action = random.pick(/** @type {const} */([ "cancel", "abort", "none", "none" ])/**/)
 			let acted = false
 			const timer = setTimeout(
 				() => {
@@ -522,9 +395,7 @@ describe(
 							const data = as == "json" ? event.data : JSON.parse(String(event.data))
 							seen.push(data.id)
 							if (String(data.id) != event.id) {
-								problems.push(
-									`event id ${event.id} with data ${data.id}`
-								)
+								problems.push(`event id ${event.id} with data ${data.id}`)
 							}
 							if (++got > most) {
 								return "break"
@@ -535,29 +406,15 @@ describe(
 						return kind_of(error)
 					}
 				})()
-				const end = await Promise.race(
-					[
-						loop,
-						sleep(2500).then(() => "pending")
-					]
-				)
+				const end = await Promise.race([ loop, sleep(2500).then(() => "pending") ])
 				if (end == "pending") {
 					if (acted && (action == "cancel" || action == "abort" && use_signal)) {
-						problems.push(
-							"a loop was pending after cancel or abort"
-						)
+						problems.push("a loop was pending after cancel or abort")
 					}
 					events.cancel()
-					const late = await Promise.race(
-						[
-							loop,
-							sleep(1000).then(() => "pending")
-						]
-					)
+					const late = await Promise.race([ loop, sleep(1000).then(() => "pending") ])
 					if (late == "pending") {
-						problems.push(
-							"a loop was pending after cancel()"
-						)
+						problems.push("a loop was pending after cancel()")
 					}
 					ends.push("pending, then " + late)
 					break
@@ -570,9 +427,7 @@ describe(
 					problems.push(`a loop failed with ${end}`)
 				}
 				if (on_status && !acted && statuses.at(-1) != "idle") {
-					problems.push(
-						`status ${statuses.at(-1)} after the loop ended with ${end}`
-					)
+					problems.push(`status ${statuses.at(-1)} after the loop ended with ${end}`)
 				}
 			}
 			clearTimeout(timer)
@@ -587,22 +442,14 @@ describe(
 				problems.push(...check_statuses(statuses))
 			}
 			if (events.status != "closed") {
-				problems.push(
-					`events.status ${events.status}`
-				)
+				problems.push(`events.status ${events.status}`)
 			}
-			if (errors.some(
-				error => error instanceof CancelError
-			)) {
-				problems.push(
-					"the error hook got a CancelError"
-				)
+			if (errors.some(error => error instanceof CancelError)) {
+				problems.push("the error hook got a CancelError")
 			}
 			for (let i = 1; i < state.last_ids.length; i++) {
 				if (/** @type {number} */(state.last_ids[i])/**/ < /** @type {number} */(state.last_ids[i - 1])/**/) {
-					problems.push(
-						`Last-Event-ID went back: ${state.last_ids}`
-					)
+					problems.push(`Last-Event-ID went back: ${state.last_ids}`)
 				}
 			}
 			for (const response of state.open) {
@@ -642,29 +489,13 @@ describe(
 						messages: random.int(7),
 						pong: random.chance(0.7),
 						then: random.pick(
-							/** @type {const} */([
-								1000,
-								1001,
-								1011,
-								1008,
-								4001,
-								"terminate",
-								"terminate",
-								"silent",
-								"stay",
-								"stay"
-							])/**/
+							/** @type {const} */([ 1000, 1001, 1011, 1008, 4001, "terminate", "terminate", "silent", "stay", "stay" ])/**/
 						)
 					}
 				}
 			)
 			/** @type {WsFuzzCase} */
-			const state = {
-				connections: 0,
-				received: [],
-				script,
-				sequence: 0
-			}
+			const state = { connections: 0, received: [], script, sequence: 0 }
 			sockets.set(id, state)
 			/** @type {unknown[]} */
 			const errors = []
@@ -682,30 +513,15 @@ describe(
 			const count = random.chance(0.7) ? random.int(4) : void 0
 			const reconnect = random.chance(0.15)
 				? false
-				: {
-					count,
-					delay: () => between(random, 1, 15)
-				}
+				: { count, delay: () => between(random, 1, 15) }
 			const heartbeat = random.chance(0.5)
-				? {
-					interval: 20,
-					message: { type: "ping" },
-					timeout: 40
-				}
+				? { interval: 20, message: { type: "ping" }, timeout: 40 }
 				: void 0
 			const controller = new AbortController()
 			const use_signal = random.chance(0.4)
 			/** @type {ConnectionStatus[]} */
 			const statuses = []
-			const parse_mode = random.pick(
-				/** @type {const} */([
-					"none",
-					"none",
-					"sync",
-					"async",
-					"fail"
-				])/**/
-			)
+			const parse_mode = random.pick(/** @type {const} */([ "none", "none", "sync", "async", "fail" ])/**/)
 			const fail_at = between(random, 1, 8)
 			let parsed = 0
 			const outbox = random.chance(0.4) ? random.int(3) : void 0
@@ -726,12 +542,7 @@ describe(
 								throw TypeError("bad message")
 							}
 							if (parse_mode == "async") {
-								return new Promise(
-									resolve => setTimeout(
-										() => resolve(data),
-										random.int(4)
-									)
-								)
+								return new Promise(resolve => setTimeout(() => resolve(data), random.int(4)))
 							}
 							return data
 						},
@@ -747,10 +558,7 @@ describe(
 			const running = Array.from(
 				{ length: loops },
 				async () => {
-					const result = {
-						end: "pending",
-						seqs: /** @type {number[]} */([])/**/
-					}
+					const result = { end: "pending", seqs: /** @type {number[]} */([])/**/ }
 					results.push(result)
 					const most = random.chance(0.3) ? random.int(5) : Infinity
 					try {
@@ -775,15 +583,7 @@ describe(
 			)
 			/** @type {string[]} */
 			const sent = []
-			const action = random.pick(
-				/** @type {const} */([
-					"cancel",
-					"cancel",
-					"abort",
-					"none",
-					"send"
-				])/**/
-			)
+			const action = random.pick(/** @type {const} */([ "cancel", "cancel", "abort", "none", "send" ])/**/)
 			const action_at = between(random, 5, 150)
 			const sends = random.int(6)
 			for (let i = 0; i < sends; i++) {
@@ -805,70 +605,40 @@ describe(
 				controller.abort()
 			}
 			const closed_by_us = action == "cancel" || action == "abort" && use_signal
-			const settled = await until(
-				() => results.every(
-					result => result.end != "pending"
-				),
-				closed_by_us ? 1000 : 3000
-			)
+			const settled = await until(() => results.every(result => result.end != "pending"), closed_by_us ? 1000 : 3000)
 			if (closed_by_us && !settled) {
-				problems.push(
-					`loops still pending after ${action}`
-				)
+				problems.push(`loops still pending after ${action}`)
 			}
 			socket.cancel()
-			await Promise.race(
-				[
-					Promise.all(running),
-					sleep(1000)
-				]
-			)
-			if (results.some(
-				result => result.end == "pending"
-			)) {
-				problems.push(
-					"loops still pending after cancel()"
-				)
+			await Promise.race([ Promise.all(running), sleep(1000) ])
+			if (results.some(result => result.end == "pending")) {
+				problems.push("loops still pending after cancel()")
 			}
 			for (const result of results) {
 				for (let i = 1; i < result.seqs.length; i++) {
 					if (/** @type {number} */(result.seqs[i])/**/ <= /** @type {number} */(result.seqs[i - 1])/**/) {
-						problems.push(
-							`messages out of order ${result.seqs}`
-						)
+						problems.push(`messages out of order ${result.seqs}`)
 					}
 				}
 				if (result.end.startsWith("other") || result.end.startsWith("type") && !(parse_mode == "fail" && result.end.includes("bad message"))) {
-					problems.push(
-						`a loop failed with ${result.end}`
-					)
+					problems.push(`a loop failed with ${result.end}`)
 				}
 			}
 			problems.push(...check_statuses(statuses))
 			if (socket.status != "closed") {
-				problems.push(
-					`socket.status ${socket.status}`
-				)
+				problems.push(`socket.status ${socket.status}`)
 			}
 			const delivered = state.received.filter(text => /^m\d/.test(text))
 			if (new Set(delivered).size != delivered.length) {
-				problems.push(
-					`a message was sent twice: ${delivered}`
-				)
+				problems.push(`a message was sent twice: ${delivered}`)
 			}
 			for (let i = 1; i < delivered.length; i++) {
 				if (Number(delivered[i]?.slice(1)) < Number(delivered[i - 1]?.slice(1))) {
-					problems.push(
-						`messages sent out of order: ${delivered}`
-					)
+					problems.push(`messages sent out of order: ${delivered}`)
 				}
 			}
-			if (errors.some(
-				error => error instanceof CancelError
-			)) {
-				problems.push(
-					"the error hook got a CancelError"
-				)
+			if (errors.some(error => error instanceof CancelError)) {
+				problems.push("the error hook got a CancelError")
 			}
 			sockets.delete(id)
 			return problems.length

@@ -16,14 +16,8 @@ export function cases(_valid, invalid) {
 			`,
 			[ "pendingA" ]
 		),
-		invalid_case(
-			"var [ camelCase ] = value",
-			[ "camelCase" ]
-		),
-		invalid_case(
-			"(camelCase) => {}",
-			[ "camelCase" ]
-		),
+		invalid_case("var [ camelCase ] = value", [ "camelCase" ]),
+		invalid_case("(camelCase) => {}", [ "camelCase" ]),
 		invalid_case(
 			`
 			deferA = deferB
@@ -69,10 +63,7 @@ export function cases(_valid, invalid) {
 			`,
 			[ "pendingA" ]
 		),
-		invalid_case(
-			"class camelCase {}",
-			[ "camelCase" ]
-		),
+		invalid_case("class camelCase {}", [ "camelCase" ]),
 		invalid_case(
 			`
 			test ? deferA : deferB
@@ -164,14 +155,8 @@ export function cases(_valid, invalid) {
 			`,
 			[ "pendingA" ]
 		),
-		invalid_case(
-			"import camelCase from 'module'",
-			[ "camelCase" ]
-		),
-		invalid_case(
-			"import * as camelCase from 'module'",
-			[ "camelCase" ]
-		),
+		invalid_case("import camelCase from 'module'", [ "camelCase" ]),
+		invalid_case("import * as camelCase from 'module'", [ "camelCase" ]),
 		invalid_case(
 			`
 			import { imported as camelCase, camelCase2, camelCase3 } from "module"
@@ -245,11 +230,7 @@ export function cases(_valid, invalid) {
 			var camelCase
 			var camelCase2, camelCase3
 			`,
-			[
-				"camelCase",
-				"camelCase2",
-				"camelCase3"
-			],
+			[ "camelCase", "camelCase2", "camelCase3" ],
 			{ skip: [ 2 ] }
 		),
 		invalid_case(
@@ -357,11 +338,7 @@ export function cases(_valid, invalid) {
 			export var camelCase2
 			export var camelCase$
 			`,
-			[
-				"camelCase",
-				"camelCase$",
-				"pendingA"
-			]
+			[ "camelCase", "camelCase$", "pendingA" ]
 		),
 		invalid_case(
 			`
@@ -404,24 +381,14 @@ function invalid_case(code, names, extra) {
 						if (!reported.has(name)) {
 							return name
 						}
-						errors.push(
-							{
-								column: offset + 1,
-								line: index + 1,
-								messageId: "rename"
-							}
-						)
+						errors.push({ column: offset + 1, line: index + 1, messageId: "rename" })
 						return name.replace(snake_regex, snake_handler)
 					}
 				)
 		)
 		.join("\n")
 	/** @type {import("eslint").RuleTester.InvalidTestCase} */
-	const test_case = {
-		code,
-		errors,
-		output: extra?.output ?? output
-	}
+	const test_case = { code, errors, output: extra?.output ?? output }
 	if (extra?.options) {
 		test_case.options = extra.options
 	}

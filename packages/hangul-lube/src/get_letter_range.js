@@ -42,8 +42,6 @@ export default function(letter, gap, last) {
 			? `[${letter}${String.fromCharCode(code + 2)}]`
 			: `[${letter}-${String.fromCharCode(code + final_growth)}]`
 		: letter
-	const kept = String.fromCharCode(
-		code - final + /** @type {number} */(final_kept[final])/**/
-	)
+	const kept = String.fromCharCode(code - final + /** @type {number} */(final_kept[final])/**/)
 	return `(?:${range}|${kept}${gap("")}[${first_consonant_letters[/** @type {string} */(final_moved[final])/**/]}])`
 }

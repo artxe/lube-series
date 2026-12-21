@@ -4,11 +4,7 @@
  * @returns {void}
  */
 export function cases(valid, invalid) {
-	valid.push(
-		{
-			code: "var o = {\n\t// a\n\ta: 1,\n\tb: 2 // b\n}"
-		}
-	)
+	valid.push({ code: "var o = {\n\t// a\n\ta: 1,\n\tb: 2 // b\n}" })
 	invalid.push(
 		{
 			code: "var o = {\n\t// b\n\tb: 1,\n\t/* a */\n\ta: 2\n}",

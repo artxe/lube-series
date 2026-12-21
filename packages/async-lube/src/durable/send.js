@@ -5,12 +5,7 @@ import { copy, json_problem } from "./json.js"
 import { check_halted, is_due } from "./lease.js"
 import { persist } from "./persist.js"
 import { resume } from "./run.js"
-import {
-	absorb,
-	push_event,
-	snapshot,
-	unclaim
-} from "./state.js"
+import { absorb, push_event, snapshot, unclaim } from "./state.js"
 import { load } from "./store.js"
 /**
  * @param {DurableWorker} d
@@ -22,9 +17,7 @@ import { load } from "./store.js"
 export async function send(d, key, name, value) {
 	const problem = value === void 0 ? "undefined" : json_problem(value)
 	if (problem) {
-		throw TypeError(
-			`The value sent to "${name}" of run "${key}" is not a JSON value: ${problem}`
-		)
+		throw TypeError(`The value sent to "${name}" of run "${key}" is not a JSON value: ${problem}`)
 	}
 	const kept = copy(value)
 	for (;;) {
@@ -60,19 +53,12 @@ export async function send(d, key, name, value) {
 			continue
 		}
 		if (saved && (saved.status == "cancelled" || saved.status == "done")) {
-			throw Error(
-				`The run "${key}" is ${saved.status}`
-			)
+			throw Error(`The run "${key}" is ${saved.status}`)
 		}
 		/** @type {SavedRun} */
 		const next = saved
 			? snapshot(saved)
-			: {
-				input: void 0,
-				journal: [],
-				status: "pending",
-				version: 1
-			}
+			: { input: void 0, journal: [], status: "pending", version: 1 }
 		if (next.status == "running" && next.owner && next.owner != d.owner) {
 			const inbox = next.inbox ??= []
 			inbox.push({ at, name, value: kept })
@@ -86,9 +72,7 @@ export async function send(d, key, name, value) {
 		}
 		absorb(next)
 		push_event(next, name, at, kept)
-		const revive = next.status != "failed" && next.status != "pending" && next.journal.some(
-			entry => entry.type == "wait" && entry.name == name && !entry.done
-		)
+		const revive = next.status != "failed" && next.status != "pending" && next.journal.some(entry => entry.type == "wait" && entry.name == name && !entry.done)
 		if (revive) {
 			next.status = "running"
 			unclaim(next)

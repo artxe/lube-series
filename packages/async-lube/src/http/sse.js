@@ -1,43 +1,12 @@
 /** @import { ClientContext, StreamRecord } from "../../private.js" */
-import {
-	CancelError,
-	HttpError,
-	NetworkError,
-	TimeoutError
-} from "../errors.js"
-import {
-	clamp_delay,
-	link_signal,
-	noop,
-	on_abort,
-	race_signal,
-	sleep_until
-} from "../signal.js"
+import { CancelError, HttpError, NetworkError, TimeoutError } from "../errors.js"
+import { clamp_delay, link_signal, noop, on_abort, race_signal, sleep_until } from "../signal.js"
 import { omit_keys } from "./config.js"
-import {
-	report,
-	request,
-	to_byte_string,
-	watch_records
-} from "./request.js"
-import {
-	check_reconnect,
-	get_reconnect_wait,
-	read_retry_after
-} from "./retry.js"
+import { report, request, to_byte_string, watch_records } from "./request.js"
+import { check_reconnect, get_reconnect_wait, read_retry_after } from "./retry.js"
 const event_stream_regex = /^text\/event-stream(?:$|[;\s])/i
 const request_only_keys = new Set(
-	[
-		"debounce",
-		"dedupe",
-		"idempotent",
-		"latest",
-		"lock",
-		"progress",
-		"retry",
-		"throttle",
-		"upload"
-	]
+	[ "debounce", "dedupe", "idempotent", "latest", "lock", "progress", "retry", "throttle", "upload" ]
 )
 const sse_keys = new Set(
 	[
@@ -68,9 +37,7 @@ function check_sse_options(options) {
 		}
 	}
 	if (options.as != null && options.as != "json" && options.as != "text") {
-		throw TypeError(
-			"The as of sse() must be \"json\" or \"text\""
-		)
+		throw TypeError("The as of sse() must be \"json\" or \"text\"")
 	}
 	check_reconnect(options.reconnect, "sse")
 }
@@ -135,13 +102,9 @@ export function sse(c, path, params, options) {
 					if (!left) {
 						return
 					}
-					controller.abort(
-						new CancelError("The event stream was closed")
-					)
+					controller.abort(new CancelError("The event stream was closed"))
 					if (current == controller) {
-						set_status(
-							closed.signal.aborted ? "closed" : "idle"
-						)
+						set_status(closed.signal.aborted ? "closed" : "idle")
 					}
 				}
 			)
@@ -152,9 +115,7 @@ export function sse(c, path, params, options) {
 		 */
 		cancel(reason) {
 			unwatch()
-			closed.abort(
-				new CancelError(reason ?? "Cancelled")
-			)
+			closed.abort(new CancelError(reason ?? "Cancelled"))
 			set_status("closed")
 		},
 		get lastEventId() {
@@ -196,17 +157,10 @@ export function sse(c, path, params, options) {
 					const headers = new Headers(options.headers)
 					headers.set("Accept", "text/event-stream")
 					if (last_event_id) {
-						headers.set(
-							"Last-Event-ID",
-							to_byte_string(last_event_id)
-						)
+						headers.set("Last-Event-ID", to_byte_string(last_event_id))
 					}
 					/** @type {import("../../public.js").RawResponse<unknown>} */
-					const {
-						data,
-						headers: response_headers,
-						status
-					} = await request(
+					const { data, headers: response_headers, status } = await request(
 						c,
 						method,
 						path,
@@ -228,9 +182,7 @@ export function sse(c, path, params, options) {
 					if (status == 204) {
 						return
 					}
-					if (!event_stream_regex.test(
-						response_headers.get("Content-Type") ?? ""
-					)) {
+					if (!event_stream_regex.test(response_headers.get("Content-Type") ?? "")) {
 						fatal = TypeError(
 							`Expected text/event-stream from ${path}, but received ${response_headers.get("Content-Type")}`
 						)
@@ -249,20 +201,14 @@ export function sse(c, path, params, options) {
 							const event_data = as_json ? read_json(record.event.data) : record.event.data
 							if (!parse) {
 								yield as_json
-									? {
-										...record.event,
-										data: event_data
-									}
+									? { ...record.event, data: event_data }
 									: record.event
 								continue
 							}
 							/** @type {unknown} */
 							let parsed
 							try {
-								parsed = await race_signal(
-									Promise.resolve(parse(event_data)),
-									controller.signal
-								)
+								parsed = await race_signal(Promise.resolve(parse(event_data)), controller.signal)
 							} catch (error) {
 								fatal = error
 								throw error
@@ -285,11 +231,7 @@ export function sse(c, path, params, options) {
 					}
 				} finally {
 					unlink_connection()
-					connection.abort(
-						new CancelError(
-							"The event stream connection was closed"
-						)
-					)
+					connection.abort(new CancelError("The event stream connection was closed"))
 				}
 				if (!reconnect || controller.signal.aborted) {
 					return
@@ -301,11 +243,7 @@ export function sse(c, path, params, options) {
 				if (delay == null) {
 					throw last_error
 				}
-				await wait(
-					delay,
-					controller.signal,
-					!!failures && read_retry_after(last_error) == null
-				)
+				await wait(delay, controller.signal, !!failures && read_retry_after(last_error) == null)
 				if (controller.signal.aborted) {
 					return
 				}
@@ -317,15 +255,11 @@ export function sse(c, path, params, options) {
 			throw error
 		} finally {
 			if (current == controller) {
-				set_status(
-					closed.signal.aborted ? "closed" : "idle"
-				)
+				set_status(closed.signal.aborted ? "closed" : "idle")
 			}
 			unlink()
 			unlink_closed()
-			controller.abort(
-				new CancelError("The event stream was closed")
-			)
+			controller.abort(new CancelError("The event stream was closed"))
 		}
 		/**
 		 * @param {import("../../public.js").ConnectionStatus} next

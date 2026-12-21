@@ -32,35 +32,18 @@ export { memory, sqlite } from "./store.js"
  * @returns {Durable<I, Awaited<R>>}
  */
 export function durable(store, fn, options = {}) {
-	check_options(
-		options,
-		[
-			"idle",
-			"lease",
-			"migrate",
-			"owner",
-			"poll",
-			"revision"
-		],
-		"durable"
-	)
+	check_options(options, [ "idle", "lease", "migrate", "owner", "poll", "revision" ], "durable")
 	const idle_ms = options.idle ?? 1000
 	const lease_ms = options.lease ?? 30000
 	const poll_ms = options.poll ?? 500
 	if (!(typeof idle_ms == "number" && idle_ms >= 0)) {
-		throw TypeError(
-			"The idle of durable() must be a non-negative number of milliseconds"
-		)
+		throw TypeError("The idle of durable() must be a non-negative number of milliseconds")
 	}
 	if (!(Number.isFinite(lease_ms) && lease_ms > 0)) {
-		throw TypeError(
-			"The lease of durable() must be a positive number of milliseconds"
-		)
+		throw TypeError("The lease of durable() must be a positive number of milliseconds")
 	}
 	if (!(Number.isFinite(poll_ms) && poll_ms > 0)) {
-		throw TypeError(
-			"The poll of durable() must be a positive number of milliseconds"
-		)
+		throw TypeError("The poll of durable() must be a positive number of milliseconds")
 	}
 	/** @type {DurableWorker} */
 	const d = {
@@ -82,48 +65,27 @@ export function durable(store, fn, options = {}) {
 		watchers: new Map()
 	}
 	return /** @type {Durable<I, Awaited<R>>} */({
-		cancel: (
-			/** @type {string} */ key,
-			/** @type {unknown} */ reason
-		) => cancel(d, key, reason),
+		cancel: (/** @type {string} */ key, /** @type {unknown} */ reason) => cancel(d, key, reason),
 		get: key => load(d.store, key),
 		join: key => enter(d, key, void 0, "join"),
-		run: (
-			/** @type {string} */ key,
-			/** @type {unknown} */ input
-		) => enter(d, key, input, "run"),
+		run: (/** @type {string} */ key, /** @type {unknown} */ input) => enter(d, key, input, "run"),
 		get running() {
 			return d.live.size
 		},
-		send: (
-			/** @type {string} */ key,
-			/** @type {string} */ name,
-			/** @type {unknown} */ value
-		) => send(d, key, name, value),
+		send: (/** @type {string} */ key, /** @type {string} */ name, /** @type {unknown} */ value) => send(d, key, name, value),
 		serve: serve_options => serve(d, serve_options),
-		start: (
-			/** @type {string} */ key,
-			/** @type {unknown} */ input
-		) => enter(d, key, input, "start"),
+		start: (/** @type {string} */ key, /** @type {unknown} */ input) => enter(d, key, input, "start"),
 		stop() {
 			d.halted = true
 			for (const stop of [ ...d.stoppers ]) {
 				stop()
 			}
 			for (const key of [ ...d.watchers.keys() ]) {
-				settle(
-					d,
-					key,
-					watcher => watcher.reject(
-						new CancelError("The worker stopped")
-					)
-				)
+				settle(d, key, watcher => watcher.reject(new CancelError("The worker stopped")))
 			}
 			for (const execution of [ ...d.live.values() ]) {
 				execution.lost = true
-				execution.controller.abort(
-					new CancelError("The worker stopped")
-				)
+				execution.controller.abort(new CancelError("The worker stopped"))
 				execution.interrupt(LOST)
 			}
 			d.live.clear()

@@ -74,10 +74,7 @@ function analyze_class(value, line_prefix) {
 		}
 	}
 	const selectors = pick(infos, [ "selector" ])
-	const bases = [
-		...pick(infos, [ "base", "plain" ]),
-		...pick(infos, [ "media" ])
-	]
+	const bases = [ ...pick(infos, [ "base", "plain" ]), ...pick(infos, [ "media" ]) ]
 	const base = bases.join(" ")
 	const lines = base ? [ base, ...selectors ] : selectors
 	return {
@@ -143,17 +140,11 @@ function analyze_token(token) {
 	}
 	const list = /** @type {import("../../private.js").ClickDeclaration[]} */(parsed)/**/
 	const properties = list.map(item => item.property)
-	const entangled = properties.some(
-		(left, i) => properties.some(
-			(right, j) => i < j && is_related(left, right)
-		)
-	)
+	const entangled = properties.some((left, i) => properties.some((right, j) => i < j && is_related(left, right)))
 	const texts = list.map(item => item.text)
 	const sorted = entangled ? texts : texts.slice().sort(compare_text)
 	return {
-		changes: list.flatMap(
-			item => item.change ? [ item.change ] : []
-		),
+		changes: list.flatMap(item => item.change ? [ item.change ] : []),
 		context: head + selector + bangs,
 		kind,
 		properties,
@@ -253,37 +244,17 @@ function parse_declaration(part) {
 	const property = shorthand_for_properties.get(name) ?? name
 	const known = property != name || css_properties.has(name) || name.startsWith("-")
 	if (!known) {
-		return {
-			change: null,
-			property,
-			text: part,
-			unknown: true
-		}
+		return { change: null, property, text: part, unknown: true }
 	}
 	const word = shorthand_for_declaration.get(property + ":" + value)
 	if (word) {
-		return {
-			change: name + "=" + value + " -> " + word,
-			property,
-			text: word,
-			unknown: false
-		}
+		return { change: name + "=" + value + " -> " + word, property, text: word, unknown: false }
 	}
 	const code = property_for_shorthand.get(property)
 	if (code && code != name) {
-		return {
-			change: name + " -> " + code,
-			property,
-			text: code + part.slice(at),
-			unknown: false
-		}
+		return { change: name + " -> " + code, property, text: code + part.slice(at), unknown: false }
 	}
-	return {
-		change: null,
-		property,
-		text: part,
-		unknown: false
-	}
+	return { change: null, property, text: part, unknown: false }
 }
 /**
  * @param {import("../../private.js").ClickToken[]} infos
@@ -291,9 +262,7 @@ function parse_declaration(part) {
  * @returns {string[]}
  */
 function pick(infos, kinds) {
-	return infos.filter(
-		info => kinds.includes(info.kind)
-	).map(info => info.text)
+	return infos.filter(info => kinds.includes(info.kind)).map(info => info.text)
 		.sort(compare_text)
 }
 /**

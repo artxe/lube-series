@@ -33,9 +33,7 @@ function get_codes() {
 		for (let trail = 0x41; trail <= 0xfe; trail++) {
 			let char
 			try {
-				char = decoder.decode(
-					new Uint8Array([ lead, trail ])
-				)
+				char = decoder.decode(new Uint8Array([ lead, trail ]))
 			} catch {
 				continue
 			}

@@ -5,28 +5,16 @@
  */
 export function cases(valid, invalid) {
 	valid.push(
-		{
-			code: "function a() {}\nfunction b() {}"
-		},
-		{
-			code: "function b() {}\nvar x\nfunction a() {}"
-		},
+		{ code: "function a() {}\nfunction b() {}" },
+		{ code: "function b() {}\nvar x\nfunction a() {}" },
 		{ code: "class B {}\nclass A {}" },
-		{
-			code: "var b = function() {}\nvar a = function() {}"
-		},
-		{
-			code: "function b() {}\nexport default function a() {}"
-		},
-		{
-			code: "function a() {}\nexport function b() {}"
-		},
+		{ code: "var b = function() {}\nvar a = function() {}" },
+		{ code: "function b() {}\nexport default function a() {}" },
+		{ code: "function a() {}\nexport function b() {}" },
 		{
 			code: "function c() {}\nfunction _default() {}\nfunction a() {}\nexport default _default"
 		},
-		{
-			code: "function b() {}\nfunction a() {}\nexport { a as default }"
-		},
+		{ code: "function b() {}\nfunction a() {}\nexport { a as default }" },
 		{
 			code: "function b() {}\nfunction a() {}",
 			options: [ { checkDeclarations: false } ]
@@ -38,11 +26,7 @@ export function cases(valid, invalid) {
 			errors: [
 				{
 					column: 10,
-					data: {
-						name: "a",
-						previous: "b",
-						reason: ""
-					},
+					data: { name: "a", previous: "b", reason: "" },
 					line: 2,
 					messageId: "declarations"
 				}

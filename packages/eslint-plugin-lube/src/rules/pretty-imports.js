@@ -62,18 +62,14 @@ export default {
 		 * @returns {void}
 		 */
 		function verify(node, specifier_type, kind) {
-			const specifiers = /** @type {import("../../private.js").AstNode[]} */(node.specifiers)/**/.filter(
-				specifier => specifier.type == specifier_type
-			)
+			const specifiers = /** @type {import("../../private.js").AstNode[]} */(node.specifiers)/**/.filter(specifier => specifier.type == specifier_type)
 			const first = specifiers[0]
 			const last = specifiers[specifiers.length - 1]
 			if (first?.type != specifier_type || !last || source_code.getCommentsInside(node).length) {
 				return
 			}
 			const tokens = source_code.getTokens(node)
-			const open_index = tokens.findIndex(
-				token => token.range[0] == first.range[0]
-			) - 1
+			const open_index = tokens.findIndex(token => token.range[0] == first.range[0]) - 1
 			const head = tokens.slice(0, open_index)
 				.map(token => token.value)
 				.join(" ")
@@ -84,9 +80,7 @@ export default {
 				: last_token
 			const tail_end = end_token.range[1]
 			const tail = node.source ? " from " + get_text(node.source.range[0], tail_end) : ""
-			const next_token = source_code.getTokenAfter(
-				/** @type {import("estree").Node} */(node)/**/
-			)
+			const next_token = source_code.getTokenAfter(/** @type {import("estree").Node} */(node)/**/)
 			const detached = last_token != end_token && last_token.loc.start.line != end_token.loc.end.line
 			const end = detached ? tail_end : node.range[1]
 			const keeps_semicolon = !detached && (
@@ -95,19 +89,9 @@ export default {
 			)
 			let length = 0
 			for (const specifier of specifiers) {
-				length += text_width(
-					get_text(
-						specifier.range[0],
-						specifier.range[1]
-					)
-				)
+				length += text_width(get_text(specifier.range[0], specifier.range[1]))
 			}
-			const specifier_texts = specifiers.map(
-				specifier => get_text(
-					specifier.range[0],
-					specifier.range[1]
-				)
-			)
+			const specifier_texts = specifiers.map(specifier => get_text(specifier.range[0], specifier.range[1]))
 			const line_indent = source.get_indent(node.range[0])
 			const item_indent = line_indent + indent
 			const names = `{ ${specifier_texts.join(", ")} }`
@@ -126,12 +110,7 @@ export default {
 			}
 			context.report(
 				{
-					data: {
-						kind,
-						length: String(length),
-						max_length: String(max_length),
-						names
-					},
+					data: { kind, length: String(length), max_length: String(max_length), names },
 					fix(fixer) {
 						return fixer.replaceTextRange(
 							[ node.range[0], end ],

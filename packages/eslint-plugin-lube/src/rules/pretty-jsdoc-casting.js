@@ -40,9 +40,7 @@ export default {
 			ObjectExpression: push,
 			"Program:exit": () => {
 				for (let i = expressions.length - 1; i >= 0; i--) {
-					verify(
-						/** @type {import("../../private.js").AstNode} */(expressions[i])/**/
-					)
+					verify(/** @type {import("../../private.js").AstNode} */(expressions[i])/**/)
 				}
 			},
 			SequenceExpression: push,
@@ -61,10 +59,7 @@ export default {
 		function get_type_comment(comment) {
 			const type = simple_type_regex.exec(comment.value)?.[1]
 			return type == null
-				? text.slice(
-					comment.range[0],
-					comment.range[1]
-				)
+				? text.slice(comment.range[0], comment.range[1])
 				: `/** @type {${type}} */`
 		}
 		/**
@@ -78,13 +73,9 @@ export default {
 				return false
 			}
 			const before = type == "ImportExpression"
-				? source_code.getFirstToken(
-					/** @type {import("estree").Node} */(node)/**/
-				)
+				? source_code.getFirstToken(/** @type {import("estree").Node} */(node)/**/)
 				: node.typeArguments ?? node.typeParameters ?? node.callee
-			let open = before && source_code.getTokenAfter(
-				/** @type {import("estree").Node} */(before)/**/
-			)
+			let open = before && source_code.getTokenAfter(/** @type {import("estree").Node} */(before)/**/)
 			while (open && open.value != "(" && open.range[0] < node.range[1]) {
 				open = source_code.getTokenAfter(open)
 			}
@@ -173,9 +164,7 @@ export default {
 							comment_end++
 						}
 						level.type = type
-						removed.push(
-							[ comment.range[0], comment_end ]
-						)
+						removed.push([ comment.range[0], comment_end ])
 					} else if (type) {
 						has_inner_type_comment = true
 					}
@@ -199,14 +188,7 @@ export default {
 				}
 				const close_end = source.render(close + 1, close + 5) == "/**/" ? close + 5 : close + 1
 				left--
-				levels.push(
-					{
-						close,
-						close_end,
-						open: left,
-						type: void 0
-					}
-				)
+				levels.push({ close, close_end, open: left, type: void 0 })
 				right = close_end
 			}
 			const outer = levels[levels.length - 1]
@@ -217,14 +199,9 @@ export default {
 			const restores_outer = outer.type == null
 			for (const level of levels) {
 				if (level == outer && restores_outer) {
-					removed.push(
-						[ level.close + 1, level.close_end ]
-					)
+					removed.push([ level.close + 1, level.close_end ])
 				} else {
-					removed.push(
-						[ level.open, level.open + 1 ],
-						[ level.close, level.close_end ]
-					)
+					removed.push([ level.open, level.open + 1 ], [ level.close, level.close_end ])
 				}
 			}
 			removed.sort((a, b) => a[0] - b[0])
@@ -242,19 +219,11 @@ export default {
 						type_comments++
 					}
 				}
-				if (source.count_comments(
-					unwrapped_outer.open,
-					content_start
-				) > type_comments) {
+				if (source.count_comments(unwrapped_outer.open, content_start) > type_comments) {
 					return
 				}
 			}
-			const boundaries = [
-				left,
-				content_start,
-				content_end,
-				right
-			]
+			const boundaries = [ left, content_start, content_end, right ]
 			if (boundaries.some(source.crosses_edit)) {
 				return
 			}
@@ -270,9 +239,7 @@ export default {
 			const suffix = render_without(content_end, right, removed)
 			if (
 				line_break_regex.test(prefix)
-					&& restricted_regex.test(
-						text.slice(Math.max(0, left - 7), left)
-					)
+					&& restricted_regex.test(text.slice(Math.max(0, left - 7), left))
 			) {
 				return
 			}
@@ -290,10 +257,7 @@ export default {
 					fix(fixer) {
 						return fixer.replaceTextRange([ left, right ], corrected_text)
 					},
-					loc: {
-						end: source_code.getLocFromIndex(right),
-						start: source_code.getLocFromIndex(left)
-					},
+					loc: { end: source_code.getLocFromIndex(right), start: source_code.getLocFromIndex(left) },
 					messageId: message_id,
 					node: /** @type {import("estree").Node} */(node)/**/
 				}

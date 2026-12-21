@@ -28,6 +28,7 @@ const CARGO_RUN = /\bcargo\s+test\b|\brustfmt\b.*--check/
 const CARGO_OUTPUT = /panicked at|test result: FAILED|Diff in /
 const LINT_RUN = /\beslint\b/
 const EXIT_ONE = /^Exit code 1\b/
+const CLOSING_END = /\*\*END\*\*\s*$/
 const CLAIM_RUN = /todo_claims\.js\s+claim\b/
 const SPIKE_RUN = /(?:^|[\s"'\\/._-])spike[\w.-]*\.js\b/i
 const PROBE_RUN = /(?:^|[\s"'\\/._-])probe[\w.-]*\.(?:test\.)?js\b/i
@@ -220,7 +221,9 @@ export function findings(entries, subagent) {
 							`Edit of ${input.file_path} undid an earlier edit this turn: that change was a guess (verify.md).`
 						)
 					}
-					earlier.push({ ...input, fails: test_fails })
+					earlier.push(
+						{ ...input, fails: test_fails }
+					)
 					edited.set(path, earlier)
 				}
 				if (in_turn && (name == "Bash" || name == "PowerShell") && result?.part.is_error && TEST_RUN.test(String(input.command))) {
@@ -317,7 +320,7 @@ export function findings(entries, subagent) {
 			}
 		}
 	)
-	const finishing = !subagent && !started_after && /\*\*new TODO\*\*\s*$/.test(last_text)
+	const finishing = !subagent && !started_after && CLOSING_END.test(last_text)
 	if (peak > limit && before <= limit && !finishing) {
 		found.push(
 			subagent

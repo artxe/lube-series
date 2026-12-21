@@ -30,11 +30,7 @@ new RuleTester().run(
 			},
 			{
 				code: "/** @returns {{ user: Awaited<ReturnType<typeof fetch_user>>, orders: Awaited<ReturnType<typeof fetch_orders>>, cart: Awaited<ReturnType<typeof fetch_cart>> }} */\nfunction f() {}",
-				errors: [
-					{
-						message: "Write the members of this long JSDoc object type one a line"
-					}
-				],
+				errors: [ { message: "Write the members of this long JSDoc object type one a line" } ],
 				output: "/**\n * @returns {{\n *   user: Awaited<ReturnType<typeof fetch_user>>,\n *   orders: Awaited<ReturnType<typeof fetch_orders>>,\n *   cart: Awaited<ReturnType<typeof fetch_cart>>\n * }}\n */\nfunction f() {}"
 			},
 			{
@@ -64,10 +60,7 @@ new RuleTester().run(
 			},
 			{
 				code: "/**\n * Does it.\n * @param {{ alpha: Array<string, number>, beta: Map<string, Set<number>>, gamma: { x: { y: number }, z: string } }} total\n * @example\n * f({ alpha: [], beta: new Map(), gamma: { x: { y: 1 }, z: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" } })\n * @param {{ alpha: Array<string, number>, beta: Map<string, Set<number>>, gamma: { x: { y: number }, z: string } }} after_example\n */\nfunction f(total) {}",
-				errors: [
-					{ messageId: "wrap" },
-					{ messageId: "wrap" }
-				],
+				errors: [ { messageId: "wrap" }, { messageId: "wrap" } ],
 				output: "/**\n * Does it.\n * @param {{\n *   alpha: Array<string, number>,\n *   beta: Map<string, Set<number>>,\n *   gamma: { x: { y: number }, z: string }\n * }} total\n * @example\n * f({ alpha: [], beta: new Map(), gamma: { x: { y: 1 }, z: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" } })\n * @param {{\n *   alpha: Array<string, number>,\n *   beta: Map<string, Set<number>>,\n *   gamma: { x: { y: number }, z: string }\n * }} after_example\n */\nfunction f(total) {}"
 			},
 			{

@@ -67,24 +67,12 @@ const api = http(
 		credentials: "include",
 		headers: async () => ({ Authorization: "Bearer token" }),
 		on: {
-			error: error => alert(
-				error instanceof Error ? error.message : String(error)
-			),
-			request: context => context.headers.set(
-				"X-Trace",
-				context.method + context.url
-			),
+			error: error => alert(error instanceof Error ? error.message : String(error)),
+			request: context => context.headers.set("X-Trace", context.method + context.url),
 			unauthorized: error => error.status
 		},
-		refresh: signal => http().post(
-			"/auth/refresh",
-			void 0,
-			{ signal }
-		),
-		retry: {
-			count: 2,
-			when: error => error instanceof HttpError && error.status >= 500
-		},
+		refresh: signal => http().post("/auth/refresh", void 0, { signal }),
+		retry: { count: 2, when: error => error instanceof HttpError && error.status >= 500 },
 		timeout: 10000
 	}
 )
@@ -100,13 +88,7 @@ async function arrive_syntax() {
 		.add(bread)
 		.add(patty)
 		.add(cabbage)
-		.add(
-			burger,
-			flow.queue(bread),
-			flow.restart(patty),
-			flow.keep(cabbage),
-			{ limit: 5 }
-		)
+		.add(burger, flow.queue(bread), flow.restart(patty), flow.keep(cabbage), { limit: 5 })
 		.run()
 	for await (const made of run.stream(burger)) {
 		expect_type<typeof made, string>(true)
@@ -126,9 +108,7 @@ async function arrive_syntax() {
 	expect_type<FlowSnapshot["version"], 1>(true)
 	// @ts-expect-error: a node snapshot is opaque
 	void saved.nodes["burger"]?.queued
-	run.idle().then(
-		done => expect_type<typeof done, void>(true)
-	)
+	run.idle().then(done => expect_type<typeof done, void>(true))
 	/** @returns {string} */
 	function burger(b: string, p: number, c: boolean) {
 		return `${b}${p}${c}`
@@ -157,11 +137,7 @@ async function backend_syntax() {
 		}
 	)
 	const lines = channel<number>()
-	flow().add(
-		(line: number) => line,
-		flow.queue(lines),
-		{ limit: 10, overflow: "wait" }
-	)
+	flow().add((line: number) => line, flow.queue(lines), { limit: 10, overflow: "wait" })
 	flow().add(
 		(line: number) => line,
 		lines,
@@ -173,32 +149,13 @@ async function backend_syntax() {
 			expect_type<typeof signal, AbortSignal>(true)
 			return [ count ]
 		},
-		{
-			retry: {
-				count: 3,
-				delay: count => count * 100
-			},
-			timeout: 5000
-		}
+		{ retry: { count: 3, delay: count => count * 100 }, timeout: 5000 }
 	)
 	expect_type<typeof rows, number[]>(true)
-	const db: Limiter = limiter(
-		{
-			concurrency: 10,
-			rate: { count: 100, per: 1000 }
-		}
-	)
+	const db: Limiter = limiter({ concurrency: 10, rate: { count: 100, per: 1000 } })
 	// @ts-expect-error: an unknown option is rejected
 	void limiter({ concurency: 2 })
-	const packets = limiter(
-		{
-			rate: {
-				count: 20,
-				per: 1000,
-				window: "fixed"
-			}
-		}
-	)
+	const packets = limiter({ rate: { count: 20, per: 1000, window: "fixed" } })
 	expect_type<ReturnType<typeof packets.take>, number>(true)
 	void packets.take()
 	void packets.key("a").take("b")
@@ -220,30 +177,17 @@ async function backend_syntax() {
 	const user = await db(async () => ({ id: 1 }))
 	expect_type<typeof user, { id: number }>(true)
 	void db.pending
-	const resize = offload(
-		(
-			bytes: ArrayBuffer,
-			width: number
-		) => bytes.byteLength * width
-	)
+	const resize = offload((bytes: ArrayBuffer, width: number) => bytes.byteLength * width)
 	const call: OffloadCall<number> = resize(new ArrayBuffer(8), 2)
 	call.cancel()
 	expect_type<Awaited<typeof call>, number>(true)
-	void resize(
-		new ArrayBuffer(8),
-		2,
-		new AbortController().signal
-	)
+	void resize(new ArrayBuffer(8), 2, new AbortController().signal)
 	// @ts-expect-error: the arguments are checked
 	void resize("bytes", 2)
 	resize.close()
 	const store = offload<string, number, { path: string }, { size: number }>(
 		new URL("./store.js", import.meta.url),
-		{
-			data: { path: "db" },
-			delay: 5,
-			onBatch: value => value.size
-		}
+		{ data: { path: "db" }, delay: 5, onBatch: value => value.size }
 	)
 	const found = store.call("key")
 	expect_type<typeof found, Promise<number>>(true)
@@ -267,51 +211,28 @@ async function backend_syntax() {
 	const per_user: Limiter = db.key("user-1")
 	void per_user(async () => 1)
 	const typed = channel<string>()
-	for await (const items of latest(
-		typed,
-		(q, signal) => api.get<string[]>("/search", { q }, { signal })
-	)) {
+	for await (const items of latest(typed, (q, signal) => api.get<string[]>("/search", { q }, { signal }))) {
 		expect_type<typeof items, string[]>(true)
 	}
-	for await (const doubled of latest(
-		channel<number>(),
-		value => value * 2
-	)) {
+	for await (const doubled of latest(channel<number>(), value => value * 2)) {
 		expect_type<typeof doubled, number>(true)
 	}
 	for await (const answer of latest(
 		typed,
-		(q, signal) => api.post(
-			"/answers",
-			{ q },
-			{
-				as: "ndjson",
-				parse: parse_user,
-				signal
-			}
-		)
+		(q, signal) => api.post("/answers", { q }, { as: "ndjson", parse: parse_user, signal })
 	)) {
 		expect_type<typeof answer, User>(true)
 	}
-	for await (const line of latest(
-		typed,
-		async q => (await api.get("/search", { q }, { as: "ndjson" }))
-	)) {
+	for await (const line of latest(typed, async q => (await api.get("/search", { q }, { as: "ndjson" })))) {
 		expect_type<typeof line, unknown>(true)
 	}
 	for await (const list of latest(typed, async () => [ 1 ])) {
 		expect_type<typeof list, number[]>(true)
 	}
-	for await (const letter of latest(
-		typed,
-		async q => q.length > 1 ? spell(q) : q
-	)) {
+	for await (const letter of latest(typed, async q => q.length > 1 ? spell(q) : q)) {
 		expect_type<typeof letter, string>(true)
 	}
-	for await (const part of latest(
-		typed,
-		q => q ? spell(q) : q.length
-	)) {
+	for await (const part of latest(typed, q => q ? spell(q) : q.length)) {
 		expect_type<typeof part, string | number>(true)
 	}
 	for await (const tick of every(1000, { immediate: true })) {
@@ -330,12 +251,7 @@ async function backend_syntax() {
 		}
 	)
 	const snapshot: FlowSnapshot = saved.run().snapshot()
-	saved.run(
-		undefined,
-		{
-			snapshot: JSON.parse(JSON.stringify(snapshot))
-		}
-	)
+	saved.run(undefined, { snapshot: JSON.parse(JSON.stringify(snapshot)) })
 	// @ts-expect-error: a snapshot has a version
 	const unversioned: FlowSnapshot = { errors: {}, nodes: {} }
 	void unversioned
@@ -347,11 +263,7 @@ async function backend_syntax() {
 	saved.run(undefined, { ids: "a" })
 	/** @returns {Promise<Tx>} */
 	async function begin(): Promise<Tx> {
-		return {
-			commit: async () => {},
-			id: 1,
-			rollback: async () => {}
-		}
+		return { commit: async () => {}, id: 1, rollback: async () => {} }
 	}
 	/** @returns {number} */
 	function insert(tx: Tx, { key }: NodeContext) {
@@ -373,26 +285,14 @@ async function flow_syntax() {
 		.add(get_user)
 		.add(get_quote, get_cart, get_user)
 		.add(otp, get_quote, { timeout: 60000 })
-		.add(
-			pay,
-			get_quote,
-			otp,
-			{ fallback: pay_later, retry: 2 }
-		)
+		.add(pay, get_quote, otp, { fallback: pay_later, retry: 2 })
 		.add(pay_later, get_quote)
-		.add(
-			receipt,
-			pay,
-			pay_later,
-			{ join: "any" }
-		)
+		.add(receipt, pay, pay_later, { join: "any" })
 	// @ts-expect-error: the arguments do not match the dependencies
 	flow<{ coupon?: string }>().add(get_quote, get_user, get_cart)
 	// @ts-expect-error: the state of a flow without a type argument is unknown
 	flow().add(get_quote, get_cart, get_user)
-	flow().add(
-		({ state }) => expect_type<typeof state, unknown>(true)
-	)
+	flow().add(({ state }) => expect_type<typeof state, unknown>(true))
 	flow().add(
 		(cart, user, { attempt: count }) => {
 			expect_type<typeof cart, Cart>(true)
@@ -411,10 +311,7 @@ async function flow_syntax() {
 	const done = await run
 	expect_type<typeof done, Paid | undefined>(true)
 	const saved: FlowSnapshot = JSON.parse(JSON.stringify(run.snapshot()))
-	checkout.run(
-		{ coupon: "SAVE" },
-		{ snapshot: saved }
-	)
+	checkout.run({ coupon: "SAVE" }, { snapshot: saved })
 	run.retry()
 	const stop: () => void = run.subscribe(() => {})
 	stop()
@@ -424,29 +321,15 @@ async function flow_syntax() {
 	expect_type<typeof run.nodes, Record<string, NodeStatus>>(true)
 	flow()
 		.add(rows)
-		.add(
-			flow.each((file: string) => file.length),
-			rows
-		)
+		.add(flow.each((file: string) => file.length), rows)
 	flow()
 		.add(files)
-		.add(
-			flow.each((file: string) => file.length),
-			files,
-			{ limit: 10, overlap: "queue" }
-		)
+		.add(flow.each((file: string) => file.length), files, { limit: 10, overlap: "queue" })
 	const upload_all = flow.each(upload)
 	expect_type<typeof upload_all, Each<string, [NodeContext], number>>(true)
 	const uploads = await flow()
 		.add(files)
-		.add(
-			upload_all,
-			files,
-			{
-				catch: (_, file) => file.length,
-				concurrency: 2
-			}
-		)
+		.add(upload_all, files, { catch: (_, file) => file.length, concurrency: 2 })
 		.run()
 	flow()
 		.add(files)
@@ -458,11 +341,7 @@ async function flow_syntax() {
 	expect_type<typeof uploads, number[]>(true)
 	const partial = await flow()
 		.add(files)
-		.add(
-			upload_all,
-			files,
-			{ optional: true }
-		)
+		.add(upload_all, files, { optional: true })
 		.run()
 	expect_type<typeof partial, (number | undefined)[]>(true)
 	const partial_state = await flow<string[]>()
@@ -471,29 +350,17 @@ async function flow_syntax() {
 	expect_type<typeof partial_state, (number | undefined)[]>(true)
 	const maybe_total = await flow()
 		.add(files)
-		.add(
-			(names: string[]) => names.length,
-			files,
-			{ optional: true }
-		)
+		.add((names: string[]) => names.length, files, { optional: true })
 		.run()
 	expect_type<typeof maybe_total, number | undefined>(true)
 	const maybe_any = await flow()
 		.add(files)
-		.add(
-			(sizes?: string[]) => sizes?.length ?? 0,
-			files,
-			{ join: "any", optional: true }
-		)
+		.add((sizes?: string[]) => sizes?.length ?? 0, files, { join: "any", optional: true })
 		.run()
 	expect_type<typeof maybe_any, number | undefined>(true)
 	const maybe_sub = await flow()
 		.add(files)
-		.add(
-			flow<string[]>().add(({ state }) => state.length),
-			files,
-			{ optional: true }
-		)
+		.add(flow<string[]>().add(({ state }) => state.length), files, { optional: true })
 		.run()
 	expect_type<typeof maybe_sub, number | undefined>(true)
 	const named_sub = await flow()
@@ -525,20 +392,11 @@ async function flow_syntax() {
 		.run([ "a.txt" ])
 	expect_type<typeof counted, number>(true)
 	const answer = flow.input<string>("answer")
-	const maybe_answer = await flow().add(
-		answer,
-		{ optional: true, timeout: 10 }
-	)
+	const maybe_answer = await flow().add(answer, { optional: true, timeout: 10 })
 		.run()
 	expect_type<typeof maybe_answer, string | undefined>(true)
 	const answer_or_default = flow.input<string | 42>("answer")
-	const default_answer = await flow().add(
-		answer_or_default,
-		{
-			catch: () => 42 as const,
-			timeout: 10
-		}
-	)
+	const default_answer = await flow().add(answer_or_default, { catch: () => 42 as const, timeout: 10 })
 		.run()
 	expect_type<typeof default_answer, string | 42>(true)
 	flow().add(
@@ -551,30 +409,11 @@ async function flow_syntax() {
 	)
 	const accept = flow.input<boolean | "timeout">("accept")
 	flow()
-		.add(
-			accept,
-			{
-				catch: () => "timeout" as const,
-				timeout: 10
-			}
-		)
+		.add(accept, { catch: () => "timeout" as const, timeout: 10 })
 		.add(accepted, accept)
 		.add(timed_out)
-		.edge(
-			accept,
-			{
-				false: timed_out,
-				timeout: timed_out,
-				true: accepted
-			}
-		)
-	flow().add(
-		accept,
-		{
-			catch: (_, { skip }) => skip(),
-			timeout: 10
-		}
-	)
+		.edge(accept, { false: timed_out, timeout: timed_out, true: accepted })
+	flow().add(accept, { catch: (_, { skip }) => skip(), timeout: 10 })
 	const paid = await flow()
 		.add(accept)
 		.add(accepted, accept, { finish: true })
@@ -584,22 +423,13 @@ async function flow_syntax() {
 		.run()
 	expect_type<typeof plain_answer, string>(true)
 	const safe = await flow()
-		.add(
-			() => Math.random(),
-			{
-				catch: () => "fallback" as const
-			}
-		)
+		.add(() => Math.random(), { catch: () => "fallback" as const })
 		.run()
 	expect_type<typeof safe, number | "fallback">(true)
 	const summarize = flow<string>().add(({ state }) => state.length)
 	const lengths = await flow()
 		.add(files)
-		.add(
-			flow.each(summarize),
-			files,
-			{ concurrency: 2 }
-		)
+		.add(flow.each(summarize), files, { concurrency: 2 })
 		.run()
 	expect_type<typeof lengths, number[]>(true)
 	expect_type<Extract<keyof typeof import("async-lube"), "each" | "input">, never>(true)
@@ -607,25 +437,15 @@ async function flow_syntax() {
 	flow()
 		.add(draft)
 		.add(save, draft, { overlap: "rerun" })
-		.add(
-			flow.each(summarize),
-			files,
-			{ overlap: "queue" }
-		)
+		.add(flow.each(summarize), files, { overlap: "queue" })
 	const drafts = flow().add(draft)
 	drafts.add(save, draft, { overlap: "ignore" })
 	// @ts-expect-error: overlap is restart, ignore, rerun or queue
 	drafts.add(save, draft, { overlap: "skip" })
 	drafts.add(
-		async (
-			text: string,
-			{ sleep }: NodeContext
-		) => (await sleep(10), text),
+		async (text: string, { sleep }: NodeContext) => (await sleep(10), text),
 		draft,
-		{
-			finish: true,
-			when: text => text.length > 0
-		}
+		{ finish: true, when: text => text.length > 0 }
 	)
 	void waits
 	// @ts-expect-error: an input has no overlap
@@ -634,10 +454,7 @@ async function flow_syntax() {
 		.add(toss)
 		.add(heads)
 		.add(tails)
-		.edge(
-			toss,
-			{ false: tails, true: heads }
-		)
+		.edge(toss, { false: tails, true: heads })
 		.edge(
 			heads,
 			[ toss, tails ],
@@ -651,10 +468,7 @@ async function flow_syntax() {
 	const verdicts = flow().add(verdict)
 		.add(heads)
 		.add(tails)
-	verdicts.edge(
-		verdict,
-		{ answer: heads, ask: tails }
-	)
+	verdicts.edge(verdict, { answer: heads, ask: tails })
 	// @ts-expect-error: the result is never "asks"
 	verdicts.edge(verdict, { asks: tails })
 	// @ts-expect-error: "ask" has no key
@@ -662,11 +476,7 @@ async function flow_syntax() {
 	const judges = flow().add(judge)
 		.add(heads)
 		.add(tails)
-	judges.edge(
-		judge,
-		{ answer: heads, ask: tails },
-		result => result.verdict
-	)
+	judges.edge(judge, { answer: heads, ask: tails }, result => result.verdict)
 	// @ts-expect-error: select returns a key of the map
 	judges.edge(judge, { answer: heads }, typo)
 	// @ts-expect-error: an object result has no keys to map
@@ -680,11 +490,7 @@ async function flow_syntax() {
 		.edge(charge, { declined: tails })
 	flow().add(charge)
 		.add(tails)
-		.edge(
-			charge,
-			[ tails ],
-			result => result == "declined" ? tails : null
-		)
+		.edge(charge, [ tails ], result => result == "declined" ? tails : null)
 	flow().add(
 		heads,
 		// @ts-expect-error: optional next to catch
@@ -695,10 +501,7 @@ async function flow_syntax() {
 		// @ts-expect-error: optional next to fallback
 		{ fallback: tails, optional: true }
 	)
-	flow().add(
-		heads,
-		{ optional: false, retry: 1 }
-	)
+	flow().add(heads, { optional: false, retry: 1 })
 	// @ts-expect-error: timout is not an option
 	flow().add(heads, { retry: 2, timout: 5 })
 	flow().add(toss)
@@ -711,13 +514,8 @@ async function flow_syntax() {
 		// @ts-expect-error: the context parameter is not a NodeContext, so a dependency is missing
 		.add(greet, get_user, { retry: 1 })
 	flow().add(get_user)
-		.add(
-			(who: User, context?: NodeContext) => who.name + (context?.name ?? ""),
-			get_user
-		)
-	const doubled = await flow().add(
-		flow.each((n: number) => n * 2)
-	)
+		.add((who: User, context?: NodeContext) => who.name + (context?.name ?? ""), get_user)
+	const doubled = await flow().add(flow.each((n: number) => n * 2))
 		.run([ 1, 2 ])
 	expect_type<typeof doubled, number[]>(true)
 	const guarded = flow().add(heads)
@@ -744,10 +542,7 @@ async function flow_syntax() {
 			}
 		}
 	)
-	const policy: RetryOptions = {
-		count: 2,
-		delay: count => count > 1 ? void 0 : 100
-	}
+	const policy: RetryOptions = { count: 2, delay: count => count > 1 ? void 0 : 100 }
 	flow().add(heads, { retry: policy })
 	void attempt(() => 1, { retry: policy })
 	const nothing = flow().add(async () => {})
@@ -757,12 +552,7 @@ async function flow_syntax() {
 	// @ts-expect-error: state is required
 	flow<{ id: number }>().run()
 	try {
-		await checkout.run(
-			{},
-			{
-				signal: AbortSignal.timeout(1000)
-			}
-		)
+		await checkout.run({}, { signal: AbortSignal.timeout(1000) })
 	} catch (error) {
 		if (error instanceof FlowError) {
 			error.node.trim()
@@ -788,17 +578,11 @@ async function flow_syntax() {
 		return [ "a.txt", "b.txt" ]
 	}
 	/** @returns {LubeRequest<Cart>} */
-	function get_cart(
-		{ signal }: NodeContext<unknown>
-	) {
+	function get_cart({ signal }: NodeContext<unknown>) {
 		return api.get<Cart>("/cart", {}, { signal })
 	}
 	/** @returns {number} */
-	function get_quote(
-		cart: Cart,
-		user: User,
-		{ state }: NodeContext<{ coupon?: string }>
-	) {
+	function get_quote(cart: Cart, user: User, { state }: NodeContext<{ coupon?: string }>) {
 		return cart.total - (state.coupon ? user.id : 0)
 	}
 	/** @returns {LubeRequest<User>} */
@@ -806,10 +590,7 @@ async function flow_syntax() {
 		return api.get<User>("/me")
 	}
 	/** @returns {string} */
-	function greet(
-		who: User,
-		guest: { name: string }
-	) {
+	function greet(who: User, guest: { name: string }) {
 		return who.name + guest.name
 	}
 	/** @returns {string} */
@@ -829,10 +610,7 @@ async function flow_syntax() {
 		return api.post<Paid>("/pay/later", { quote: amount })
 	}
 	/** @returns {Paid | undefined} */
-	function receipt(
-		charged: Paid | undefined,
-		later: Paid | undefined
-	) {
+	function receipt(charged: Paid | undefined, later: Paid | undefined) {
 		return charged ?? later
 	}
 	/** @returns {AsyncGenerator<string, void, unknown>} */
@@ -848,10 +626,7 @@ async function flow_syntax() {
 		return "tails"
 	}
 	/** @returns {string[]} */
-	function then_names(
-		_: number[],
-		{ state }: NodeContext<string[]>
-	) {
+	function then_names(_: number[], { state }: NodeContext<string[]>) {
 		return state
 	}
 	/** @returns {string} */
@@ -871,10 +646,7 @@ async function flow_syntax() {
 		return "typo" as const
 	}
 	/** @returns {number} */
-	function upload(
-		file: string,
-		{ index }: NodeContext
-	) {
+	function upload(file: string, { index }: NodeContext) {
 		return file.length + (index ?? 0)
 	}
 	/** @returns {"answer" | "ask"} */
@@ -889,21 +661,14 @@ async function flow_syntax() {
 }
 /** @returns {Promise<void>} */
 async function http_syntax() {
-	const user = api.get<User>(
-		"/users/:id",
-		{ expand: true, id: 1 }
-	)
+	const user = api.get<User>("/users/:id", { expand: true, id: 1 })
 	expect_type<Awaited<typeof user>, User>(true)
 	// @ts-expect-error: missing path parameter id
 	api.get("/users/:id", { expand: true })
 	// @ts-expect-error: missing params
 	api.get("/users/:id")
 	api.get("/users")
-	const parsed = api.get(
-		"/users/:id",
-		{ id: 1 },
-		{ parse: parse_user }
-	)
+	const parsed = api.get("/users/:id", { id: 1 }, { parse: parse_user })
 	expect_type<Awaited<typeof parsed>, User>(true)
 	const untyped = await api.get("/me")
 	expect_type<typeof untyped, unknown>(true)
@@ -928,99 +693,43 @@ async function http_syntax() {
 	const filtered: User[] = await api.get("/users", filter)
 	expect_type<typeof filtered, User[]>(true)
 	api.get("/search", new Search())
-	api.post(
-		"/users/:id/tags",
-		[ "a" ],
-		{ params: { ...filter, id: 1 } }
-	)
-	api.request(
-		"GET",
-		"/users",
-		{ params: new Search() }
-	)
+	api.post("/users/:id/tags", [ "a" ], { params: { ...filter, id: 1 } })
+	api.request("GET", "/users", { params: new Search() })
 	// @ts-expect-error: query parameters are an object
 	api.get("/users", "page=1")
 	// @ts-expect-error: a function is not a query value
 	api.get("/users", { page: () => 1 })
-	const file = api.get(
-		"/export",
-		{},
-		{
-			as: "file",
-			progress: progress => progress.ratio?.toFixed()
-		}
-	)
+	const file = api.get("/export", {}, { as: "file", progress: progress => progress.ratio?.toFixed() })
 	expect_type<Awaited<typeof file>, DownloadedFile>(true)
 	const text = api.get("/text", void 0, { as: "text" })
 	expect_type<Awaited<typeof text>, string>(true)
 	const body = await api.post("/bulk", {}, { as: "stream" })
 	expect_type<typeof body, ReadableStream<Uint8Array<ArrayBuffer>> | null>(true)
 	body?.pipeThrough(new TextDecoderStream())
-	const bytes = api.get(
-		"/bytes",
-		void 0,
-		{ as: "arrayBuffer" }
-	)
+	const bytes = api.get("/bytes", void 0, { as: "arrayBuffer" })
 	expect_type<Awaited<typeof bytes>, ArrayBuffer>(true)
-	const lines = api.get(
-		"/users.ndjson",
-		void 0,
-		{ as: "ndjson" }
-	)
+	const lines = api.get("/users.ndjson", void 0, { as: "ndjson" })
 	expect_type<Awaited<typeof lines>, AsyncIterable<unknown>>(true)
 	// @ts-expect-error: the lines are unknown without parse
 	const unparsed: AsyncIterable<User> = await lines
 	void unparsed
-	const users = await api.get(
-		"/users.ndjson",
-		void 0,
-		{ as: "ndjson", parse: parse_user }
-	)
+	const users = await api.get("/users.ndjson", void 0, { as: "ndjson", parse: parse_user })
 	for await (const line of users) {
 		line.name.trim()
 	}
-	const names = api.get(
-		"/users.ndjson",
-		void 0,
-		{
-			as: "ndjson",
-			parse: line => parse_user(line).name
-		}
-	)
+	const names = api.get("/users.ndjson", void 0, { as: "ndjson", parse: line => parse_user(line).name })
 	expect_type<Awaited<typeof names>, AsyncIterable<string>>(true)
 	const head = api.head("/users/:id", { id: 1 })
 	expect_type<Awaited<typeof head>, undefined>(true)
-	const created = api.post<User>(
-		"/users",
-		{ name: "a" },
-		{
-			idempotent: true,
-			lock: "create-user"
-		}
-	)
+	const created = api.post<User>("/users", { name: "a" }, { idempotent: true, lock: "create-user" })
 	expect_type<Awaited<typeof created>, User>(true)
-	api.put(
-		"/users/:id",
-		{ name: "b" },
-		{ params: { id: 1 } }
-	)
+	api.put("/users/:id", { name: "b" }, { params: { id: 1 } })
 	// @ts-expect-error: missing path parameter id
 	api.patch("/users/:id", { name: "b" })
-	api.post(
-		"/users/:id/follow",
-		void 0,
-		{ params: { id: 1 } }
-	)
-	api.request(
-		"POST",
-		"/users/:id/follow",
-		{ params: { id: 1 } }
-	)
+	api.post("/users/:id/follow", void 0, { params: { id: 1 } })
+	api.request("POST", "/users/:id/follow", { params: { id: 1 } })
 	api.delete("/users/:id", { id: 1 })
-	const [ error, data ] = await api.get<User[]>(
-		"/users",
-		{ page: 2, tags: [ "a", "b" ] }
-	).safe()
+	const [ error, data ] = await api.get<User[]>("/users", { page: 2, tags: [ "a", "b" ] }).safe()
 	if (error) {
 		if (isCancel(error)) {
 			error satisfies CancelError
@@ -1036,17 +745,9 @@ async function http_syntax() {
 	const { headers, status } = await api.get<User>("/me").raw()
 	headers.get("ETag")
 	status.toFixed()
-	const search = api.get<User[]>(
-		"/search",
-		{ q: "a" },
-		{ debounce: 300, latest: "search" }
-	)
+	const search = api.get<User[]>("/search", { q: "a" }, { debounce: 300, latest: "search" })
 	search.cancel()
-	api.get(
-		"/tiles",
-		{ x: 1 },
-		{ throttle: 500 }
-	)
+	api.get("/tiles", { x: 1 }, { throttle: 500 })
 	const tiles = api.sse("/tiles")
 	// @ts-expect-error: an event stream has no throttle
 	api.sse("/tiles", {}, { throttle: 500 })
@@ -1068,14 +769,7 @@ async function http_syntax() {
 	}
 	stream.lastEventId.trim()
 	expect_type<typeof stream.status, ConnectionStatus>(true)
-	const user_events = api.sse(
-		"/users/events",
-		{},
-		{
-			parse: parse_user,
-			signal: new AbortController().signal
-		}
-	)
+	const user_events = api.sse("/users/events", {}, { parse: parse_user, signal: new AbortController().signal })
 	for await (const user_event of user_events) {
 		expect_type<typeof user_event, ServerEvent<User>>(true)
 		expect_type<typeof user_event.data, User>(true)
@@ -1083,13 +777,7 @@ async function http_syntax() {
 	// @ts-expect-error: an event stream of users has no string data
 	const text_events: EventStream = user_events
 	void text_events
-	const checked_events = api.sse(
-		"/users/events",
-		{},
-		{
-			parse: async (value: unknown) => parse_user(value)
-		}
-	)
+	const checked_events = api.sse("/users/events", {}, { parse: async (value: unknown) => parse_user(value) })
 	for await (const checked_event of checked_events) {
 		expect_type<typeof checked_event.data, User>(true)
 	}
@@ -1097,14 +785,7 @@ async function http_syntax() {
 	for await (const json_event of json_events) {
 		expect_type<typeof json_event.data, unknown>(true)
 	}
-	const measured_events = api.sse(
-		"/prices",
-		{},
-		{
-			as: "text",
-			parse: (value: unknown) => String(value).length
-		}
-	)
+	const measured_events = api.sse("/prices", {}, { as: "text", parse: (value: unknown) => String(value).length })
 	for await (const measured_event of measured_events) {
 		expect_type<typeof measured_event.data, number>(true)
 	}
@@ -1119,11 +800,7 @@ async function http_syntax() {
 		}
 	}
 	api.sse("/prices", {}, { reconnect })
-	api.sse(
-		"/prices",
-		{},
-		{ reconnect: { delay: 1000 } }
-	)
+	api.sse("/prices", {}, { reconnect: { delay: 1000 } })
 	api.sse(
 		"/prices",
 		{},
@@ -1132,13 +809,7 @@ async function http_syntax() {
 			reconnect: { delay: () => "1s" }
 		}
 	)
-	api.get(
-		"/users",
-		{},
-		{
-			retry: { count: 3, delay: 1000 }
-		}
-	)
+	api.get("/users", {}, { retry: { count: 3, delay: 1000 } })
 	api.get(
 		"/users",
 		{},
@@ -1159,18 +830,11 @@ async function http_syntax() {
 		"/rooms/:id",
 		{ id: 1 },
 		{
-			heartbeat: {
-				interval: 30000,
-				message: { type: "ping" },
-				timeout: 5000
-			},
+			heartbeat: { interval: 30000, message: { type: "ping" }, timeout: 5000 },
 			onStatus: socket_status => expect_type<typeof socket_status, ConnectionStatus>(true),
 			outbox: 1,
 			params: async () => ({ token: "t" }),
-			reconnect: {
-				count: 5,
-				delay: failures => failures * 1000
-			}
+			reconnect: { count: 5, delay: failures => failures * 1000 }
 		}
 	)
 	socket.send({ room: 1, type: "join" })
@@ -1186,45 +850,22 @@ async function http_syntax() {
 	api.ws("/rooms/:id")
 	// @ts-expect-error: a socket has no debounce
 	api.ws("/live", {}, { debounce: 300 })
-	const user_socket = api.ws(
-		"/users",
-		{},
-		{ parse: parse_user }
-	)
+	const user_socket = api.ws("/users", {}, { parse: parse_user })
 	for await (const socket_user of user_socket) {
 		expect_type<typeof socket_user, User>(true)
 	}
-	const checked_socket = api.ws(
-		"/users",
-		{},
-		{
-			parse: async (value: unknown) => parse_user(value)
-		}
-	)
+	const checked_socket = api.ws("/users", {}, { parse: async (value: unknown) => parse_user(value) })
 	for await (const checked_user of checked_socket) {
 		expect_type<typeof checked_user, User>(true)
 	}
-	const live = api.ws(
-		"/live",
-		{},
-		{
-			as: "text",
-			limit: 100,
-			protocols: [ "v1" ]
-		}
-	)
+	const live = api.ws("/live", {}, { as: "text", limit: 100, protocols: [ "v1" ] })
 	for await (const socket_data of live) {
 		expect_type<typeof socket_data, unknown>(true)
 	}
 	expect_type<ReturnType<typeof live.send>, boolean>(true)
 	api.ws("/live", {}, { reconnect })
 	live.send(new Uint8Array(1))
-	live.send(
-		{
-			nested: [ 1, "a", null ],
-			type: "ping"
-		}
-	)
+	live.send({ nested: [ 1, "a", null ], type: "ping" })
 	// @ts-expect-error: a symbol is not sent as JSON
 	live.send(Symbol("a"))
 	// @ts-expect-error: a function is not sent as JSON
@@ -1271,62 +912,28 @@ async function http_syntax() {
 	expect_type<typeof typed_raw.data, User>(true)
 	// @ts-expect-error: request() checks the path parameters
 	api.request("GET", "/users/:id")
-	api.request(
-		"GET",
-		"/users/:id",
-		{
-			params: { expand: true, id: 1 }
-		}
-	)
-	const org = http(
-		{
-			base: "https://api.example.com/orgs/:org"
-		}
-	)
+	api.request("GET", "/users/:id", { params: { expand: true, id: 1 } })
+	const org = http({ base: "https://api.example.com/orgs/:org" })
 	// @ts-expect-error: the base needs an org
 	org.get("/repos")
 	org.get("/repos", { org: "lube" })
 	// @ts-expect-error: the base and the path need their parameters
 	org.get("/repos/:id", { id: 1 })
-	org.get(
-		"/repos/:id",
-		{ id: 1, org: "lube" }
-	)
+	org.get("/repos/:id", { id: 1, org: "lube" })
 	// @ts-expect-error: the base needs an org
 	org.post("/repos", { name: "a" })
-	org.post(
-		"/repos",
-		{ name: "a" },
-		{ params: { org: "lube" } }
-	)
+	org.post("/repos", { name: "a" }, { params: { org: "lube" } })
 	// @ts-expect-error: the base needs an org
 	org.ws("/live")
-	org.get(
-		"https://other.example.com/repos"
-	)
+	org.get("https://other.example.com/repos")
 	// @ts-expect-error: extend keeps the base
 	org.extend({ timeout: 1000 }).get("/repos")
-	org.extend(
-		{
-			base: "https://api.example.com"
-		}
-	).get("/repos")
-	org.extend({ base: null }).get(
-		"https://api.example.com/repos"
-	)
+	org.extend({ base: "https://api.example.com" }).get("/repos")
+	org.extend({ base: null }).get("https://api.example.com/repos")
 	const any_client: Http = org
 	void any_client
-	const admin = api.extend(
-		{ headers: { "X-Role": "admin" } }
-	)
-	admin.request<User>(
-		"POST",
-		"/users",
-		{
-			body: new FormData(),
-			upload: progress => progress.loaded
-		}
-	)
+	const admin = api.extend({ headers: { "X-Role": "admin" } })
+	admin.request<User>("POST", "/users", { body: new FormData(), upload: progress => progress.loaded })
 	/** @returns {string} */
 	function name_of(person: User) {
 		return person.name
@@ -1339,10 +946,7 @@ async function stream_dependency_syntax() {
 	// @ts-expect-error: the initial value has the type of the channel
 	channel<number>({ initial: "small" })
 	const asked = flow().add(
-		(
-			question: string,
-			current: string
-		) => question + current,
+		(question: string, current: string) => question + current,
 		flow.queue(channel<string>()),
 		flow.keep(model)
 	)
@@ -1350,12 +954,7 @@ async function stream_dependency_syntax() {
 	const breads = channel<string>()
 	const patties = channel<number>()
 	const run = flow()
-		.add(
-			burger,
-			flow.queue(breads),
-			flow.restart(patties),
-			{ limit: 5 }
-		)
+		.add(burger, flow.queue(breads), flow.restart(patties), { limit: 5 })
 		.run()
 	expect_type<Awaited<typeof run>, string>(true)
 	const piped = flow().add(shout, run.stream(burger))
@@ -1367,10 +966,7 @@ async function stream_dependency_syntax() {
 	)
 	const optional = flow().add(breads, { optional: true })
 	expect_type<Awaited<ReturnType<typeof optional.run>>, string | undefined>(true)
-	const caught = flow().add(
-		breads,
-		{ catch: () => 0, timeout: 1000 }
-	)
+	const caught = flow().add(breads, { catch: () => 0, timeout: 1000 })
 	expect_type<Awaited<ReturnType<typeof caught.run>>, string | number>(true)
 	const later = flow().add(() => 1)
 		.add(breads, flow.keep(patties))
@@ -1429,23 +1025,11 @@ flow_syntax()
 function limit_syntax() {
 	const tick = flow.input<number>("tick")
 	flow().add(tick)
-		.add(
-			step,
-			tick,
-			{ limit: 5, overlap: "queue" }
-		)
+		.add(step, tick, { limit: 5, overlap: "queue" })
 	flow().add(tick)
-		.add(
-			step,
-			flow.queue(tick),
-			{ limit: 5 }
-		)
+		.add(step, flow.queue(tick), { limit: 5 })
 	flow().add(tick)
-		.add(
-			step,
-			flow.queue(tick),
-			{ limit: 5, overlap: "restart" }
-		)
+		.add(step, flow.queue(tick), { limit: 5, overlap: "restart" })
 	flow().add(tick)
 		.add(
 			step,

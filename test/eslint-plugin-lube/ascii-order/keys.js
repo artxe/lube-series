@@ -9,11 +9,7 @@ const parser_without_literal_keys = {
 		const result = ts_parser.parseForESLint(code, options)
 		return {
 			...result,
-			visitorKeys: Object.fromEntries(
-				Object.entries(result.visitorKeys).filter(
-					([ type ]) => type != "Literal"
-				)
-			)
+			visitorKeys: Object.fromEntries(Object.entries(result.visitorKeys).filter(([ type ]) => type != "Literal"))
 		}
 	}
 }
@@ -39,35 +35,16 @@ export function cases(valid, invalid) {
 			filename: "package.json",
 			languageOptions: { parser: ts_parser }
 		},
-		{
-			code: "var o = { B: 1, a: 2, b: 3 }"
-		},
-		{
-			code: "var o = { \"@x\": 1, \"a-b\": 2, a_b: 3 }"
-		},
-		{
-			code: "var o = { 10: 1, 9: 2 }"
-		},
-		{
-			code: "var o = { b: 1, ...a, a: 2 }"
-		},
-		{
-			code: "var o = { a: 1, a: 2, b: 3 }"
-		},
-		{
-			code: "var o = { b: 1, [a]: 2, a: 3 }"
-		},
-		{
-			code: "var o = { b: 1, [`a`]: 2, a: 3 }"
-		},
-		{
-			code: "var o = { get a() { return 1 }, set a(v) {}, b: 2 }"
-		},
+		{ code: "var o = { B: 1, a: 2, b: 3 }" },
+		{ code: "var o = { \"@x\": 1, \"a-b\": 2, a_b: 3 }" },
+		{ code: "var o = { 10: 1, 9: 2 }" },
+		{ code: "var o = { b: 1, ...a, a: 2 }" },
+		{ code: "var o = { a: 1, a: 2, b: 3 }" },
+		{ code: "var o = { b: 1, [a]: 2, a: 3 }" },
+		{ code: "var o = { b: 1, [`a`]: 2, a: 3 }" },
+		{ code: "var o = { get a() { return 1 }, set a(v) {}, b: 2 }" },
 		{ code: "var { b, ...a } = o" },
-		{
-			code: "var o = { b: 1, a: 2 }",
-			options: [ { checkKeys: false } ]
-		}
+		{ code: "var o = { b: 1, a: 2 }", options: [ { checkKeys: false } ] }
 	)
 	invalid.push(
 		{
@@ -80,18 +57,9 @@ export function cases(valid, invalid) {
 		{
 			code: "{\n\t\"exports\": {\n\t\t\".\": {\n\t\t\t\"default\": \"./a.js\",\n\t\t\t\"require\": \"./a.cjs\",\n\t\t\t\"import\": \"./a.mjs\",\n\t\t\t\"types\": \"./a.d.ts\"\n\t\t}\n\t}\n}",
 			errors: [
-				{
-					data: { name: "require" },
-					messageId: "conditions"
-				},
-				{
-					data: { name: "import" },
-					messageId: "conditions"
-				},
-				{
-					data: { name: "types" },
-					messageId: "conditions"
-				}
+				{ data: { name: "require" }, messageId: "conditions" },
+				{ data: { name: "import" }, messageId: "conditions" },
+				{ data: { name: "types" }, messageId: "conditions" }
 			],
 			filename: "packages/a/package.json",
 			languageOptions: { parser: ts_parser },
@@ -114,16 +82,7 @@ export function cases(valid, invalid) {
 		{
 			code: "var o = { b: 1, a: 2 }",
 			errors: [
-				{
-					column: 17,
-					data: {
-						name: "a",
-						previous: "b",
-						reason: ""
-					},
-					line: 1,
-					messageId: "keys"
-				}
+				{ column: 17, data: { name: "a", previous: "b", reason: "" }, line: 1, messageId: "keys" }
 			],
 			output: "var o = { a: 2, b: 1 }"
 		},
@@ -144,10 +103,7 @@ export function cases(valid, invalid) {
 		},
 		{
 			code: "var o = { d, c, ...x, b, a }",
-			errors: [
-				{ column: 14, messageId: "keys" },
-				{ column: 26, messageId: "keys" }
-			],
+			errors: [ { column: 14, messageId: "keys" }, { column: 26, messageId: "keys" } ],
 			output: "var o = { c, d, ...x, a, b }"
 		},
 		{
@@ -162,10 +118,7 @@ export function cases(valid, invalid) {
 		},
 		{
 			code: "var o = { b: { d: 1, c: 2 }, a: 1 }",
-			errors: [
-				{ messageId: "keys" },
-				{ messageId: "keys" }
-			],
+			errors: [ { messageId: "keys" }, { messageId: "keys" } ],
 			output: "var o = { a: 1, b: { c: 2, d: 1 } }"
 		},
 		{
@@ -175,17 +128,10 @@ export function cases(valid, invalid) {
 		},
 		{
 			code: "function f({ c: { e, d }, b = 1, a }) {}",
-			errors: [
-				{ messageId: "keys" },
-				{ messageId: "keys" }
-			],
+			errors: [ { messageId: "keys" }, { messageId: "keys" } ],
 			output: "function f({ a, b = 1, c: { d, e } }) {}"
 		},
-		{
-			code: "var o = { b: f(), a: g() }",
-			errors: [ { messageId: "keys" } ],
-			output: null
-		},
+		{ code: "var o = { b: f(), a: g() }", errors: [ { messageId: "keys" } ], output: null },
 		{
 			code: "var o = { b: f(), c: g(), a: 1 }",
 			errors: [ { messageId: "keys" } ],
@@ -196,26 +142,14 @@ export function cases(valid, invalid) {
 			errors: [ { messageId: "keys" } ],
 			output: "var o = { a: () => f(), b: x.y, c: [ 1, `s` ] }"
 		},
-		{
-			code: "var o = { b: i++, a: i }",
-			errors: [ { messageId: "keys" } ],
-			output: null
-		},
+		{ code: "var o = { b: i++, a: i }", errors: [ { messageId: "keys" } ], output: null },
 		{
 			code: "var o = { b: -x, a: { c: typeof y } }",
 			errors: [ { messageId: "keys" } ],
 			output: "var o = { a: { c: typeof y }, b: -x }"
 		},
-		{
-			code: "var { b, a = b } = o",
-			errors: [ { messageId: "keys" } ],
-			output: null
-		},
-		{
-			code: "var { b: x, a: x } = o",
-			errors: [ { messageId: "keys" } ],
-			output: null
-		},
+		{ code: "var { b, a = b } = o", errors: [ { messageId: "keys" } ], output: null },
+		{ code: "var { b: x, a: x } = o", errors: [ { messageId: "keys" } ], output: null },
 		{
 			code: "({ b: [ x ], a: { c: x = 1 } } = o)",
 			errors: [ { messageId: "keys" } ],
@@ -241,11 +175,7 @@ export function cases(valid, invalid) {
 			errors: [ { messageId: "keys" } ],
 			output: null
 		},
-		{
-			code: "var o = { b: x = 1, a: y }",
-			errors: [ { messageId: "keys" } ],
-			output: null
-		},
+		{ code: "var o = { b: x = 1, a: y }", errors: [ { messageId: "keys" } ], output: null },
 		{
 			code: "async function f() { var o = { b: await x, a: y } }",
 			errors: [ { messageId: "keys" } ],
@@ -347,11 +277,7 @@ export function cases(valid, invalid) {
 			errors: [ { messageId: "keys" } ],
 			output: null
 		},
-		{
-			code: "var o = { b: f(), a: this }",
-			errors: [ { messageId: "keys" } ],
-			output: null
-		},
+		{ code: "var o = { b: f(), a: this }", errors: [ { messageId: "keys" } ], output: null },
 		{
 			code: "let x = 1\nvar o = { b: f(), a: x }",
 			errors: [ { messageId: "keys" } ],
@@ -420,9 +346,7 @@ export function cases(valid, invalid) {
 		{
 			code: "var o = { b: 1, a: 2 }",
 			errors: [ { messageId: "keys" } ],
-			languageOptions: {
-				parser: parser_without_literal_keys
-			},
+			languageOptions: { parser: parser_without_literal_keys },
 			output: "var o = { a: 2, b: 1 }"
 		},
 		{
@@ -490,11 +414,7 @@ export function cases(valid, invalid) {
 			errors: [ { messageId: "keys" } ],
 			output: null
 		},
-		{
-			code: "const X = { b: f(), a: X }",
-			errors: [ { messageId: "keys" } ],
-			output: null
-		},
+		{ code: "const X = { b: f(), a: X }", errors: [ { messageId: "keys" } ], output: null },
 		{
 			code: "const X = 1\nfunction g() {\n\treturn { b: f(), a: X }\n}",
 			errors: [ { messageId: "keys" } ],
@@ -502,18 +422,12 @@ export function cases(valid, invalid) {
 		},
 		{
 			code: "switch (k) {\n\tcase 0: const X = 1\n\tcase 1: o = { b: f(), a: X }\n}\nswitch (k) {\n\tcase 0: class Y {}\n\tcase 1: o = { d: f(), c: Y }\n}",
-			errors: [
-				{ messageId: "keys" },
-				{ messageId: "keys" }
-			],
+			errors: [ { messageId: "keys" }, { messageId: "keys" } ],
 			output: null
 		},
 		{
 			code: "const X = 1\nvar g = () => ({ b: f(), a: X })\nclass Y {}\nvar h = { m() {\n\treturn { b: f(), a: Y }\n} }",
-			errors: [
-				{ messageId: "keys" },
-				{ messageId: "keys" }
-			],
+			errors: [ { messageId: "keys" }, { messageId: "keys" } ],
 			output: "const X = 1\nvar g = () => ({ a: X, b: f() })\nclass Y {}\nvar h = { m() {\n\treturn { a: Y, b: f() }\n} }"
 		},
 		{

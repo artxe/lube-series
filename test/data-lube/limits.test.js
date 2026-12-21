@@ -1,13 +1,5 @@
 /** @import { Chain } from "./private.js" */
-import {
-	deepCopy,
-	deepDiff,
-	deepEqual,
-	deepFreeze,
-	deepMerge,
-	deepPatch,
-	deepUpdate
-} from "data-lube"
+import { deepCopy, deepDiff, deepEqual, deepFreeze, deepMerge, deepPatch, deepUpdate } from "data-lube"
 import { runInNewContext } from "node:vm"
 import { assert, describe, it } from "vitest"
 describe(
@@ -18,20 +10,11 @@ describe(
 			() => {
 				assert.deepEqual(
 					deepDiff(grid("a"), grid("b")),
-					[
-						{
-							op: "replace",
-							path: [ "title" ],
-							value: "b"
-						}
-					]
+					[ { op: "replace", path: [ "title" ], value: "b" } ]
 				)
 				assert.deepEqual(
 					deepDiff(looped(1, 10), looped(2, 10)).map(change => change.path),
-					deepDiff(
-						looped(1, 100001),
-						looped(2, 100001)
-					).map(change => change.path)
+					deepDiff(looped(1, 100001), looped(2, 100001)).map(change => change.path)
 				)
 				/**
 				 * @param {string} title
@@ -71,11 +54,7 @@ describe(
 					const inner = { v: value }
 					const outer = { x: inner }
 					inner.c = outer
-					return {
-						big: Array.from({ length: size }, () => ({})),
-						p: inner,
-						q: outer
-					}
+					return { big: Array.from({ length: size }, () => ({})), p: inner, q: outer }
 				}
 			}
 		)
@@ -106,12 +85,7 @@ describe(
 				assert.isTrue(deepEqual(copy, a))
 				assert.isTrue(deepEqual(a, build(1)))
 				assert.isFalse(deepEqual(a, build(2)))
-				assert.isTrue(
-					deepEqual(
-						deepPatch(a, deepDiff(a, build(2))),
-						build(2)
-					)
-				)
+				assert.isTrue(deepEqual(deepPatch(a, deepDiff(a, build(2))), build(2)))
 				deepFreeze(a)
 				assert.isTrue(Object.isFrozen(a))
 				/**
@@ -142,9 +116,7 @@ describe(
 					spread[2 ** 22 * i] = { i }
 				}
 				const start = performance.now()
-				assert.isTrue(
-					deepEqual(deepCopy(spread), spread)
-				)
+				assert.isTrue(deepEqual(deepCopy(spread), spread))
 				assert.isBelow(performance.now() - start, 1000)
 				/**
 				 * @param {number} leaf
@@ -154,12 +126,7 @@ describe(
 					/** @type {unknown} */
 					let value = leaf
 					for (let i = 0; i < 5000; i++) {
-						value = new Map(
-							[
-								[ { k: i }, value ],
-								[ { k: -1 }, 0 ]
-							]
-						)
+						value = new Map([ [ { k: i }, value ], [ { k: -1 }, 0 ] ])
 					}
 					return value
 				}
@@ -180,26 +147,15 @@ describe(
 		it(
 			"deep collections whose members collide",
 			() => {
-				assert.isTrue(
-					deepEqual(keyed(3000), keyed(3000))
-				)
+				assert.isTrue(deepEqual(keyed(3000), keyed(3000)))
 				const start = performance.now()
-				assert.isTrue(
-					deepEqual(
-						ladder(40, false),
-						ladder(40, true)
-					)
-				)
+				assert.isTrue(deepEqual(ladder(40, false), ladder(40, true)))
 				assert.isBelow(performance.now() - start, 1000)
-				assert.isFalse(
-					deepEqual(hidden(5000, 1), hidden(5000, 2))
-				)
+				assert.isFalse(deepEqual(hidden(5000, 1), hidden(5000, 2)))
 				const frozen = hidden(5000, {})
 				deepFreeze(frozen)
 				assert.isTrue(Object.isFrozen(frozen[3]))
-				assert.isTrue(
-					3 in deepCopy(hidden(5000, { x: 1 }))
-				)
+				assert.isTrue(3 in deepCopy(hidden(5000, { x: 1 })))
 				/**
 				 * @param {number} length
 				 * @param {unknown} value
@@ -208,16 +164,7 @@ describe(
 				function hidden(length, value) {
 					/** @type {unknown[]} */
 					const array = new Array(length)
-					Object.defineProperty(
-						array,
-						3,
-						{
-							configurable: true,
-							enumerable: false,
-							value,
-							writable: true
-						}
-					)
+					Object.defineProperty(array, 3, { configurable: true, enumerable: false, value, writable: true })
 					return array
 				}
 				/**
@@ -242,10 +189,7 @@ describe(
 					let value = 0
 					for (let i = 0; i < depth; i++) {
 						/** @type {[ unknown, unknown ][]} */
-						const entries = [
-							[ {}, [ value, 1 ] ],
-							[ {}, [ value, 2 ] ]
-						]
+						const entries = [ [ {}, [ value, 1 ] ], [ {}, [ value, 2 ] ] ]
 						value = new Map(
 							reverse
 								? entries.reverse()
@@ -268,17 +212,9 @@ describe(
 				assert.isTrue(deepEqual(copy, a))
 				const changes = deepDiff(a, b)
 				assert.lengthOf(changes, 1)
-				assert.lengthOf(
-					/** @type {{ path: unknown[] }} */(changes[0])/**/.path,
-					20001
-				)
-				assert.isTrue(
-					deepEqual(deepPatch(a, changes), b)
-				)
-				assert.deepEqual(
-					last(deepMerge(a, b)),
-					{ value: 2 }
-				)
+				assert.lengthOf(/** @type {{ path: unknown[] }} */(changes[0])/**/.path, 20001)
+				assert.isTrue(deepEqual(deepPatch(a, changes), b))
+				assert.deepEqual(last(deepMerge(a, b)), { value: 2 })
 				const updated = deepUpdate(
 					a,
 					draft => {
@@ -302,9 +238,7 @@ describe(
 					}
 				)
 				assert.equal(
-					/** @type {{ user?: unknown }} */(last(
-						/** @type {Chain} */(added.chain)/**/
-					))/**/.user,
+					/** @type {{ user?: unknown }} */(last(/** @type {Chain} */(added.chain)/**/))/**/.user,
 					added.user
 				)
 				deepFreeze(a)
@@ -346,9 +280,7 @@ describe(
 				}
 				assert.isTrue(deepEqual(sets, others))
 				assert.isTrue(deepEqual(maps, map_others))
-				assert.isTrue(
-					deepEqual(deepCopy(sets), sets)
-				)
+				assert.isTrue(deepEqual(deepCopy(sets), sets))
 				assert.lengthOf(deepDiff(maps, map_others), 0)
 				/** @returns {Chain} */
 				function ring() {
@@ -365,13 +297,7 @@ describe(
 				assert.lengthOf(deepDiff(ladder(), ladder()), 0)
 				assert.deepEqual(
 					deepDiff(linked(1), linked(2)),
-					[
-						{
-							op: "replace",
-							path: [ "next", "next", "next", "i" ],
-							value: 2
-						}
-					]
+					[ { op: "replace", path: [ "next", "next", "next", "i" ], value: 2 } ]
 				)
 				const frozen = deepUpdate(
 					/** @type {{ a: { x: number }, b?: unknown }} */({ a: { x: 1 } })/**/,
@@ -483,14 +409,8 @@ describe(
 					current = /** @type {{ next: unknown }} */(current.next)/**/
 				}/**/
 				assert.equal(current, turned.ring)
-				assert.equal(
-					/** @type {Chain} */(turned.ring.next)/**/.i,
-					-5
-				)
-				assert.equal(
-					/** @type {Chain} */(ring.next)/**/.i,
-					19998
-				)
+				assert.equal(/** @type {Chain} */(turned.ring.next)/**/.i, -5)
+				assert.equal(/** @type {Chain} */(ring.next)/**/.i, 19998)
 			}
 		)
 		it(
@@ -500,12 +420,7 @@ describe(
 				const after = build(2)
 				const changes = deepDiff(before, after)
 				assert.lengthOf(changes, 5)
-				assert.isTrue(
-					deepEqual(
-						deepPatch(before, changes),
-						after
-					)
-				)
+				assert.isTrue(deepEqual(deepPatch(before, changes), after))
 				/**
 				 * @param {number} v
 				 * @returns {unknown}
@@ -515,13 +430,7 @@ describe(
 					return {
 						left: nest(shared, 300),
 						right: nest(shared, 300),
-						tail: nest(
-							{
-								mid: v,
-								rest: nest({ v, w: v }, 300)
-							},
-							250
-						)
+						tail: nest({ mid: v, rest: nest({ v, w: v }, 300) }, 250)
 					}
 				}
 				/**
@@ -564,28 +473,12 @@ describe(
 				moved[8] = 1
 				assert.isFalse(deepEqual(a, moved))
 				const changes = deepDiff(a, b)
-				assert.deepEqual(
-					changes,
-					[
-						{
-							op: "replace",
-							path: [ 1e8, "x" ],
-							value: 2
-						}
-					]
-				)
-				assert.isTrue(
-					deepEqual(deepPatch(a, changes), b)
-				)
+				assert.deepEqual(changes, [ { op: "replace", path: [ 1e8, "x" ], value: 2 } ])
+				assert.isTrue(deepEqual(deepPatch(a, changes), b))
 				/** @type {unknown[]} */
 				const longer = []
 				longer[2e8] = 1
-				assert.isTrue(
-					deepEqual(
-						deepPatch(a, deepDiff(a, longer)),
-						longer
-					)
-				)
+				assert.isTrue(deepEqual(deepPatch(a, deepDiff(a, longer)), longer))
 				const updated = deepUpdate(
 					{ list: a },
 					draft => {
@@ -622,10 +515,7 @@ describe(
 				const tagged = []
 				tagged[10000] = { x: 1 }
 				tagged.tag = 1
-				assert.deepEqual(
-					Object.keys(deepCopy(tagged)),
-					[ "10000" ]
-				)
+				assert.deepEqual(Object.keys(deepCopy(tagged)), [ "10000" ])
 				/** @type {unknown[]} */
 				const more = []
 				more[10000] = { x: 1 }
@@ -638,30 +528,10 @@ describe(
 				/** @type {unknown[]} */
 				const filled = []
 				filled[10000] = 1
-				assert.deepEqual(
-					deepDiff(holes, filled),
-					[
-						{
-							op: "replace",
-							path: [ 3 ],
-							value: undefined
-						}
-					]
-				)
-				assert.deepEqual(
-					deepDiff(holes, dense),
-					[
-						{
-							op: "replace",
-							path: [],
-							value: dense
-						}
-					]
-				)
+				assert.deepEqual(deepDiff(holes, filled), [ { op: "replace", path: [ 3 ], value: undefined } ])
+				assert.deepEqual(deepDiff(holes, dense), [ { op: "replace", path: [], value: dense } ])
 				/** @type {unknown[]} */
-				const foreign = runInNewContext(
-					"const list = []; list[10000] = 1; list[2] = 'a'; list"
-				)
+				const foreign = runInNewContext("const list = []; list[10000] = 1; list[2] = 'a'; list")
 				const foreign_copy = deepCopy(foreign)
 				assert.equal(foreign_copy[2], "a")
 				assert.isFalse(3 in foreign_copy)
@@ -669,70 +539,33 @@ describe(
 				const frozen = []
 				const user = { n: 1 }
 				const updated = deepUpdate(
-					{
-						list: /** @type {unknown} */(undefined)/**/,
-						user
-					},
+					{ list: /** @type {unknown} */(undefined)/**/, user },
 					draft => {
 						frozen[10000] = draft.user
 						draft.list = Object.freeze(frozen)
 					}
 				)
-				assert.equal(
-					/** @type {unknown[]} */(updated.list)/**/[10000],
-					user
-				)
+				assert.equal(/** @type {unknown[]} */(updated.list)/**/[10000], user)
 			}
 		)
 		it(
 			"wide and shared inputs stay fast",
 			() => {
 				const start = performance.now()
-				assert.lengthOf(
-					deepDiff(ladder(1), ladder(2)),
-					1
-				)
-				const left = new Set(
-					Array.from(
-						{ length: 3000 },
-						(_, i) => row(i)
-					)
-				)
-				const right = new Set(
-					Array.from(
-						{ length: 3000 },
-						(_, i) => row(i + 3000)
-					)
-				)
-				assert.lengthOf(
-					deepDiff({ s: left }, { s: right }),
-					6000
-				)
-				const shuffled = new Set(
-					Array.from(
-						{ length: 3000 },
-						(_, i) => row(i * 7 % 3000)
-					)
-				)
+				assert.lengthOf(deepDiff(ladder(1), ladder(2)), 1)
+				const left = new Set(Array.from({ length: 3000 }, (_, i) => row(i)))
+				const right = new Set(Array.from({ length: 3000 }, (_, i) => row(i + 3000)))
+				assert.lengthOf(deepDiff({ s: left }, { s: right }), 6000)
+				const shuffled = new Set(Array.from({ length: 3000 }, (_, i) => row(i * 7 % 3000)))
 				assert.isTrue(deepEqual(left, shuffled))
 				/** @type {unknown} */
 				let deep = { end: 1 }
 				for (let i = 0; i < 250; i++) {
 					deep = { next: deep }
 				}
-				const items = Array.from(
-					{ length: 20000 },
-					(_, i) => ({ i })
-				)
-				assert.isTrue(
-					deepEqual(
-						new Set([ deep, ...items ]),
-						deepCopy(new Set([ deep, ...items ]))
-					)
-				)
-				assert.isFalse(
-					deepEqual(rings(40, 1), rings(40, 2))
-				)
+				const items = Array.from({ length: 20000 }, (_, i) => ({ i }))
+				assert.isTrue(deepEqual(new Set([ deep, ...items ]), deepCopy(new Set([ deep, ...items ]))))
+				assert.isFalse(deepEqual(rings(40, 1), rings(40, 2)))
 				assert.isBelow(performance.now() - start, 5000)
 				/**
 				 * @param {number} value
@@ -760,12 +593,7 @@ describe(
 					/** @type {unknown} */
 					let value = leaf
 					for (let i = 0; i < depth; i++) {
-						value = new Set(
-							[
-								{ back: root, y: value },
-								{ back: root, y: value }
-							]
-						)
+						value = new Set([ { back: root, y: value }, { back: root, y: value } ])
 					}
 					root.back = value
 					return root

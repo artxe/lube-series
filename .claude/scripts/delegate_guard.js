@@ -87,7 +87,7 @@ export function answer(input) {
 			const limit = Math.max(FLOOR_PARTS, start + ROOM_PARTS)
 			if (size > limit) {
 				return deny(
-					`Context is ${size} tokens (past ${limit}: start ${start} + ${ROOM_PARTS}, ${FLOOR_PARTS} at least): the main session starts no new part, follow-ups included; commit what works, write what is left into TODO.md (edit it yourself: TODO*.md and .tmp/ edits stay open at any size) and end with the bold **new TODO** line; only a part described "Full check ..." or "Notes for .claude ..." still runs (models.md).`
+					`Context is ${size} tokens (past ${limit}: start ${start} + ${ROOM_PARTS}, ${FLOOR_PARTS} at least): the main session starts no new part, follow-ups included; commit what works, write what is left into TODO.md (edit it yourself: TODO*.md and .tmp/ edits stay open at any size) and end with the bold **END** line; only a part described "Full check ..." or "Notes for .claude ..." still runs (models.md).`
 				)
 			}
 		}

@@ -13,15 +13,11 @@ function skip_unchanged_fixes(rule) {
 					context,
 					{
 						report: {
-							value: (
-								/** @type {import("eslint").Rule.ReportDescriptor} */ descriptor
-							) => {
+							value: (/** @type {import("eslint").Rule.ReportDescriptor} */ descriptor) => {
 								const fixes = get_fixes(descriptor)
 								if (
 									fixes.length
-										&& fixes.every(
-											item => text.slice(item.range[0], item.range[1]) == item.text
-										)
+										&& fixes.every(item => text.slice(item.range[0], item.range[1]) == item.text)
 								) {
 									return
 								}

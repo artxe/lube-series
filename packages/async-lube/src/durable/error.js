@@ -1,12 +1,5 @@
 /** @import { JournalEntry, SavedError, SavedRun } from "../../public.js" */
-import {
-	CancelError,
-	FlowError,
-	HttpError,
-	NetworkError,
-	SocketError,
-	TimeoutError
-} from "../errors.js"
+import { CancelError, FlowError, HttpError, NetworkError, SocketError, TimeoutError } from "../errors.js"
 import { copy, json_problem } from "./json.js"
 /** @type {Map<string, { prototype: Error }>} */
 const error_types = new Map(
@@ -53,9 +46,7 @@ export function error_from(info) {
 		return error
 	}
 	const { headers: pairs, status, statusText } = info
-	const headers = new Headers(
-		/** @type {[string, string][]} */(pairs ?? [])/**/
-	)
+	const headers = new Headers(/** @type {[string, string][]} */(pairs ?? [])/**/)
 	/** @type {Response} */
 	let response
 	try {
@@ -80,12 +71,7 @@ export function error_of(saved) {
 	if (saved.status == "cancelled" && !saved.error) {
 		return new CancelError("Cancelled")
 	}
-	return error_from(
-		saved.error ?? {
-			message: "The run failed",
-			name: "Error"
-		}
-	)
+	return error_from(saved.error ?? { message: "The run failed", name: "Error" })
 }
 /**
  * @param {unknown} error
@@ -94,17 +80,11 @@ export function error_of(saved) {
  */
 export function saved_error(error, seen = []) {
 	if (!(error instanceof Error)) {
-		return {
-			message: String(error),
-			name: "Error"
-		}
+		return { message: String(error), name: "Error" }
 	}
 	seen.push(error)
 	/** @type {SavedError} */
-	const saved = {
-		message: error.message,
-		name: error.name
-	}
+	const saved = { message: error.message, name: error.name }
 	const fields = /** @type {Error & Record<string, unknown>} */(error)/**/
 	for (const key of Object.keys(error)) {
 		const value = fields[key]
@@ -128,9 +108,7 @@ export function saved_error(error, seen = []) {
  * @returns {CancelError}
  */
 export function store_error(error) {
-	const reason = new CancelError(
-		"The store failed, so the lease of the run could not be renewed"
-	)
+	const reason = new CancelError("The store failed, so the lease of the run could not be renewed")
 	reason.cause = error
 	return reason
 }

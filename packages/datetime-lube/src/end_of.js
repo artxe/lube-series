@@ -1,25 +1,11 @@
-import {
-	days_of,
-	fields_of_wall,
-	last_day,
-	wall_of_fields
-} from "./calendar.js"
+import { days_of, fields_of_wall, last_day, wall_of_fields } from "./calendar.js"
 import time_of from "./time_of.js"
-import {
-	check_zone,
-	end_at,
-	instant_of,
-	offset_in,
-	offset_of,
-	unit_end
-} from "./zone.js"
+import { check_zone, end_at, instant_of, offset_in, offset_of, unit_end } from "./zone.js"
 /** @type {Record<string, number | undefined>} */
 const unit_ms = { H: 3600000, m: 60000, s: 1000 }
 /** @type {Record<string, number>} */
 const units = { D: 3, M: 2, W: 3, Y: 1 }
-const units_of = new Set(
-	[ "D", "H", "M", "W", "Y", "m", "s" ]
-)
+const units_of = new Set([ "D", "H", "M", "W", "Y", "m", "s" ])
 /**
  * Returns a new Date at the last millisecond of the given unit, such as 23:59:59.999 of the day.
  * A week ends on Sunday, as in ISO 8601.
@@ -41,9 +27,7 @@ const units_of = new Set(
 export default function(date, unit, zone) {
 	const time = time_of("endOf", date)
 	if (!units_of.has(unit)) {
-		throw new RangeError(
-			`endOf: Invalid unit "${String(unit)}"`
-		)
+		throw new RangeError(`endOf: Invalid unit "${String(unit)}"`)
 	}
 	check_zone("endOf", zone)
 	if (isNaN(time)) {
@@ -87,15 +71,8 @@ export default function(date, unit, zone) {
 				: unit == "W"
 					? 168 - 24 * ((result.getDay() + 6) % 7)
 					: unit == "M"
-						? 24 * (last_day(
-							result.getFullYear(),
-							result.getMonth()
-						) - result.getDate() + 1)
-						: 24 * (days_of(result.getFullYear() + 1, 0, 1) - days_of(
-							result.getFullYear(),
-							result.getMonth(),
-							result.getDate()
-						)),
+						? 24 * (last_day(result.getFullYear(), result.getMonth()) - result.getDate() + 1)
+						: 24 * (days_of(result.getFullYear() + 1, 0, 1) - days_of(result.getFullYear(), result.getMonth(), result.getDate())),
 			0,
 			0,
 			0

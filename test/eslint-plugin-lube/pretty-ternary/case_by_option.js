@@ -10,13 +10,9 @@ export function cases(valid, invalid) {
 		},
 		{
 			code: "var value = `${a ? b : c ? d : e}`",
-			options: [
-				{ ignoreTemplateLiteral: true }
-			]
+			options: [ { ignoreTemplateLiteral: true } ]
 		},
-		{
-			code: "var value = `${`${a ? b : c ? d : e}`}`"
-		}
+		{ code: "var value = `${`${a ? b : c ? d : e}`}`" }
 	)
 	invalid.push(
 		{
@@ -39,9 +35,7 @@ export function cases(valid, invalid) {
 		{
 			code: "var value = `${a ? b : c ? d : e}`",
 			errors: [ { messageId: "multiline" } ],
-			options: [
-				{ ignoreTemplateLiteral: false }
-			],
+			options: [ { ignoreTemplateLiteral: false } ],
 			output: "var value = `${a\n\t? b\n\t: c\n\t\t? d\n\t\t: e}`"
 		}
 	)

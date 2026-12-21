@@ -33,11 +33,7 @@ export default {
 			},
 			/** @param {import("../../private.js").ParenNode} node */
 			DoWhileStatement(node) {
-				const keyword = /** @type {import("eslint").AST.Token} */(source_code.getTokenAfter(
-					as_node(
-						/** @type {import("../../private.js").ParenNode} */(node.body)/**/
-					)
-				))/**/
+				const keyword = /** @type {import("eslint").AST.Token} */(source_code.getTokenAfter(as_node(/** @type {import("../../private.js").ParenNode} */(node.body)/**/)))/**/
 				const open = /** @type {import("eslint").AST.Token} */(source_code.getTokenAfter(keyword))/**/
 				let close = /** @type {import("eslint").AST.Token} */(source_code.getLastToken(as_node(node)))/**/
 				if (close.value == ";") {
@@ -64,12 +60,8 @@ export default {
 			/** @param {import("../../private.js").ParenNode} node */
 			SwitchStatement(node) {
 				const brace = /** @type {import("eslint").AST.Token} */(source_code.getTokenAfter(
-					as_node(
-						/** @type {import("../../private.js").ParenNode} */(node.discriminant)/**/
-					),
-					{
-						filter: token => token.value == "{"
-					}
+					as_node(/** @type {import("../../private.js").ParenNode} */(node.discriminant)/**/),
+					{ filter: token => token.value == "{" }
 				))/**/
 				verify(
 					find_open(node),
@@ -80,16 +72,12 @@ export default {
 			TemplateLiteral(node) {
 				const quasis = node.quasis ?? []
 				for (let index = 1; index < quasis.length; index++) {
-					const close = source_code.getTokenByRangeStart(
-						/** @type {import("../../private.js").ParenNode} */(quasis[index])/**/.range[0]
-					)
+					const close = source_code.getTokenByRangeStart(/** @type {import("../../private.js").ParenNode} */(quasis[index])/**/.range[0])
 					const open = close && source_code.getTokenBefore(
 						as_node(
 							/** @type {import("../../private.js").ParenNode} */(node.expressions?.[index - 1])/**/
 						),
-						{
-							filter: token => token.type == "Template"
-						}
+						{ filter: token => token.type == "Template" }
 					)
 					if (open && close && open.type == "Template" && close.type == "Template") {
 						verify(open, close)
@@ -120,9 +108,7 @@ export default {
 		function find_open(node) {
 			return /** @type {import("eslint").AST.Token} */(source_code.getTokenAfter(
 				/** @type {import("eslint").AST.Token} */(source_code.getFirstToken(as_node(node)))/**/,
-				{
-					filter: token => token.value == "("
-				}
+				{ filter: token => token.value == "(" }
 			))/**/
 		}
 		/**
@@ -201,10 +187,7 @@ export default {
 			context.report(
 				{
 					fix: fixer => fixer.replaceTextRange(range, value),
-					loc: {
-						end: close.loc.end,
-						start: open.loc.start
-					},
+					loc: { end: close.loc.end, start: open.loc.start },
 					messageId: message_id
 				}
 			)
@@ -246,11 +229,7 @@ export default {
 		function verify_header(open, body) {
 			verify(
 				open,
-				/** @type {import("eslint").AST.Token} */(source_code.getTokenBefore(
-					as_node(
-						/** @type {import("../../private.js").ParenNode} */(body)/**/
-					)
-				))/**/
+				/** @type {import("eslint").AST.Token} */(source_code.getTokenBefore(as_node(/** @type {import("../../private.js").ParenNode} */(body)/**/)))/**/
 			)
 		}
 	},
@@ -269,9 +248,7 @@ export default {
 		schema: [
 			{
 				additionalProperties: false,
-				properties: {
-					indent: { default: "\t", type: "string" }
-				},
+				properties: { indent: { default: "\t", type: "string" } },
 				type: "object"
 			}
 		],

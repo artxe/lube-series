@@ -5,12 +5,7 @@ import deep_freeze from "./deep_freeze.js"
 import { draft_map_has, is_frozen, update } from "./deep_update.js"
 import { state_of } from "./draft.js"
 import { container_kind } from "./kind.js"
-const {
-	defineProperty,
-	getOwnPropertyDescriptor,
-	getPrototypeOf,
-	isFrozen
-} = Object
+const { defineProperty, getOwnPropertyDescriptor, getPrototypeOf, isFrozen } = Object
 const has_own = Object.prototype.hasOwnProperty
 /**
  * @param {unknown} draft
@@ -75,10 +70,7 @@ function apply_change(draft, changes, index, copied) {
 		break
 	}
 	case "Object":
-		if (op != "add" && !has_own.call(
-			state.copy ?? state.base,
-			/** @type {PropertyKey} */(key)/**/
-		)) {
+		if (op != "add" && !has_own.call(state.copy ?? state.base, /** @type {PropertyKey} */(key)/**/)) {
 			throw missing(change, index, path.length - 1)
 		}
 		if (op == "remove") {
@@ -87,12 +79,7 @@ function apply_change(draft, changes, index, copied) {
 			defineProperty(
 				target,
 				/** @type {PropertyKey} */(key)/**/,
-				{
-					configurable: true,
-					enumerable: true,
-					value,
-					writable: true
-				}
+				{ configurable: true, enumerable: true, value, writable: true }
 			)
 		} else {
 			const record = /** @type {Record<PropertyKey, unknown>} */(target)/**/
@@ -146,9 +133,7 @@ function apply_changes(value, changes) {
 		}
 		if (change) {
 			if (change.op == "remove") {
-				throw new RangeError(
-					`deepPatch change ${i} removes the root; replace it with undefined instead`
-				)
+				throw new RangeError(`deepPatch change ${i} removes the root; replace it with undefined instead`)
 			}
 			const next = change.value
 			result = typeof next == "object" && next !== null && !isFrozen(next) && container_kind(result) && isFrozen(result)
@@ -166,21 +151,15 @@ function apply_changes(value, changes) {
  */
 function check(change, index) {
 	if (typeof change != "object" || change === null) {
-		throw new TypeError(
-			`deepPatch change ${index} is not an object`
-		)
+		throw new TypeError(`deepPatch change ${index} is not an object`)
 	}
 	/** @type {{ op?: unknown, path?: unknown }} */
 	const { op, path } = change
 	if (op != "add" && op != "remove" && op != "replace") {
-		throw new TypeError(
-			`deepPatch change ${index} has an unknown op: ${String(op)}`
-		)
+		throw new TypeError(`deepPatch change ${index} has an unknown op: ${String(op)}`)
 	}
 	if (!Array.isArray(path)) {
-		throw new TypeError(
-			`deepPatch change ${index} has a path that is not an array`
-		)
+		throw new TypeError(`deepPatch change ${index} has a path that is not an array`)
 	}
 }
 /**
@@ -304,10 +283,7 @@ function read(target, change, position, index) {
 		}
 		return /** @type {Map<unknown, unknown>} */(target)/**/.get(key)
 	}
-	if (!has_own.call(
-		state.copy ?? state.base,
-		/** @type {PropertyKey} */(key)/**/
-	)) {
+	if (!has_own.call(state.copy ?? state.base, /** @type {PropertyKey} */(key)/**/)) {
 		throw missing(change, position, index)
 	}
 	return /** @type {Record<PropertyKey, unknown>} */(target)/**/[/** @type {PropertyKey} */(key)/**/]
@@ -327,9 +303,7 @@ function read(target, change, position, index) {
  */
 export default function(value, changes) {
 	if (!Array.isArray(changes)) {
-		throw new TypeError(
-			"deepPatch needs an array of changes"
-		)
+		throw new TypeError("deepPatch needs an array of changes")
 	}
 	return /** @type {T} */(apply_changes(value, changes))/**/
 }

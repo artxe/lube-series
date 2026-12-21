@@ -8,9 +8,7 @@ export function fuzz_seeds(count) {
 		return [ Number(SIM_SEED) ]
 	}
 	return Array.from(
-		{
-			length: Number(SIM_SEEDS || count)
-		},
+		{ length: Number(SIM_SEEDS || count) },
 		(_, index) => Number(SIM_FROM || 1) + index
 	)
 }

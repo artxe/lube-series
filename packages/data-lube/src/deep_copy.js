@@ -1,19 +1,7 @@
 /** @import { Prototype, TypedArrayName } from "../private.js" */
 import { drafts, snapshot } from "./draft.js"
-import {
-	builtin_prototype,
-	kind_of,
-	sparse_indices,
-	typed_array_name
-} from "./kind.js"
-const {
-	create,
-	defineProperty,
-	getOwnPropertyNames,
-	getPrototypeOf,
-	keys,
-	setPrototypeOf
-} = Object
+import { builtin_prototype, kind_of, sparse_indices, typed_array_name } from "./kind.js"
+const { create, defineProperty, getOwnPropertyNames, getPrototypeOf, keys, setPrototypeOf } = Object
 const array_prototype = Array.prototype
 const array_slice = array_prototype.slice
 const limit = 200
@@ -55,16 +43,7 @@ function assign(clone, value, copies, plain) {
 				? key == "__proto__"
 				: key in /** @type {Record<PropertyKey, unknown>} */(clone)/**/
 		) {
-			defineProperty(
-				clone,
-				key,
-				{
-					configurable: true,
-					enumerable: true,
-					value: result,
-					writable: true
-				}
-			)
+			defineProperty(clone, key, { configurable: true, enumerable: true, value: result, writable: true })
 		} else {
 			const record = /** @type {Record<PropertyKey, unknown>} */(clone)/**/
 			record[key] = result
@@ -80,9 +59,7 @@ function assign(clone, value, copies, plain) {
  */
 function assign_later(clone, value, copies, plain) {
 	if (depth > limit) {
-		later(
-			() => assign(clone, value, copies, plain)
-		)
+		later(() => assign(clone, value, copies, plain))
 	} else {
 		assign(clone, value, copies, plain)
 	}
@@ -103,9 +80,7 @@ function copy(value, copies) {
 		const object = {}
 		copies.set(value, object)
 		if (++depth > limit) {
-			later(
-				() => assign(object, value, copies, true)
-			)
+			later(() => assign(object, value, copies, true))
 		} else {
 			assign(object, value, copies, true)
 		}
@@ -120,9 +95,7 @@ function copy(value, copies) {
 			: array_slice.call(value)
 		copies.set(value, array)
 		if (++depth > limit) {
-			later(
-				() => copy_items(array, value, copies, indices, false)
-			)
+			later(() => copy_items(array, value, copies, indices, false))
 		} else if (indices) {
 			copy_items(array, value, copies, indices, false)
 		} else {
@@ -155,10 +128,7 @@ function copy_buffer(buffer) {
 		return new ArrayBuffer(0)
 	}
 	const clone = resizable
-		? new ArrayBuffer(
-			buffer.byteLength,
-			{ maxByteLength }
-		)
+		? new ArrayBuffer(buffer.byteLength, { maxByteLength })
 		: new ArrayBuffer(buffer.byteLength)
 	new Uint8Array(clone).set(new Uint8Array(buffer))
 	return clone
@@ -243,12 +213,7 @@ function copy_map(clone, value, copies, proto) {
 				: item
 		)
 	}
-	assign(
-		adopt(clone, proto),
-		value,
-		copies,
-		false
-	)
+	assign(adopt(clone, proto), value, copies, false)
 }
 /**
  * @param {WeakKey} value
@@ -268,44 +233,23 @@ function copy_other(value, proto, copies) {
 		copies.set(value, result)
 		const indices = sparse_indices(array)
 		if (depth > limit) {
-			later(
-				() => copy_items(result, array, copies, indices, true)
-			)
+			later(() => copy_items(result, array, copies, indices, true))
 		} else {
 			copy_items(result, array, copies, indices, true)
 		}
 		return result
 	}
 	case "ArrayBuffer":
-		clone = adopt(
-			copy_buffer(
-				/** @type {ArrayBuffer} */(value)/**/
-			),
-			proto
-		)
+		clone = adopt(copy_buffer(/** @type {ArrayBuffer} */(value)/**/), proto)
 		break
 	case "BigInt":
-		clone = adopt(
-			Object(
-				BigInt.prototype.valueOf.call(value)
-			),
-			proto
-		)
+		clone = adopt(Object(BigInt.prototype.valueOf.call(value)), proto)
 		break
 	case "Boolean":
-		clone = adopt(
-			Object(
-				Boolean.prototype.valueOf.call(value)
-			),
-			proto
-		)
+		clone = adopt(Object(Boolean.prototype.valueOf.call(value)), proto)
 		break
 	case "DataView": {
-		const view = copy_view(
-			/** @type {DataView} */(value)/**/,
-			DataView,
-			copies
-		)
+		const view = copy_view(/** @type {DataView} */(value)/**/, DataView, copies)
 		const known = copies.get(value)
 		if (known) {
 			return known
@@ -314,29 +258,20 @@ function copy_other(value, proto, copies) {
 		break
 	}
 	case "Date":
-		clone = adopt(
-			new Date(
-				Date.prototype.getTime.call(value)
-			),
-			proto
-		)
+		clone = adopt(new Date(Date.prototype.getTime.call(value)), proto)
 		break
 	case "DOMException":
 	case "Error": {
 		const error = adopt(
 			kind == "Error"
 				? new Error()
-				: structuredClone(
-					/** @type {DOMException} */(value)/**/
-				),
+				: structuredClone(/** @type {DOMException} */(value)/**/),
 			proto
 		)
 		delete error.stack
 		copies.set(value, error)
 		if (depth > limit) {
-			later(
-				() => copy_error(error, value, copies)
-			)
+			later(() => copy_error(error, value, copies))
 		} else {
 			copy_error(error, value, copies)
 		}
@@ -355,29 +290,17 @@ function copy_other(value, proto, copies) {
 		const result = new Map()
 		copies.set(value, result)
 		if (depth > limit) {
-			later(
-				() => copy_map(result, map, copies, proto)
-			)
+			later(() => copy_map(result, map, copies, proto))
 		} else {
 			copy_map(result, map, copies, proto)
 		}
 		return result
 	}
 	case "Number":
-		clone = adopt(
-			Object(
-				Number.prototype.valueOf.call(value)
-			),
-			proto
-		)
+		clone = adopt(Object(Number.prototype.valueOf.call(value)), proto)
 		break
 	case "RegExp":
-		clone = adopt(
-			new RegExp(
-				/** @type {RegExp} */(value)/**/
-			),
-			proto
-		)
+		clone = adopt(new RegExp(/** @type {RegExp} */(value)/**/), proto)
 		clone.lastIndex = /** @type {RegExp} */(value)/**/.lastIndex
 		break
 	case "Set": {
@@ -386,30 +309,18 @@ function copy_other(value, proto, copies) {
 		const result = new Set()
 		copies.set(value, result)
 		if (depth > limit) {
-			later(
-				() => copy_set(result, set, copies, proto)
-			)
+			later(() => copy_set(result, set, copies, proto))
 		} else {
 			copy_set(result, set, copies, proto)
 		}
 		return result
 	}
 	case "String":
-		clone = adopt(
-			Object(
-				String.prototype.valueOf.call(value)
-			),
-			proto
-		)
+		clone = adopt(Object(String.prototype.valueOf.call(value)), proto)
 		copies.set(value, clone)
 		return clone
 	case "Symbol":
-		clone = adopt(
-			Object(
-				Symbol.prototype.valueOf.call(value)
-			),
-			proto
-		)
+		clone = adopt(Object(Symbol.prototype.valueOf.call(value)), proto)
 		break
 	case "TypedArray": {
 		const view = copy_view(
@@ -447,12 +358,7 @@ function copy_set(clone, value, copies, proto) {
 				: item
 		)
 	}
-	assign(
-		adopt(clone, proto),
-		value,
-		copies,
-		false
-	)
+	assign(adopt(clone, proto), value, copies, false)
 }
 /**
  * @param {ArrayBufferView} value

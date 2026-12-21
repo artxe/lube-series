@@ -50,20 +50,10 @@ function push_cases(keyword, valid, invalid) {
 		    ${keyword} { fff, ggg, hhh, iii, jjj, kkk, lll } from 'module/2'
 			`,
 			errors: [
-				{
-					column: 4,
-					line: 3,
-					messageId: "semicolon"
-				},
-				{
-					column: 7,
-					line: 4,
-					messageId: "multiline"
-				}
+				{ column: 4, line: 3, messageId: "semicolon" },
+				{ column: 7, line: 4, messageId: "multiline" }
 			],
-			options: [
-				{ maxLength: 10, semicolon: true }
-			],
+			options: [ { maxLength: 10, semicolon: true } ],
 			output: `
 
 			${keyword} { a, b as c, d } from 'module';
@@ -85,20 +75,10 @@ function push_cases(keyword, valid, invalid) {
 		    ${keyword} { fff, ggg, hhh, iii, jjj, kkk, lll } from 'module/2'
 			`,
 			errors: [
-				{
-					column: 4,
-					line: 3,
-					messageId: "no_semicolon"
-				},
-				{
-					column: 7,
-					line: 4,
-					messageId: "multiline"
-				}
+				{ column: 4, line: 3, messageId: "no_semicolon" },
+				{ column: 7, line: 4, messageId: "multiline" }
 			],
-			options: [
-				{ indent: "  ", maxLength: 10 }
-			],
+			options: [ { indent: "  ", maxLength: 10 } ],
 			output: `
 
 			${keyword} { a, b as c, d } from 'module'

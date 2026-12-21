@@ -1,26 +1,11 @@
 /** @import { SocketLoop, SocketSetup } from "../../private.js" */
-import {
-	CancelError,
-	NetworkError,
-	SocketError,
-	TimeoutError
-} from "../errors.js"
+import { CancelError, NetworkError, SocketError, TimeoutError } from "../errors.js"
 import { check_options } from "../options.js"
-import {
-	clamp_delay,
-	link_signal,
-	noop,
-	on_abort
-} from "../signal.js"
-import {
-	check_reconnect,
-	get_reconnect_wait
-} from "./retry.js"
+import { clamp_delay, link_signal, noop, on_abort } from "../signal.js"
+import { check_reconnect, get_reconnect_wait } from "./retry.js"
 const first_failures = 5
 const stable_delay = 5000
-const reconnect_codes = new Set(
-	[ 1001, 1011, 1012, 1013, 1014 ]
-)
+const reconnect_codes = new Set([ 1001, 1011, 1012, 1013, 1014 ])
 /**
  * @param {import("../../public.js").SocketOptions<unknown>} options
  * @returns {void}
@@ -45,31 +30,18 @@ function check_socket_options(options) {
 	)
 	const { as, heartbeat, limit, outbox } = options
 	if (as != null && as != "json" && as != "text") {
-		throw TypeError(
-			"The as of ws() must be \"json\" or \"text\""
-		)
+		throw TypeError("The as of ws() must be \"json\" or \"text\"")
 	}
 	if (limit != null && !(limit === Infinity || Number.isInteger(limit) && limit >= 1)) {
-		throw TypeError(
-			"The limit of ws() must be a positive integer or Infinity"
-		)
+		throw TypeError("The limit of ws() must be a positive integer or Infinity")
 	}
 	if (outbox != null && !(outbox === Infinity || Number.isInteger(outbox) && outbox >= 0)) {
-		throw TypeError(
-			"The outbox of ws() must be a non-negative integer or Infinity"
-		)
+		throw TypeError("The outbox of ws() must be a non-negative integer or Infinity")
 	}
 	if (heartbeat != null) {
-		check_options(
-			heartbeat,
-			[ "interval", "message", "timeout" ],
-			"ws",
-			"heartbeat."
-		)
+		check_options(heartbeat, [ "interval", "message", "timeout" ], "ws", "heartbeat.")
 		if (!(typeof heartbeat.interval == "number" && heartbeat.interval > 0)) {
-			throw TypeError(
-				"The heartbeat interval of ws() must be positive milliseconds"
-			)
+			throw TypeError("The heartbeat interval of ws() must be positive milliseconds")
 		}
 	}
 	check_reconnect(options.reconnect, "ws")
@@ -142,13 +114,7 @@ export function open_socket(setup) {
 		/** @returns {AsyncIterableIterator<unknown>} */
 		[Symbol.asyncIterator]() {
 			/** @type {SocketLoop} */
-			const loop = {
-				buffer: [],
-				ended: closed.signal.aborted,
-				error: void 0,
-				head: 0,
-				wake: void 0
-			}
+			const loop = { buffer: [], ended: closed.signal.aborted, error: void 0, head: 0, wake: void 0 }
 			let finished = false
 			let started = false
 			return {
@@ -230,9 +196,7 @@ export function open_socket(setup) {
 		 * @param {unknown} reason
 		 * @returns {void}
 		 */
-		cancel: reason => closed.abort(
-			new CancelError(reason ?? "Cancelled", summary)
-		),
+		cancel: reason => closed.abort(new CancelError(reason ?? "Cancelled", summary)),
 		/**
 		 * @param {unknown} data
 		 * @returns {boolean}
@@ -268,13 +232,7 @@ export function open_socket(setup) {
 	async function connect(id) {
 		const timeout = setup.timeout
 		if (timeout) {
-			timer = setTimeout(
-				() => lose(
-					id,
-					new TimeoutError(timeout, summary)
-				),
-				clamp_delay(timeout)
-			)
+			timer = setTimeout(() => lose(id, new TimeoutError(timeout, summary)), clamp_delay(timeout))
 		}
 		try {
 			const { redacted, url } = await setup.url()
@@ -291,16 +249,12 @@ export function open_socket(setup) {
 					open(id)
 				}
 			}
-			socket.onmessage = (
-				/** @type {MessageEvent} */ event
-			) => {
+			socket.onmessage = (/** @type {MessageEvent} */ event) => {
 				if (id == generation) {
 					receive(event.data)
 				}
 			}
-			socket.onclose = (
-				/** @type {CloseEvent} */ event
-			) => {
+			socket.onclose = (/** @type {CloseEvent} */ event) => {
 				if (id != generation) {
 					return
 				}
@@ -311,10 +265,7 @@ export function open_socket(setup) {
 					lose(
 						generation,
 						event.code == 1005 || event.code == 1006
-							? new NetworkError(
-								new SocketError(event.code, event.reason, summary),
-								summary
-							)
+							? new NetworkError(new SocketError(event.code, event.reason, summary), summary)
 							: new SocketError(event.code, event.reason, summary)
 					)
 				}
@@ -350,9 +301,7 @@ export function open_socket(setup) {
 		detach()
 		failures = 0
 		outbox = []
-		set_status(
-			closed.signal.aborted ? "closed" : "idle"
-		)
+		set_status(closed.signal.aborted ? "closed" : "idle")
 		for (const loop of loops) {
 			loop.ended = true
 			loop.error = failed ? { value: error } : void 0
@@ -429,13 +378,7 @@ export function open_socket(setup) {
 				write(ping)
 				const timeout = heartbeat.timeout
 				if (timeout && !silence_timer) {
-					silence_timer = setTimeout(
-						() => lose(
-							id,
-							new TimeoutError(timeout, summary)
-						),
-						clamp_delay(timeout)
-					)
+					silence_timer = setTimeout(() => lose(id, new TimeoutError(timeout, summary)), clamp_delay(timeout))
 				}
 			},
 			clamp_delay(heartbeat.interval)
@@ -514,9 +457,7 @@ export function open_socket(setup) {
 	 * @returns {void}
 	 */
 	function write(payload) {
-		current?.send(
-			/** @type {never} */(payload)/**/
-		)
+		current?.send(/** @type {never} */(payload)/**/)
 	}
 }
 /**
