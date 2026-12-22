@@ -8,18 +8,7 @@ const BIG_CHARACTERS = 16000
 const BIG_TODO_RANGE = 4000
 const DEFAULT_LIMIT = 2000
 const TODO_FILE = /^TODO.*\.md$/i
-const WHOLE = new Set(
-	[
-		".gif",
-		".ipynb",
-		".jpeg",
-		".jpg",
-		".pdf",
-		".png",
-		".svg",
-		".webp"
-	]
-)
+const WHOLE = new Set([ ".gif", ".ipynb", ".jpeg", ".jpg", ".pdf", ".png", ".svg", ".webp" ])
 /**
  * @param {string} input the hook's JSON from stdin
  * @returns {string} the hook's answer, empty when the read may go ahead

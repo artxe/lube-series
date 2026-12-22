@@ -1,11 +1,4 @@
-import {
-	closeSync,
-	existsSync,
-	fstatSync,
-	openSync,
-	readFileSync,
-	readSync
-} from "node:fs"
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync } from "node:fs"
 import { basename, dirname, join } from "node:path"
 import { pathToFileURL } from "node:url"
 const FLOOR_MAIN = 70000
@@ -16,17 +9,7 @@ const PART_EXEMPT = /^(Full check|Notes for \.claude)/
 const LIMIT_STOP = 120000
 const LIMIT_HARD = 150000
 const TAIL_BYTES = 262144
-const EXPLORE = new Set(
-	[
-		"Read",
-		"Grep",
-		"Glob",
-		"Agent",
-		"Task",
-		"WebFetch",
-		"WebSearch"
-	]
-)
+const EXPLORE = new Set([ "Read", "Grep", "Glob", "Agent", "Task", "WebFetch", "WebSearch" ])
 const GIT_COMMAND = /^(git |node \.tmp\/in\.js \S+ git )/
 const MAX_LINES = 4
 const TODO_FILE = /^TODO.*\.md$/i
@@ -77,9 +60,7 @@ export function answer(input) {
 			)
 		}
 		if (tool.run_in_background === true) {
-			return deny(
-				"Subagents run in the foreground: set run_in_background to false (models.md)."
-			)
+			return deny("Subagents run in the foreground: set run_in_background to false (models.md).")
 		}
 		if (!hook.agent_id && !PART_EXEMPT.test(String(tool.description ?? ""))) {
 			const size = context_size(hook.transcript_path)
@@ -101,10 +82,7 @@ export function answer(input) {
 		return ""
 	}
 	const size = context_size(hook.transcript_path)
-	const limit = Math.max(
-		FLOOR_MAIN,
-		start_size(hook.transcript_path) + ROOM_MAIN
-	)
+	const limit = Math.max(FLOOR_MAIN, start_size(hook.transcript_path) + ROOM_MAIN)
 	if (size > limit) {
 		return deny(
 			`Context is ${size} tokens (past ${limit}: start ${start_size(hook.transcript_path)} + ${ROOM_MAIN}, ${FLOOR_MAIN} at least): the main session edits nothing itself now; hand this edit to a haiku subagent with the exact file, old and new text (models.md).`
@@ -202,9 +180,7 @@ function start_size(path) {
 		const fd = openSync(path, "r")
 		let text
 		try {
-			const buffer = Buffer.alloc(
-				Math.min(TAIL_BYTES, fstatSync(fd).size)
-			)
+			const buffer = Buffer.alloc(Math.min(TAIL_BYTES, fstatSync(fd).size))
 			readSync(fd, buffer, 0, buffer.length, 0)
 			text = buffer.toString("utf8")
 		} finally {
@@ -271,9 +247,7 @@ function subagent_stop(hook) {
 	const tool = hook.tool_input ?? {}
 	if (size <= LIMIT_HARD) {
 		return EXPLORE.has(name)
-			? deny(
-				stop_message(size, "no new reading")
-			)
+			? deny(stop_message(size, "no new reading"))
 			: ""
 	}
 	if (name == "Bash" || name == "PowerShell") {
@@ -286,10 +260,7 @@ function subagent_stop(hook) {
 		}
 	}
 	return deny(
-		stop_message(
-			size,
-			"only the git commit, the TODO.md note and the report are left"
-		)
+		stop_message(size, "only the git commit, the TODO.md note and the report are left")
 	)
 }
 if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {

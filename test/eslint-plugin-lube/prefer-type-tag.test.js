@@ -20,10 +20,10 @@ new RuleTester(
 	{
 		invalid: [
 			{
-				code: "export const own = /** @type {string[]} */(JSON.parse(\"[]\"))/**/",
+				code: "export const own = /** @type {string[]} */([])/**/",
 				errors: [ { messageId: "tag" } ],
 				filename,
-				output: "/** @type {string[]} */\nexport const own = JSON.parse(\"[]\")"
+				output: "/** @type {string[]} */\nexport const own = []"
 			},
 			{
 				code: "export function f() {\r\n\tconst a = /** @type {number} */(1)\r\n\treturn a\r\n}",
@@ -74,6 +74,11 @@ new RuleTester(
 				filename
 			},
 			{ code: "export const units = /** @type {const} */([ \"a\" ])/**/", filename },
+			{
+				code: "export const own = /** @type {string[]} */(JSON.parse(\"[]\"))/**/",
+				filename
+			},
+			{ code: "export const own = /** @type {string[]} */(missing())/**/", filename },
 			{
 				code: "export const value = /** @type {string} */(/** @type {unknown} */(1))/**/",
 				filename

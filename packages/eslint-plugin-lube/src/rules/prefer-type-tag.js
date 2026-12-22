@@ -1,3 +1,4 @@
+const any_flag = 1
 const const_regex = /@type\s*\{\s*const\s*\}/
 const directive_regex = /^\s*(?:eslint-disable-next-line\b|@ts-(?:expect-error|ignore)\b)/
 const line_terminator_regex = /\r\n|[\n\r\p{Zl}\p{Zp}]/u
@@ -56,7 +57,7 @@ export default {
 				const type = checker.getTypeAtLocation(cast)
 				const value_type = checker.getTypeAtLocation(cast.expression)
 				if (
-					!checker.isTypeAssignableTo(value_type, type)
+					value_type.flags & any_flag || !checker.isTypeAssignableTo(value_type, type)
 						|| type.isUnion() && !checker.isTypeAssignableTo(type, value_type)
 				) {
 					return

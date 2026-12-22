@@ -36,17 +36,8 @@ const LIMIT_MAIN = 100000
 const LIMIT_SUBAGENT = 120000
 const LINE_BREAK = /\r?\n/
 const MAX_LISTED = 10
-const EDITS = new Set(
-	[ "Edit", "NotebookEdit", "Write" ]
-)
-const READ_ONLY_TYPES = new Set(
-	[
-		"Explore",
-		"Plan",
-		"claude-code-guide",
-		"web-fetch"
-	]
-)
+const EDITS = new Set([ "Edit", "NotebookEdit", "Write" ])
+const READ_ONLY_TYPES = new Set([ "Explore", "Plan", "claude-code-guide", "web-fetch" ])
 const TOOLS_LINE = /^tools:(.*)$/m
 const WRITING_TOOL = /\b(?:Edit|Write)\b/
 /**
@@ -66,10 +57,7 @@ export function answer(input, project) {
 		return ""
 	}
 	const subagent = hook.hook_event_name == "SubagentStop"
-	if (subagent && read_only(
-		hook.agent_type,
-		project ?? process.env.CLAUDE_PROJECT_DIR ?? hook.cwd
-	)) {
+	if (subagent && read_only(hook.agent_type, project ?? process.env.CLAUDE_PROJECT_DIR ?? hook.cwd)) {
 		return ""
 	}
 	const path = subagent ? hook.agent_transcript_path : hook.transcript_path
@@ -85,9 +73,7 @@ export function answer(input, project) {
 	}
 	const listed = all.slice(0, MAX_LISTED).map(line => `- ${line}`)
 	if (all.length > MAX_LISTED) {
-		listed.push(
-			`- and ${all.length - MAX_LISTED} more`
-		)
+		listed.push(`- and ${all.length - MAX_LISTED} more`)
 	}
 	const notes = "add under `## Notes for .claude/` in TODO.md (create the section at its end if missing) the change to a rule or guard script that would prevent it next time: the file and the text, committed with this turn's work. Do not redo or undo work for this, and read nothing for it beyond a Grep for that section."
 	const reason = subagent
@@ -124,10 +110,7 @@ export function findings(entries, subagent) {
 		if (entry.type == "user") {
 			for (const part of parts(entry)) {
 				if (part.type == "tool_result") {
-					results.set(
-						part.tool_use_id,
-						{ entry, part }
-					)
+					results.set(part.tool_use_id, { entry, part })
 				}
 			}
 		}
@@ -170,9 +153,7 @@ export function findings(entries, subagent) {
 					reads.clear()
 				}
 				if (EDITS.has(name)) {
-					const edited_path = normal(
-						input.file_path ?? input.notebook_path
-					)
+					const edited_path = normal(input.file_path ?? input.notebook_path)
 					reads.delete(edited_path)
 					changed.add(edited_path)
 				}
@@ -192,10 +173,7 @@ export function findings(entries, subagent) {
 								`Read of ${input.file_path} (${range == ":" ? "whole file" : `offset:limit ${range}`}) repeats an earlier read with no change in between: keep what you read in mind, or Grep then read with offset and limit.`
 							)
 						}
-						seen.set(
-							range,
-							Date.parse(entry.timestamp ?? "")
-						)
+						seen.set(range, Date.parse(entry.timestamp ?? ""))
 						reads.set(path, seen)
 						if (in_turn && range == ":" && file.totalLines > BIG_READ) {
 							big_reads.add(id)
@@ -221,19 +199,13 @@ export function findings(entries, subagent) {
 							`Edit of ${input.file_path} undid an earlier edit this turn: that change was a guess (verify.md).`
 						)
 					}
-					earlier.push(
-						{ ...input, fails: test_fails }
-					)
+					earlier.push({ ...input, fails: test_fails })
 					edited.set(path, earlier)
 				}
 				if (in_turn && (name == "Bash" || name == "PowerShell") && result?.part.is_error && TEST_RUN.test(String(input.command))) {
 					test_fails += 1
 				}
-				if (in_turn && result?.part.is_error && !((name == "Bash" || name == "PowerShell") && by_design(
-					String(input.command),
-					result.part.content,
-					changed
-				))) {
+				if (in_turn && result?.part.is_error && !((name == "Bash" || name == "PowerShell") && by_design(String(input.command), result.part.content, changed))) {
 					failures += 1
 					const key = `${name} ${JSON.stringify(input)}`
 					const last = errored.get(key)
@@ -244,14 +216,7 @@ export function findings(entries, subagent) {
 						)
 					}
 					const count = (last?.count ?? 0) + 1
-					errored.set(
-						key,
-						{
-							count,
-							edits: edit_count,
-							first: last?.first ?? edit_count
-						}
-					)
+					errored.set(key, { count, edits: edit_count, first: last?.first ?? edit_count })
 					if (
 						count >= FAILED_FIXES && (name == "Bash" || name == "PowerShell") && edit_count > (last?.first ?? edit_count) && !reported.has(`fix ${key}`)
 					) {
@@ -291,17 +256,13 @@ export function findings(entries, subagent) {
 			}
 			if (index >= turn) {
 				const text = parts(entry).filter(part => part.type == "text")
-					.map(
-						part => String(part.text ?? "")
-					)
+					.map(part => String(part.text ?? ""))
 					.join("")
 				if (text.trim() != "") {
 					last_text = text
 				}
 				if ((crossed >= 0 || (entry.message?.usage && prompt_size(entry) > limit)) && parts(entry).some(
-					part => part.type == "tool_use" && (part.name == "Agent" || part.name == "Task") && !/^(Full check|Notes for \.claude)/.test(
-						String(part.input?.description ?? "")
-					)
+					part => part.type == "tool_use" && (part.name == "Agent" || part.name == "Task") && !/^(Full check|Notes for \.claude)/.test(String(part.input?.description ?? ""))
 				)) {
 					started_after = true
 				}
@@ -343,9 +304,7 @@ function is_prompt(entry) {
 		return true
 	}
 	const all = parts(entry)
-	return all.some(part => part.type == "text") && !all.some(
-		part => part.type == "tool_result"
-	)
+	return all.some(part => part.type == "text") && !all.some(part => part.type == "tool_result")
 }
 /**
  * @param {unknown} path
@@ -406,15 +365,7 @@ function read_only(agent_type, project) {
 		return false
 	}
 	try {
-		const file = readFileSync(
-			join(
-				project,
-				".claude",
-				"agents",
-				`${agent_type}.md`
-			),
-			"utf8"
-		)
+		const file = readFileSync(join(project, ".claude", "agents", `${agent_type}.md`), "utf8")
 		const tools = TOOLS_LINE.exec(file)
 		return tools != null && !WRITING_TOOL.test(tools[1] ?? "")
 	} catch {
@@ -431,9 +382,7 @@ function result_text(part) {
 		return content
 	}
 	return Array.isArray(content)
-		? content.map(
-			item => typeof item?.text == "string" ? item.text : ""
-		).join("")
+		? content.map(item => typeof item?.text == "string" ? item.text : "").join("")
 		: ""
 }
 if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {

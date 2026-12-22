@@ -1,20 +1,7 @@
 import { spawn, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import {
-	existsSync,
-	mkdirSync,
-	readFileSync,
-	readdirSync,
-	rmSync,
-	statSync,
-	writeFileSync
-} from "node:fs"
-import {
-	availableParallelism,
-	freemem,
-	homedir,
-	totalmem
-} from "node:os"
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { availableParallelism, freemem, homedir, totalmem } from "node:os"
 import { basename, dirname, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 const WORKTREE_ROOT = /\/(?:\.tmp\/wt|\.claude\/worktrees)\/[^/]+$/
@@ -29,13 +16,7 @@ export const WORD = /[^\s,;]+/g
 export const ITEM = /^- (\[[^\]]+\])\s*((?:(?:after|apart)\s[^:]*:\s*)*)(.*)$/
 const DIR_FLAG = "--dir"
 const TODO_FLAG = "--todo"
-const KINDS = [
-	"part",
-	"browser",
-	"comfy",
-	"alone",
-	"note"
-]
+const KINDS = [ "part", "browser", "comfy", "alone", "note" ]
 const GRACE_MS = 60 * 60 * 1000
 const YOUNG_MS = 30 * 60 * 1000
 const NOTE_GRACE_MS = 2 * 60 * 60 * 1000
@@ -76,9 +57,7 @@ export const SLOT_KINDS = /** @type {Record<string, Weight>} */({
  * @returns {string[]} the ids the item says it is apart from
  */
 export function apart_of(text, id) {
-	const line = text.split(/\r?\n/).find(
-		each => each.startsWith(`- [${id}]`)
-	)
+	const line = text.split(/\r?\n/).find(each => each.startsWith(`- [${id}]`))
 	const match = line ? ITEM.exec(line) : null
 	return APART.exec(match?.[2] ?? "")?.[1]?.match(WORD) ?? []
 }
@@ -118,101 +97,46 @@ export function caps_of(text) {
  * @returns {{ ok: true, took_over?: string } | { ok: false, reason: string }} whether the claim was made, and why not
  */
 export function claim(id, worktree, options = {}) {
-	const {
-		apart = [],
-		caps = {},
-		dir = CLAIMS_DIR,
-		kind = "part",
-		now = Date.now()
-	} = options
+	const { apart = [], caps = {}, dir = CLAIMS_DIR, kind = "part", now = Date.now() } = options
 	const unlock = lock(dir)
 	try {
 		const claims = read_claims(dir, now)
 		const own = claims.get(id)
 		if (own && !own.cut_off) {
-			return {
-				ok: false,
-				reason: `taken by ${own.worktree} since ${own.at}`
-			}
+			return { ok: false, reason: `taken by ${own.worktree} since ${own.at}` }
 		}
 		/** @type {[string, { worktree: string, at: string, cut_off: boolean, kind: string, apart: string[] }][]} */
 		const live = [ ...claims ].filter(([ , info ]) => !info.cut_off)
 		for (const [ other, info ] of live) {
 			if (other != id && (apart.includes(other) || info.apart.includes(id))) {
-				return {
-					ok: false,
-					reason: `apart from working ${other}`
-				}
+				return { ok: false, reason: `apart from working ${other}` }
 			}
 		}
-		const counted = live.filter(
-			([ , info ]) => info.kind != "note"
-		)
-		if (kind != "note" && counted.some(
-			([ , info ]) => info.kind == "alone"
-		)) {
-			return {
-				ok: false,
-				reason: "an alone claim is running"
-			}
+		const counted = live.filter(([ , info ]) => info.kind != "note")
+		if (kind != "note" && counted.some(([ , info ]) => info.kind == "alone")) {
+			return { ok: false, reason: "an alone claim is running" }
 		}
 		if (kind == "alone" && counted.length) {
-			return {
-				ok: false,
-				reason: "alone needs nothing else running"
-			}
+			return { ok: false, reason: "alone needs nothing else running" }
 		}
-		if (kind == "alone" && read_slots(
-			dir,
-			now,
-			options.alive ?? pid_alive
-		).some(
-			file => file.state != "waiting"
-		)) {
-			return {
-				ok: false,
-				reason: "a run slot is held"
-			}
+		if (kind == "alone" && read_slots(dir, now, options.alive ?? pid_alive).some(file => file.state != "waiting")) {
+			return { ok: false, reason: "a run slot is held" }
 		}
 		if (kind != "note" && caps.total !== undefined && counted.length >= caps.total) {
-			return {
-				ok: false,
-				reason: `${caps.total} parts already run`
-			}
+			return { ok: false, reason: `${caps.total} parts already run` }
 		}
-		if (kind == "browser" && caps.browser !== undefined && counted.filter(
-			([ , info ]) => info.kind == "browser"
-		).length >= caps.browser) {
-			return {
-				ok: false,
-				reason: `${caps.browser} browser parts already run`
-			}
+		if (kind == "browser" && caps.browser !== undefined && counted.filter(([ , info ]) => info.kind == "browser").length >= caps.browser) {
+			return { ok: false, reason: `${caps.browser} browser parts already run` }
 		}
-		if (kind == "comfy" && caps.comfy !== undefined && counted.filter(
-			([ , info ]) => info.kind == "comfy"
-		).length >= caps.comfy) {
-			return {
-				ok: false,
-				reason: `${caps.comfy} comfy jobs already run`
-			}
+		if (kind == "comfy" && caps.comfy !== undefined && counted.filter(([ , info ]) => info.kind == "comfy").length >= caps.comfy) {
+			return { ok: false, reason: `${caps.comfy} comfy jobs already run` }
 		}
 		writeFileSync(
 			`${dir}/${id}.json`,
-			JSON.stringify(
-				{
-					apart,
-					at: new Date(now).toISOString(),
-					id,
-					kind,
-					worktree
-				}
-			)
+			JSON.stringify({ apart, at: new Date(now).toISOString(), id, kind, worktree })
 		)
 		return own
-			? {
-				ok: true,
-				took_over: own.worktree
-			}
+			? { ok: true, took_over: own.worktree }
 			: { ok: true }
 	} finally {
 		unlock()
@@ -249,16 +173,7 @@ export function claim_pairs(pairs, todo_text, options = {}) {
 				id,
 				result: why
 					? { ok: false, reason: why }
-					: claim(
-						id,
-						worktree,
-						{
-							...options,
-							apart: apart_of(todo_text, id),
-							caps,
-							kind
-						}
-					)
+					: claim(id, worktree, { ...options, apart: apart_of(todo_text, id), caps, kind })
 			}
 		}
 	)
@@ -274,13 +189,9 @@ export function claim_refusal(todo_text, id, worktree, kind) {
 	if (worktree != "-" && !is_worktree_path(worktree)) {
 		return `worktree ${worktree} is neither - nor a path under .tmp/wt/ or .claude/worktrees/`
 	}
-	const own = basename(
-		worktree.replace(BACKSLASH, "/")
-	) == id
+	const own = basename(worktree.replace(BACKSLASH, "/")) == id
 	const answers_item = kind == "note" || worktree == "-" || own || UNTRACKED_IDS.includes(id)
-	if (todo_text && !answers_item && !todo_text.split(/\r?\n/).some(
-		each => each.startsWith(`- [${id}]`)
-	)) {
+	if (todo_text && !answers_item && !todo_text.split(/\r?\n/).some(each => each.startsWith(`- [${id}]`))) {
 		return "done or gone"
 	}
 	return null
@@ -297,14 +208,7 @@ function is_idle(worktree, now) {
 		if (!match) {
 			return false
 		}
-		return now - statSync(
-			resolve(
-				ROOT,
-				worktree,
-				match[1] ?? "",
-				"logs/HEAD"
-			)
-		).mtimeMs > IDLE_MS
+		return now - statSync(resolve(ROOT, worktree, match[1] ?? "", "logs/HEAD")).mtimeMs > IDLE_MS
 	} catch {
 		return false
 	}
@@ -314,9 +218,7 @@ function is_idle(worktree, now) {
  * @returns {boolean} whether it is a path under .tmp/wt/ or .claude/worktrees/, the only kind whose absence marks a claim cut off
  */
 function is_worktree_path(worktree) {
-	return WORKTREE_PATH.test(
-		worktree.replace(BACKSLASH, "/")
-	)
+	return WORKTREE_PATH.test(worktree.replace(BACKSLASH, "/"))
 }
 /**
  * @param {string} dir the claims folder
@@ -329,10 +231,7 @@ function lock(dir) {
 	for (;;) {
 		try {
 			mkdirSync(path)
-			return () => rmSync(
-				path,
-				{ force: true, recursive: true }
-			)
+			return () => rmSync(path, { force: true, recursive: true })
 		} catch (error) {
 			if (/** @type {NodeJS.ErrnoException} */(error)/**/.code != "EEXIST") {
 				throw error
@@ -340,26 +239,16 @@ function lock(dir) {
 		}
 		try {
 			if (Date.now() - statSync(path).mtimeMs > LOCK_STALE_MS) {
-				rmSync(
-					path,
-					{ force: true, recursive: true }
-				)
+				rmSync(path, { force: true, recursive: true })
 				continue
 			}
 		} catch {
 			continue
 		}
 		if (Date.now() - start > LOCK_WAIT_MS) {
-			throw new Error(
-				`claims lock ${path} stayed held`
-			)
+			throw new Error(`claims lock ${path} stayed held`)
 		}
-		Atomics.wait(
-			new Int32Array(new SharedArrayBuffer(4)),
-			0,
-			0,
-			50
-		)
+		Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)
 	}
 }
 /**
@@ -373,9 +262,7 @@ export function mark_for(id, apart, claims) {
 	if (own) {
 		return own.cut_off ? ` (cut off: ${own.worktree} gone)` : ` (working: ${own.worktree})`
 	}
-	const partner = apart.find(
-		other => claims.get(other)?.cut_off === false
-	)
+	const partner = apart.find(other => claims.get(other)?.cut_off === false)
 	return partner ? ` (apart from working ${partner})` : ""
 }
 /**
@@ -384,10 +271,7 @@ export function mark_for(id, apart, claims) {
  * @returns {number} whole minutes since the claim
  */
 export function minutes_since(at, now = Date.now()) {
-	return Math.max(
-		0,
-		Math.floor((now - Date.parse(at)) / 60000)
-	)
+	return Math.max(0, Math.floor((now - Date.parse(at)) / 60000))
 }
 /**
  * @param {string[]} args the pair arguments, each id:worktree or id:worktree:kind
@@ -402,11 +286,7 @@ export function parse_pairs(args) {
 			const last = rest.lastIndexOf(":")
 			const kind = last >= 0 ? rest.slice(last + 1) : "part"
 			return KINDS.includes(kind) && last >= 0
-				? {
-					id,
-					kind,
-					worktree: rest.slice(0, last)
-				}
+				? { id, kind, worktree: rest.slice(0, last) }
 				: { id, kind: "part", worktree: rest }
 		}
 	)
@@ -439,16 +319,9 @@ export function prune_claims(todo_text, dir = CLAIMS_DIR) {
 	}
 	const lines = todo_text.split(/\r?\n/)
 	for (const [ id, info ] of read_claims(dir)) {
-		const own = basename(
-			info.worktree.replace(BACKSLASH, "/")
-		) == id
-		if (!own && !UNTRACKED_IDS.includes(id) && !lines.some(
-			each => each.startsWith(`- [${id}]`)
-		)) {
-			rmSync(
-				`${dir}/${id}.json`,
-				{ force: true }
-			)
+		const own = basename(info.worktree.replace(BACKSLASH, "/")) == id
+		if (!own && !UNTRACKED_IDS.includes(id) && !lines.some(each => each.startsWith(`- [${id}]`))) {
+			rmSync(`${dir}/${id}.json`, { force: true })
 			removed.push(id)
 		}
 	}
@@ -459,10 +332,7 @@ export function prune_claims(todo_text, dir = CLAIMS_DIR) {
  * @param {number} now the clock
  * @returns {Map<string, { worktree: string, at: string, cut_off: boolean, kind: string, apart: string[] }>} each claimed id with its worktree, time, kind and whether it is cut off (worktree gone for an hour or idle in git for six hours, or a - claim older than two hours)
  */
-export function read_claims(
-	dir = CLAIMS_DIR,
-	now = Date.now()
-) {
+export function read_claims(dir = CLAIMS_DIR, now = Date.now()) {
 	/** @type {Map<string, { worktree: string, at: string, cut_off: boolean, kind: string, apart: string[] }>} */
 	const claims = new Map()
 	if (!existsSync(dir)) {
@@ -470,9 +340,7 @@ export function read_claims(
 	}
 	for (const name of readdirSync(dir)) {
 		if (JSON_FILE.test(name)) {
-			const data = JSON.parse(
-				readFileSync(`${dir}/${name}`, "utf8")
-			)
+			const data = JSON.parse(readFileSync(`${dir}/${name}`, "utf8"))
 			const worktree = String(data.worktree)
 			const at = String(data.at)
 			claims.set(
@@ -497,11 +365,7 @@ export function read_claims(
  * @param {(pid: number) => boolean} alive whether a process lives
  * @returns {SlotFile[]} the tickets in the slots folder; a held one whose processes are dead, a ready one past 90 s and a waiting one not asked for in 240 s are deleted
  */
-export function read_slots(
-	folder = SLOTS_HOME,
-	now = Date.now(),
-	alive = pid_alive
-) {
+export function read_slots(folder = SLOTS_HOME, now = Date.now(), alive = pid_alive) {
 	/** @type {SlotFile[]} */
 	const files = []
 	if (!existsSync(folder)) {
@@ -512,9 +376,7 @@ export function read_slots(
 			/** @type {SlotFile} */
 			let file
 			try {
-				const data = JSON.parse(
-					readFileSync(`${folder}/${name}`, "utf8")
-				)
+				const data = JSON.parse(readFileSync(`${folder}/${name}`, "utf8"))
 				file = {
 					at: Number(data.at),
 					command: String(data.command ?? ""),
@@ -535,10 +397,7 @@ export function read_slots(
 					? now - file.ready_at > READY_MS
 					: now - file.seen > WAITING_MS
 			if (dead) {
-				rmSync(
-					`${folder}/${name}`,
-					{ force: true }
-				)
+				rmSync(`${folder}/${name}`, { force: true })
 			} else {
 				files.push(file)
 			}
@@ -561,10 +420,7 @@ export function release(id, dir = CLAIMS_DIR, options = {}) {
 			reason: `${id} is held by ${own.worktree}, claimed ${minutes_since(own.at, now)} minutes ago: name its worktree to release it`
 		}
 	}
-	rmSync(
-		`${dir}/${id}.json`,
-		{ force: true }
-	)
+	rmSync(`${dir}/${id}.json`, { force: true })
 	return { ok: true }
 }
 /**
@@ -576,33 +432,20 @@ export function release_all(args, dir = CLAIMS_DIR) {
 	const [ first = "", second = "" ] = args
 	const old_pair = args.length == 2 && !first.includes(":") && /[/\\]/.test(second)
 	const pairs = old_pair
-		? [
-			{ id: first, worktree: second }
-		]
+		? [ { id: first, worktree: second } ]
 		: args.map(
 			each => {
 				const at = each.indexOf(":")
 				return at < 0
 					? { id: each, worktree: undefined }
-					: {
-						id: each.slice(0, at),
-						worktree: each.slice(at + 1)
-					}
+					: { id: each.slice(0, at), worktree: each.slice(at + 1) }
 			}
 		)
-	return pairs.map(
-		({ id, worktree }) => ({
-			id,
-			result: release(id, dir, { worktree })
-		})
-	)
+	return pairs.map(({ id, worktree }) => ({ id, result: release(id, dir, { worktree }) }))
 }
 /** @returns {string} the repository root with forward slashes, from the script's own place (a worktree copy resolves to the main tree) */
 function repo_root() {
-	const here = resolve(
-		dirname(fileURLToPath(import.meta.url)),
-		"../.."
-	).replace(BACKSLASH, "/")
+	const here = resolve(dirname(fileURLToPath(import.meta.url)), "../..").replace(BACKSLASH, "/")
 	const cut = here.search(WORKTREE_ROOT)
 	return cut < 0 ? here : here.slice(0, cut)
 }
@@ -613,16 +456,10 @@ function repo_root() {
  */
 export function slot_budget(logical, total_gb) {
 	return {
-		cores: Math.max(
-			4,
-			Math.floor(logical * CORE_SHARE)
-		),
+		cores: Math.max(4, Math.floor(logical * CORE_SHARE)),
 		dgpu: 1,
 		igpu: 3,
-		ram: Math.max(
-			6,
-			Math.floor(total_gb - RESERVE_GB)
-		)
+		ram: Math.max(6, Math.floor(total_gb - RESERVE_GB))
 	}
 }
 /**
@@ -630,13 +467,7 @@ export function slot_budget(logical, total_gb) {
  * @returns {Weight} the budget of this PC with the keys the head's line `slots: cores N, ram N, igpu N, dgpu N` names replaced
  */
 export function slot_budget_of(text) {
-	return {
-		...slot_budget(
-			availableParallelism(),
-			totalmem() / GB
-		),
-		...slots_of(text)
-	}
+	return { ...slot_budget(availableParallelism(), totalmem() / GB), ...slots_of(text) }
 }
 /**
  * The tickets that get their slot now: oldest first, each fitting in what the held ones leave and in the free RAM; the
@@ -656,18 +487,13 @@ export function slot_grants(tickets, budget, free_gb) {
 	for (const each of tickets) {
 		if (each.held) {
 			any_held = true
-			take_weight(
-				left,
-				slot_weight(each.kind, budget)
-			)
+			take_weight(left, slot_weight(each.kind, budget))
 		}
 	}
 	const waiting = tickets.filter(each => !each.held).sort((a, b) => a.at - b.at)
 	for (const each of waiting) {
 		const weight = slot_weight(each.kind, budget)
-		if (SLOT_KEYS.every(
-			key => weight[key] <= left[key]
-		) && (!any_held || weight.ram <= free)) {
+		if (SLOT_KEYS.every(key => weight[key] <= left[key]) && (!any_held || weight.ram <= free)) {
 			granted.push(each.id)
 			take_weight(left, weight)
 			free -= weight.ram
@@ -686,9 +512,7 @@ export function slot_grants(tickets, budget, free_gb) {
  * @returns {string} an id the same command in the same folder gets again
  */
 function slot_id(kind, cwd, argv) {
-	return createHash("sha1").update(
-		JSON.stringify([ kind, cwd, argv ])
-	)
+	return createHash("sha1").update(JSON.stringify([ kind, cwd, argv ]))
 		.digest("hex")
 		.slice(0, 12)
 }
@@ -703,15 +527,7 @@ function slot_patch(id, slots, change) {
 	try {
 		const path = `${slots}/${id}.json`
 		if (existsSync(path)) {
-			writeFileSync(
-				path,
-				JSON.stringify(
-					{
-						...JSON.parse(readFileSync(path, "utf8")),
-						...change
-					}
-				)
-			)
+			writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, "utf8")), ...change }))
 		}
 	} finally {
 		unlock()
@@ -725,10 +541,7 @@ function slot_patch(id, slots, change) {
 export function slot_release(id, slots = SLOTS_HOME) {
 	const unlock = lock(slots)
 	try {
-		rmSync(
-			`${slots}/${id}.json`,
-			{ force: true }
-		)
+		rmSync(`${slots}/${id}.json`, { force: true })
 	} finally {
 		unlock()
 	}
@@ -763,21 +576,14 @@ export async function slot_run(kind, argv, options = {}) {
 		slots = SLOTS_HOME,
 		write = text => process.stdout.write(text)
 	} = options
-	const budget = options.budget ?? slot_budget(
-		availableParallelism(),
-		totalmem() / GB
-	)
+	const budget = options.budget ?? slot_budget(availableParallelism(), totalmem() / GB)
 	const [ program = "", ...args ] = argv
 	if (kind != "alone" && !SLOT_KINDS[kind]) {
-		write(
-			`no slot kind ${kind}: ${Object.keys(SLOT_KINDS).join(", ")}, alone\n`
-		)
+		write(`no slot kind ${kind}: ${Object.keys(SLOT_KINDS).join(", ")}, alone\n`)
 		return 2
 	}
 	if (!SLOT_PROGRAMS.includes(program)) {
-		write(
-			`a slot runs ${SLOT_PROGRAMS.join(", ")} only, not ${program}\n`
-		)
+		write(`a slot runs ${SLOT_PROGRAMS.join(", ")} only, not ${program}\n`)
 		return 2
 	}
 	const id = slot_id(kind, cwd, argv)
@@ -786,19 +592,7 @@ export async function slot_run(kind, argv, options = {}) {
 	/** @type {ReturnType<typeof slot_step>} */
 	let step
 	for (;;) {
-		step = slot_step(
-			id,
-			kind,
-			{
-				alive,
-				budget,
-				command,
-				dir,
-				free_gb: free_gb(),
-				now: now(),
-				slots
-			}
-		)
+		step = slot_step(id, kind, { alive, budget, command, dir, free_gb: free_gb(), now: now(), slots })
 		if (step.state != "waiting") {
 			break
 		}
@@ -811,19 +605,11 @@ export async function slot_run(kind, argv, options = {}) {
 		await sleep(POLL_MS)
 	}
 	if (now() - start > FAST_MS) {
-		slot_patch(
-			id,
-			slots,
-			{ ready_at: now(), state: "ready" }
-		)
-		write(
-			"slot ready: run the same command again\n"
-		)
+		slot_patch(id, slots, { ready_at: now(), state: "ready" })
+		write("slot ready: run the same command again\n")
 		return EXIT_AGAIN
 	}
-	const cores = String(
-		slot_weight(kind, budget).cores
-	)
+	const cores = String(slot_weight(kind, budget).cores)
 	try {
 		return await new Promise(
 			done => {
@@ -832,20 +618,12 @@ export async function slot_run(kind, argv, options = {}) {
 					args,
 					{
 						cwd,
-						env: {
-							...env,
-							ARTXE_SLOT_CORES: cores,
-							CARGO_BUILD_JOBS: cores
-						},
+						env: { ...env, ARTXE_SLOT_CORES: cores, CARGO_BUILD_JOBS: cores },
 						shell: SHELL_PROGRAMS.includes(program) && process.platform == "win32",
 						stdio: "inherit"
 					}
 				)
-				slot_patch(
-					id,
-					slots,
-					{ program: child.pid ?? 0 }
-				)
+				slot_patch(id, slots, { program: child.pid ?? 0 })
 				for (const signal of STOP_SIGNALS) {
 					process.on(signal, stop)
 				}
@@ -882,12 +660,7 @@ export async function slot_run(kind, argv, options = {}) {
 		slot_release(id, slots)
 	}
 }
-const STOP_SIGNALS = [
-	"SIGINT",
-	"SIGTERM",
-	"SIGHUP",
-	"SIGBREAK"
-]
+const STOP_SIGNALS = [ "SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK" ]
 /**
  * Ends a process and everything it started (on Windows npx's cmd.exe tree is not ended with it).
  * @param {number | undefined} pid the process
@@ -898,11 +671,7 @@ export function kill_tree(pid) {
 		return
 	}
 	if (process.platform == "win32") {
-		spawnSync(
-			"taskkill",
-			[ "/pid", String(pid), "/T", "/F" ],
-			{ stdio: "ignore" }
-		)
+		spawnSync("taskkill", [ "/pid", String(pid), "/T", "/F" ], { stdio: "ignore" })
 		return
 	}
 	try {
@@ -940,27 +709,14 @@ export function slot_step(id, kind, options = {}) {
 		slots = SLOTS_HOME,
 		wrapper = process.pid
 	} = options
-	const budget = options.budget ?? slot_budget(
-		availableParallelism(),
-		totalmem() / GB
-	)
+	const budget = options.budget ?? slot_budget(availableParallelism(), totalmem() / GB)
 	const free_gb = options.free_gb ?? freemem() / GB
 	slot_weight(kind, budget)
 	const unlock = lock(slots)
 	try {
 		const files = read_slots(slots, now, alive)
 		/** @type {SlotFile} */
-		const own = files.find(each => each.id == id) ?? {
-			at: now,
-			command,
-			id,
-			kind,
-			program: 0,
-			ready_at: 0,
-			seen: now,
-			state: "waiting",
-			wrapper
-		}
+		const own = files.find(each => each.id == id) ?? { at: now, command, id, kind, program: 0, ready_at: 0, seen: now, state: "waiting", wrapper }
 		if (!files.includes(own)) {
 			files.push(own)
 		}
@@ -971,25 +727,13 @@ export function slot_step(id, kind, options = {}) {
 		const claimed = []
 		for (const [ name, info ] of read_claims(dir, now)) {
 			if (!info.cut_off && (info.kind == "comfy" || info.kind == "alone")) {
-				claimed.push(
-					{
-						at: Date.parse(info.at),
-						held: true,
-						id: `claim:${name}`,
-						kind: info.kind
-					}
-				)
+				claimed.push({ at: Date.parse(info.at), held: true, id: `claim:${name}`, kind: info.kind })
 			}
 		}
 		const granted = slot_grants(
 			[
 				...files.map(
-					each => ({
-						at: each.at,
-						held: each.state != "waiting",
-						id: each.id,
-						kind: each.kind
-					})
+					each => ({ at: each.at, held: each.state != "waiting", id: each.id, kind: each.kind })
 				),
 				...claimed
 			],
@@ -1017,22 +761,12 @@ export function slot_step(id, kind, options = {}) {
 		}
 		for (const each of files) {
 			if (each == own || granted.includes(each.id)) {
-				writeFileSync(
-					`${slots}/${each.id}.json`,
-					JSON.stringify(each)
-				)
+				writeFileSync(`${slots}/${each.id}.json`, JSON.stringify(each))
 			}
 		}
 		return {
-			ahead: files.filter(
-				each => each.state == "waiting" && each.at < own.at
-			).length,
-			held: [
-				...files.filter(
-					each => each.state != "waiting" && each != own
-				),
-				...claimed
-			].map(each => each.kind),
+			ahead: files.filter(each => each.state == "waiting" && each.at < own.at).length,
+			held: [ ...files.filter(each => each.state != "waiting" && each != own), ...claimed ].map(each => each.kind),
 			state: /** @type {"held" | "ready" | "waiting"} */(state)/**/
 		}
 	} finally {
@@ -1047,9 +781,7 @@ export function slot_step(id, kind, options = {}) {
 export function slot_weight(kind, budget) {
 	const weight = kind == "alone" ? budget : SLOT_KINDS[kind]
 	if (!weight) {
-		throw Error(
-			`no slot kind ${kind}: ${Object.keys(SLOT_KINDS).join(", ")}, alone`
-		)
+		throw Error(`no slot kind ${kind}: ${Object.keys(SLOT_KINDS).join(", ")}, alone`)
 	}
 	return {
 		cores: Math.min(weight.cores, budget.cores),
@@ -1067,10 +799,7 @@ export function slots_line(tickets, budget) {
 	const left = { ...budget }
 	for (const each of tickets) {
 		if (each.held) {
-			take_weight(
-				left,
-				slot_weight(each.kind, budget)
-			)
+			take_weight(left, slot_weight(each.kind, budget))
 		}
 	}
 	return `slots cores ${used("cores")}, ram ${used("ram")} GB, igpu ${used("igpu")}, dgpu ${used("dgpu")}`
@@ -1109,14 +838,8 @@ export function slots_of(text) {
  * @param {{ tickets: Ticket[], budget: Weight } | undefined} slots the run slots held and waiting, when listed
  * @returns {string} one line with the live counts against the caps named, and a slots line after it when slots are given
  */
-export function summary(
-	claims,
-	caps = {},
-	slots = undefined
-) {
-	const counted = [ ...claims.values() ].filter(
-		info => !info.cut_off && info.kind != "note"
-	)
+export function summary(claims, caps = {}, slots = undefined) {
+	const counted = [ ...claims.values() ].filter(info => !info.cut_off && info.kind != "note")
 	const line = `live parts ${counted.length}${caps.total === undefined ? "" : `/${caps.total}`}, browser ${of("browser")}, comfy ${of("comfy")}, alone ${counted.filter(info => info.kind == "alone").length}`
 	return slots ? `${line}\n${slots_line(slots.tickets, slots.budget)}` : line
 	/**
@@ -1165,48 +888,26 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
 		prune_claims(text, dir)
 	}
 	if (command == "run" && id) {
-		slot_run(
-			id,
-			args.slice(2),
-			{
-				budget: slot_budget_of(text),
-				dir
-			}
-		).then(
+		slot_run(id, args.slice(2), { budget: slot_budget_of(text), dir }).then(
 			code => {
 				process.exitCode = code
 			}
 		)
 	} else if (command == "claim" && id?.includes(":")) {
-		const done = claim_pairs(
-			parse_pairs(args.slice(1)),
-			text,
-			{ dir }
-		)
+		const done = claim_pairs(parse_pairs(args.slice(1)), text, { dir })
 		for (const each of done) {
-			process.stdout.write(
-				claim_line(each.id, each.result)
-			)
+			process.stdout.write(claim_line(each.id, each.result))
 		}
 		process.exitCode = done.some(each => each.result.ok) ? 0 : 1
 	} else if (command == "claim" && id && worktree && KINDS.includes(kind)) {
-		const [ done ] = claim_pairs(
-			[ { id, kind, worktree } ],
-			text,
-			{ dir }
-		)
-		const result = done?.result ?? {
-			ok: false,
-			reason: "nothing claimed"
-		}
+		const [ done ] = claim_pairs([ { id, kind, worktree } ], text, { dir })
+		const result = done?.result ?? { ok: false, reason: "nothing claimed" }
 		process.stdout.write(claim_line(id, result))
 		process.exitCode = result.ok ? 0 : 1
 	} else if (command == "release" && id) {
 		for (const each of release_all(args.slice(1), dir)) {
 			if (!each.result.ok) {
-				process.stdout.write(
-					`refused release: ${each.result.reason}\n`
-				)
+				process.stdout.write(`refused release: ${each.result.reason}\n`)
 				process.exitCode = 1
 			}
 		}
@@ -1220,12 +921,7 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
 		const files = read_slots()
 		/** @type {Ticket[]} */
 		const tickets = files.map(
-			each => ({
-				at: each.at,
-				held: each.state != "waiting",
-				id: each.id,
-				kind: each.kind
-			})
+			each => ({ at: each.at, held: each.state != "waiting", id: each.id, kind: each.kind })
 		)
 		for (const each of files) {
 			process.stdout.write(
@@ -1234,19 +930,10 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
 		}
 		for (const [ each, info ] of claims) {
 			if (!info.cut_off && (info.kind == "comfy" || info.kind == "alone")) {
-				tickets.push(
-					{
-						at: Date.parse(info.at),
-						held: true,
-						id: `claim:${each}`,
-						kind: info.kind
-					}
-				)
+				tickets.push({ at: Date.parse(info.at), held: true, id: `claim:${each}`, kind: info.kind })
 			}
 		}
-		process.stdout.write(
-			`${summary(claims, caps_of(text), { budget: slot_budget_of(text), tickets })}\n`
-		)
+		process.stdout.write(`${summary(claims, caps_of(text), { budget: slot_budget_of(text), tickets })}\n`)
 	} else {
 		process.stdout.write(
 			`usage: claim <id> <worktree> [${KINDS.join("|")}] | claim <id>:<worktree>[:kind]... | release <id>[:<worktree>]... | list | run <kind> <node|npx|npm|pnpm|cargo> [args...]; each with [--todo <file>] [--dir <claims folder>]\n`

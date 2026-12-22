@@ -1,11 +1,4 @@
-import {
-	APART,
-	ITEM,
-	WORD,
-	mark_for,
-	prune_claims,
-	read_claims
-} from "./todo_claims.js"
+import { APART, ITEM, WORD, mark_for, prune_claims, read_claims } from "./todo_claims.js"
 import { readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 const CUT = 160
@@ -16,13 +9,9 @@ const CUT = 160
  */
 function capped(lines, cut) {
 	const out = lines.slice(0, 40).map(cut)
-	const rest = lines.slice(40).map(
-		line => /^\[([^\]]*)\]/.exec(line)?.[1] ?? line
-	)
+	const rest = lines.slice(40).map(line => /^\[([^\]]*)\]/.exec(line)?.[1] ?? line)
 	if (rest.length) {
-		out.push(
-			`+${rest.length} more: ${rest.join(" ")}`
-		)
+		out.push(`+${rest.length} more: ${rest.join(" ")}`)
 	}
 	return out.join("\n")
 }
@@ -37,9 +26,7 @@ export function head(text) {
 	while (out.length && out[out.length - 1]?.trim() == "") {
 		out.pop()
 	}
-	const waiting = lines.findIndex(
-		line => line.trim() == "## Waiting"
-	)
+	const waiting = lines.findIndex(line => line.trim() == "## Waiting")
 	if (waiting >= 0) {
 		out.push("", "## Waiting")
 		for (const line of lines.slice(waiting + 1)) {
@@ -47,9 +34,7 @@ export function head(text) {
 				break
 			}
 			if (line.startsWith("- ")) {
-				out.push(
-					line.length > CUT ? `${line.slice(0, CUT).trimEnd()}...` : line
-				)
+				out.push(line.length > CUT ? `${line.slice(0, CUT).trimEnd()}...` : line)
 			}
 		}
 	}
@@ -61,9 +46,7 @@ export function head(text) {
  * @returns {string} the item's whole line, or one line saying it is missing
  */
 export function item(text, id) {
-	const line = text.split(/\r?\n/).find(
-		each => each.startsWith(`- [${id}]`)
-	)
+	const line = text.split(/\r?\n/).find(each => each.startsWith(`- [${id}]`))
 	return line ?? `no item [${id}]`
 }
 /**
@@ -80,9 +63,7 @@ function listable(line) {
  */
 export function ready(text, claims = new Map()) {
 	const lines = text.split(/\r?\n/)
-	const start = lines.findIndex(
-		line => line.trim() == "## Level 0"
-	)
+	const start = lines.findIndex(line => line.trim() == "## Level 0")
 	if (start < 0) {
 		/** @type {string[]} */
 		const items = []
@@ -92,16 +73,11 @@ export function ready(text, claims = new Map()) {
 					const over = line.length > 4000
 						? " [over 4000: print wrapped, not Read]"
 						: ""
-					items.push(
-						`line ${index + 1}, ${line.length} chars: ${line.slice(0, 60)}${over}`
-					)
+					items.push(`line ${index + 1}, ${line.length} chars: ${line.slice(0, 60)}${over}`)
 				}
 			}
 		)
-		return [
-			"no ## Level 0 section",
-			...items
-		].join("\n")
+		return [ "no ## Level 0 section", ...items ].join("\n")
 	}
 	const out = []
 	for (const line of lines.slice(start + 1)) {
@@ -118,9 +94,7 @@ export function ready(text, claims = new Map()) {
 			const cut = rest.length > room
 				? `${lead}${rest.slice(0, room).trimEnd()}...`
 				: `${lead}${rest}`.trimEnd()
-			out.push(
-				cut + mark_for(id, apart, claims)
-			)
+			out.push(cut + mark_for(id, apart, claims))
 		} else if (line.includes("apart")) {
 			out.push(line)
 		}
@@ -133,38 +107,23 @@ if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
 			`${item(readFileSync(process.argv[4] ?? "TODO.md", "utf8"), process.argv[3] ?? "")}\n`
 		)
 	} else if (process.argv[2] == "--ids") {
-		const text = readFileSync(
-			process.argv[3] ?? "TODO.md",
-			"utf8"
-		)
+		const text = readFileSync(process.argv[3] ?? "TODO.md", "utf8")
 		prune_claims(text, ".tmp/claims")
 		const listed = ready(text, read_claims(".tmp/claims")).split("\n")
-		process.stdout.write(
-			`${capped(listed.filter(listable), line => line)}\n`
-		)
+		process.stdout.write(`${capped(listed.filter(listable), line => line)}\n`)
 	} else if (process.argv[2] == "--grep") {
 		const pattern = new RegExp(process.argv[3] ?? "", "i")
-		const text = readFileSync(
-			process.argv[4] ?? "TODO.md",
-			"utf8"
-		)
+		const text = readFileSync(process.argv[4] ?? "TODO.md", "utf8")
 		prune_claims(text, ".tmp/claims")
 		const listed = ready(text, read_claims(".tmp/claims")).split("\n")
 		process.stdout.write(
 			`${capped(listed.filter(line => listable(line) && pattern.test(line)), line => line.slice(0, 120))}\n`
 		)
 	} else if (process.argv[2] == "--head") {
-		process.stdout.write(
-			`${head(readFileSync(process.argv[3] ?? "TODO.md", "utf8"))}\n`
-		)
+		process.stdout.write(`${head(readFileSync(process.argv[3] ?? "TODO.md", "utf8"))}\n`)
 	} else {
-		const text = readFileSync(
-			process.argv[2] ?? "TODO.md",
-			"utf8"
-		)
+		const text = readFileSync(process.argv[2] ?? "TODO.md", "utf8")
 		prune_claims(text, ".tmp/claims")
-		process.stdout.write(
-			`${ready(text, read_claims(".tmp/claims"))}\n`
-		)
+		process.stdout.write(`${ready(text, read_claims(".tmp/claims"))}\n`)
 	}
 }

@@ -58,23 +58,14 @@ export default class TestProgress {
 		if (state === "failed") {
 			this.failed++
 		}
-		this.done.set(
-			name,
-			{
-				seconds: (this.now() - start) / 1000,
-				state
-			}
-		)
+		this.done.set(name, { seconds: (this.now() - start) / 1000, state })
 		this.tick()
 	}
 	/** @param {string} text the new content of the progress file */
 	write(text) {
 		const dir = join(this.root, ".tmp")
 		mkdirSync(dir, { recursive: true })
-		writeFileSync(
-			join(dir, "test-progress.txt"),
-			`${text}\n`
-		)
+		writeFileSync(join(dir, "test-progress.txt"), `${text}\n`)
 	}
 	/**
 	 * @param {string} [tail] extra text for the end of the line
@@ -85,9 +76,7 @@ export default class TestProgress {
 		const running = [ ...this.running ]
 			.sort((a, b) => a[1] - b[1])
 			.slice(0, LISTED)
-			.map(
-				([ name, start ]) => `${name} ${Math.round((now - start) / 1000)}s`
-			)
+			.map(([ name, start ]) => `${name} ${Math.round((now - start) / 1000)}s`)
 		return (
 			`${this.done.size}/${this.total} files, ${this.failed} failed`
 				+ (running.length ? `, running: ${running.join(", ")}` : "")
@@ -104,40 +93,18 @@ export default class TestProgress {
 		for (const module of modules) {
 			const name = this.name(module)
 			if (!this.done.has(name)) {
-				this.done.set(
-					name,
-					{
-						seconds: 0,
-						state: module.state()
-					}
-				)
+				this.done.set(name, { seconds: 0, state: module.state() })
 			}
 		}
 		const label = { failed: "fail", passed: "pass" }
 		const rows = [ ...this.done ]
-			.sort(
-				(a, b) => b[1].seconds - a[1].seconds
-			)
+			.sort((a, b) => b[1].seconds - a[1].seconds)
 			.map(
 				([ name, { seconds, state } ]) =>
 					`${seconds.toFixed(1)} ${name} ${label[/** @type {"passed"} */(state)/**/] ?? "skip"}`
 			)
-		mkdirSync(
-			join(this.root, ".tmp"),
-			{ recursive: true }
-		)
-		writeFileSync(
-			join(
-				this.root,
-				".tmp",
-				"test-durations.txt"
-			),
-			`${rows.join("\n")}\n`
-		)
-		this.write(
-			this.line(
-				`, ended after ${((this.now() - this.started) / 1000).toFixed(0)}s`
-			)
-		)
+		mkdirSync(join(this.root, ".tmp"), { recursive: true })
+		writeFileSync(join(this.root, ".tmp", "test-durations.txt"), `${rows.join("\n")}\n`)
+		this.write(this.line(`, ended after ${((this.now() - this.started) / 1000).toFixed(0)}s`))
 	}
 }

@@ -44,9 +44,7 @@ function flat(unit) {
  * @returns {Map<string, TodoUnit>}
  */
 function index(text) {
-	return new Map(
-		parse_units(text).map(unit => [ unit.key, unit ])
-	)
+	return new Map(parse_units(text).map(unit => [ unit.key, unit ]))
 }
 /**
  * Sets the merge driver in the git repository whose top level is `folder`; does nothing elsewhere.
@@ -61,11 +59,7 @@ export function install(folder) {
 		top = execFileSync(
 			"git",
 			[ "rev-parse", "--show-toplevel" ],
-			{
-				cwd: root,
-				encoding: "utf8",
-				stdio: [ "ignore", "pipe", "ignore" ]
-			}
+			{ cwd: root, encoding: "utf8", stdio: [ "ignore", "pipe", "ignore" ] }
 		).trim()
 	} catch {
 		return
@@ -73,24 +67,8 @@ export function install(folder) {
 	if (resolve(top).toLowerCase() !== root.toLowerCase()) {
 		return
 	}
-	execFileSync(
-		"git",
-		[
-			"config",
-			"merge.todo.name",
-			"TODO files by item"
-		],
-		{ cwd: root }
-	)
-	execFileSync(
-		"git",
-		[
-			"config",
-			"merge.todo.driver",
-			DRIVER
-		],
-		{ cwd: root }
-	)
+	execFileSync("git", [ "config", "merge.todo.name", "TODO files by item" ], { cwd: root })
+	execFileSync("git", [ "config", "merge.todo.driver", DRIVER ], { cwd: root })
 }
 /**
  * @param {string[]} args
@@ -111,11 +89,7 @@ function main(args) {
 		process.exitCode = 2
 		return
 	}
-	const result = merge_todo(
-		readFileSync(base, "utf8"),
-		readFileSync(ours, "utf8"),
-		readFileSync(theirs, "utf8")
-	)
+	const result = merge_todo(readFileSync(base, "utf8"), readFileSync(ours, "utf8"), readFileSync(theirs, "utf8"))
 	writeFileSync(ours, result.text)
 	if (result.conflicts > 0) {
 		process.exitCode = 1
@@ -131,12 +105,8 @@ export function merge_todo(base, ours_text, theirs_text) {
 	const from_base = index(base)
 	const from_ours = parse_units(ours_text)
 	const from_theirs = parse_units(theirs_text)
-	const theirs_by_key = new Map(
-		from_theirs.map(unit => [ unit.key, unit ])
-	)
-	const ours_keys = new Set(
-		from_ours.map(unit => unit.key)
-	)
+	const theirs_by_key = new Map(from_theirs.map(unit => [ unit.key, unit ]))
+	const ours_keys = new Set(from_ours.map(unit => unit.key))
 	const base_sections = sections(parse_units(base))
 	const ours_sections = sections(from_ours)
 	const theirs_sections = sections(from_theirs)
@@ -159,19 +129,14 @@ export function merge_todo(base, ours_text, theirs_text) {
 			} else if (flat(other) === flat(old)) {
 				relocated.set(unit.key, unit)
 			} else {
-				relocated.set(
-					unit.key,
-					conflict(unit, other, unit.key)
-				)
+				relocated.set(unit.key, conflict(unit, other, unit.key))
 				conflicts++
 			}
 			continue
 		}
 		if (old === undefined) {
 			if (other && flat(other) !== flat(unit)) {
-				result.push(
-					conflict(unit, other, unit.key)
-				)
+				result.push(conflict(unit, other, unit.key))
 				conflicts++
 			} else {
 				result.push(unit)
@@ -183,18 +148,14 @@ export function merge_todo(base, ours_text, theirs_text) {
 		} else if (flat(other) === flat(old) || flat(other) === flat(unit)) {
 			result.push(unit)
 		} else {
-			result.push(
-				conflict(unit, other, unit.key)
-			)
+			result.push(conflict(unit, other, unit.key))
 			conflicts++
 		}
 	}
 	/** @type {string | null} */
 	let previous = null
 	for (const unit of from_theirs) {
-		if (result.some(
-			entry => entry.key === unit.key
-		)) {
+		if (result.some(entry => entry.key === unit.key)) {
 			previous = unit.key
 			continue
 		}
@@ -211,18 +172,13 @@ export function merge_todo(base, ours_text, theirs_text) {
 		}
 		const at = previous === null
 			? 0
-			: result.findIndex(
-				other => other.key === previous
-			) + 1
+			: result.findIndex(other => other.key === previous) + 1
 		result.splice(at, 0, entry)
 		previous = unit.key
 	}
 	const eol = CRLF.test(ours_text) ? "\r\n" : "\n"
 	const lines = result.flatMap(entry => entry.lines)
-	return {
-		conflicts,
-		text: lines.length ? `${lines.join(eol)}${eol}` : ""
-	}
+	return { conflicts, text: lines.length ? `${lines.join(eol)}${eol}` : "" }
 }
 /**
  * @param {string} text
@@ -264,12 +220,7 @@ function parse_units(text) {
 		}
 		const count = (seen.get(key) ?? 0) + 1
 		seen.set(key, count)
-		units.push(
-			{
-				key: count > 1 ? `${key}#${count}` : key,
-				lines: [ line ]
-			}
-		)
+		units.push({ key: count > 1 ? `${key}#${count}` : key, lines: [ line ] })
 	}
 	return units
 }

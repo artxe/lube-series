@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.1
+
+- `prefer-type-tag` keeps a cast of a value whose type is `any`, such as `/** @type {string[]} */(JSON.parse(text))/**/`. Such a value can read as `any` only because the TypeScript that `@typescript-eslint/parser` runs could not resolve its type, and moving the cast into a tag then broke type checking.
+
 ## 0.14.0
 
 - **`strict` keeps sequences and imports up to 80 columns on one line.** `pretty-sequence` and `pretty-imports` now use `maxLength` 80 in `strict` (it was the rule default, 30), the same as `recommended`; an array, object, call or import that fits in 80 columns is written on one line, and only longer ones go one item per line.

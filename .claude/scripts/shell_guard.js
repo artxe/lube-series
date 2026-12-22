@@ -8,24 +8,14 @@ const WAIT = new RegExp(
 const SEPARATOR = /[;&|(){}\n]+/
 const EXTENSION = /\.(?:cmd|exe|js|ps1)$/
 const TEST_FILE = /\.(?:test|spec)\.[\w]+$/
-const HEAVY_CARGO = [
-	"build",
-	"test",
-	"check",
-	"clippy",
-	"run",
-	"bench"
-]
+const HEAVY_CARGO = [ "build", "test", "check", "clippy", "run", "bench" ]
 const QUOTED = /"(?:[^"\\]|\\.)*"|'[^']*'/g
 /**
  * @param {string} input the hook's JSON from stdin
  * @param {string | undefined} [project] the project's folder, `CLAUDE_PROJECT_DIR` by default
  * @returns {string} the hook's answer, empty when the call may go ahead
  */
-export function answer(
-	input,
-	project = process.env["CLAUDE_PROJECT_DIR"]
-) {
+export function answer(input, project = process.env["CLAUDE_PROJECT_DIR"]) {
 	/** @type {{ tool_input?: { command?: unknown }, tool_name?: string }} */
 	let hook
 	try {
@@ -37,16 +27,12 @@ export function answer(
 	if (hook.tool_name != "Bash" && hook.tool_name != "PowerShell" || typeof command != "string") {
 		return ""
 	}
-	if (WAIT.test(
-		command.replace(QUOTED, "\"\"")
-	)) {
+	if (WAIT.test(command.replace(QUOTED, "\"\""))) {
 		return deny(
 			"A command that waits in the shell (until, while, sleep, Start-Sleep, Wait-Process, timeout /t) is refused: a Monitor waits for a condition and a background run notifies when it ends; load the `long-runs` skill (shell.md)."
 		)
 	}
-	if (heavy(
-		command.replace(QUOTED, "\"\"")
-	)) {
+	if (heavy(command.replace(QUOTED, "\"\""))) {
 		return deny(
 			"A project-wide type check, a test run past one file, a browser test or a native build runs through a slot shared by every session on the PC: `node .claude/scripts/todo_claims.js run <tsc|vitest|browser|wasm> <npx|npm|pnpm|node|cargo> [args...]`, and the same command again on exit 75 (verify.md, `long-runs` skill)."
 		)
@@ -104,9 +90,7 @@ function heavy_words(words) {
 	if (program == "npx") {
 		return rest.length > 0 && heavy_words(
 			positional.length
-				? rest.slice(
-					rest.indexOf(positional[0] ?? "")
-				)
+				? rest.slice(rest.indexOf(positional[0] ?? ""))
 				: []
 		)
 	}
@@ -114,9 +98,7 @@ function heavy_words(words) {
 		return true
 	}
 	if (program == "vitest" || program == "jest") {
-		const given = positional.filter(
-			each => each != "run" && each != "watch"
-		)
+		const given = positional.filter(each => each != "run" && each != "watch")
 		return given.length != 1 || given[0] == "related" || !TEST_FILE.test(given[0] ?? "")
 	}
 	if (program == "playwright") {
@@ -124,18 +106,14 @@ function heavy_words(words) {
 	}
 	if (program == "npm" || program == "pnpm") {
 		if (positional[0] == "exec" || positional[0] == "dlx") {
-			const after = rest.slice(
-				rest.indexOf(positional[0]) + 1
-			)
+			const after = rest.slice(rest.indexOf(positional[0]) + 1)
 			const tool = after.findIndex(each => !each.startsWith("-"))
 			return tool >= 0 && heavy_words(after.slice(tool))
 		}
 		return positional[0] == "test" || positional[0] == "t" || positional[0] == "run" && /^test/.test(positional[1] ?? "")
 	}
 	if (program == "cargo") {
-		return HEAVY_CARGO.includes(
-			positional.find(each => !each.startsWith("+")) ?? ""
-		)
+		return HEAVY_CARGO.includes(positional.find(each => !each.startsWith("+")) ?? "")
 	}
 	return false
 }
@@ -146,10 +124,7 @@ function heavy_words(words) {
 function normal(text) {
 	return text.toLowerCase().replace(/\\/g, "/")
 		.replace(/\/{2,}/g, "/")
-		.replace(
-			/(^|[^\w])\/([a-z])\//g,
-			"$1$2:/"
-		)
+		.replace(/(^|[^\w])\/([a-z])\//g, "$1$2:/")
 }
 /**
  * @param {string} token a command word
