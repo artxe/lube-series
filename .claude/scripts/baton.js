@@ -1,12 +1,15 @@
 // Usage: node .claude/scripts/baton.js [--self=<sessionId>] [--home=<dir>]
-// Prints, one per line, the SendMessage address (the session's `name`) of every other live interactive
-// local session that is idle and has had no message yet, running in this repository's folder or in a
-// folder below it that no nested repository (a `.git` entry) separates from it. The calling session is
-// `--self`, else the CLAUDE_CODE_SESSION_ID of the environment. Prints nothing when there is none.
+// Prints at most one name: the SendMessage address (the session's `name`) of the other live interactive
+// local session that is idle, has had no message yet and has waited longest (earliest `startedAt`),
+// running in this repository's folder or in a folder below it that no nested repository (a `.git`
+// entry) separates from it. The calling session is `--self`, else the CLAUDE_CODE_SESSION_ID of the
+// environment. Prints nothing when there is none.
 import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { homedir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+const NON_ALNUM = /[^A-Za-z0-9]/g
+const TRAILING_SLASHES = /\/+$/
 /**
  * @param {number} pid
  * @returns {boolean}
@@ -24,11 +27,29 @@ function alive(pid) {
 }
 /**
  * @param {string} home
- * @param {string} root the repository's folder
- * @param {string | undefined} self the calling session's id
+ * @param {string} root
+ * @param {string | undefined} self
+ * @returns {string | undefined}
+ */
+export function baton_address(home, root, self) {
+	return candidates(home, root, self).toSorted((a, b) => a.started - b.started)[0]?.name
+}
+/**
+ * @param {string} home
+ * @param {string} root
+ * @param {string | undefined} self
  * @returns {string[]}
  */
 export function baton_addresses(home, root, self) {
+	return candidates(home, root, self).map(candidate => candidate.name)
+}
+/**
+ * @param {string} home
+ * @param {string} root
+ * @param {string | undefined} self
+ * @returns {{ name: string, started: number }[]}
+ */
+function candidates(home, root, self) {
 	const folder = join(home, ".claude", "sessions")
 	if (!existsSync(folder)) {
 		return []
@@ -38,13 +59,13 @@ export function baton_addresses(home, root, self) {
 		.flatMap(
 			file => {
 				try {
-					const { cwd, kind, name, pid, sessionId, status } = JSON.parse(readFileSync(join(folder, file), "utf8"))
+					const { cwd, kind, name, pid, sessionId, startedAt, status } = JSON.parse(readFileSync(join(folder, file), "utf8"))
 					const dir = typeof cwd == "string" ? normal(cwd) : ""
 					return kind == "interactive" && status == "idle" && typeof name == "string" && name
 						&& typeof pid == "number" && alive(pid) && typeof sessionId == "string"
 						&& sessionId !== self && (dir == here || dir.startsWith(`${here}/`))
 						&& !nested_repository(cwd, root) && !has_message(home, cwd, sessionId)
-						? [ name ]
+						? [ { name, started: typeof startedAt == "number" ? startedAt : Infinity } ]
 						: []
 				} catch {
 					return []
@@ -53,14 +74,13 @@ export function baton_addresses(home, root, self) {
 		)
 }
 /**
- * A session has had a message when its transcript holds a user line.
  * @param {string} home
  * @param {string} cwd
  * @param {string} session_id
  * @returns {boolean}
  */
 function has_message(home, cwd, session_id) {
-	const file = join(home, ".claude", "projects", cwd.replaceAll(/[^A-Za-z0-9]/g, "-"), `${session_id}.jsonl`)
+	const file = join(home, ".claude", "projects", cwd.replaceAll(NON_ALNUM, "-"), `${session_id}.jsonl`)
 	try {
 		return readFileSync(file, "utf8").includes("\"type\":\"user\"")
 	} catch {
@@ -68,7 +88,6 @@ function has_message(home, cwd, session_id) {
 	}
 }
 /**
- * Whether a nested repository lies between `cwd` (inclusive) and `root` (exclusive).
  * @param {string} cwd
  * @param {string} root
  * @returns {boolean}
@@ -89,7 +108,7 @@ function nested_repository(cwd, root) {
  * @returns {string}
  */
 function normal(path) {
-	return path.replaceAll("\\", "/").replace(/\/+$/, "")
+	return path.replaceAll("\\", "/").replace(TRAILING_SLASHES, "")
 		.toLowerCase()
 }
 if (process.argv[1] && resolve(process.argv[1]) == fileURLToPath(import.meta.url)) {
@@ -100,12 +119,12 @@ if (process.argv[1] && resolve(process.argv[1]) == fileURLToPath(import.meta.url
 	function option(key) {
 		return process.argv.find(arg => arg.startsWith(`--${key}=`))?.slice(key.length + 3)
 	}
-	const lines = baton_addresses(
+	const name = baton_address(
 		option("home") ?? homedir(),
 		resolve(dirname(fileURLToPath(import.meta.url)), "..", ".."),
 		option("self") ?? process.env["CLAUDE_CODE_SESSION_ID"]
 	)
-	if (lines.length) {
-		process.stdout.write(`${lines.join("\n")}\n`)
+	if (name) {
+		process.stdout.write(`${name}\n`)
 	}
 }

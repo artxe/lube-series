@@ -1,42 +1,30 @@
-import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync } from "node:fs"
-import { basename, dirname, join } from "node:path"
+import { existsSync, readFileSync, statSync } from "node:fs"
+import { basename, dirname, join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
-const FLOOR_MAIN = 70000
-const ROOM_MAIN = 40000
-const FLOOR_PARTS = 80000
-const ROOM_PARTS = 50000
-const PART_EXEMPT = /^(Full check|Notes for \.claude)/
-const LIMIT_STOP = 120000
-const LIMIT_HARD = 150000
-const TAIL_BYTES = 262144
-const EXPLORE = new Set([ "Read", "Grep", "Glob", "Agent", "Task", "WebFetch", "WebSearch" ])
-const GIT_COMMAND = /^(git |node \.tmp\/in\.js \S+ git )/
-const MAX_LINES = 4
-const TODO_FILE = /^TODO.*\.md$/i
+const WORKTREE_COPY = /^(.*[\\/])\.tmp[\\/]wt[\\/][^\\/]+[\\/](.+)$/
+const COPIES = "**/.tmp/wt/*/CLAUDE.md"
 const TMP_FOLDER = /(^|[\\/])\.tmp[\\/]/
+const PICTURE = /\.(?:gif|jpe?g|pdf|png|webp)$/i
+const PYTHON_FILE = /\.py$/i
+const STDLIB_MODULES = new Set(
+	("abc array ast bisect calendar code codecs collections configparser copy copyreg csv dataclasses decimal dis email enum "
+		+ "fractions functools gettext glob hashlib heapq html http inspect io itertools json locale logging math numbers "
+		+ "operator parser pathlib pickle platform pprint profile queue random re secrets select shlex shutil signal site "
+		+ "socket stat statistics string struct subprocess symbol tempfile test textwrap threading time timeit token tokenize "
+		+ "trace traceback types typing unittest uuid warnings wave xml zipfile").split(" ")
+)
 /**
- * @param {string} input the hook's JSON from stdin
- * @returns {string} the hook's answer, empty when the call may go ahead
+ * @param {string} input
+ * @param {string} [project] the project folder, whose `.claude/agents/part.md` makes an Agent call name its type
+ * @returns {string}
  */
-export function answer(input) {
+export function answer(input, project) {
 	/**
 	 * @type {{
 	 *   agent_id?: string,
-	 *   session_id?: string,
-	 *   tool_input?: {
-	 *     command?: unknown,
-	 *     content?: unknown,
-	 *     description?: unknown,
-	 *     file_path?: unknown,
-	 *     model?: unknown,
-	 *     new_source?: unknown,
-	 *     new_string?: unknown,
-	 *     notebook_path?: unknown,
-	 *     run_in_background?: unknown,
-	 *     subagent_type?: unknown
-	 *   },
-	 *   tool_name?: string,
-	 *   transcript_path?: string
+	 *   cwd?: string,
+	 *   tool_input?: { file_path?: unknown, model?: unknown, path?: unknown, run_in_background?: unknown, subagent_type?: unknown },
+	 *   tool_name?: string
 	 * }}
 	 */
 	let hook
@@ -47,92 +35,37 @@ export function answer(input) {
 	}
 	const tool = hook.tool_input ?? {}
 	const name = hook.tool_name
-	if (hook.agent_id) {
-		const stop = subagent_stop(hook)
-		if (stop) {
-			return stop
-		}
+	if (hook.agent_id && (name == "Read" || name == "Grep")) {
+		return worktree_copy(
+			name == "Read" ? tool.file_path : tool.path,
+			hook.cwd ?? project,
+			leaves_out_copies(project)
+		)
 	}
 	if (name == "Agent" || name == "Task") {
 		if (!tool.model && tool.subagent_type != "fork") {
 			return deny(
-				"Agent call without a model: name the cheapest model that does the part well (models.md)."
+				"Agent call without a model: name the cheapest model that does the unit well (models.md)."
 			)
 		}
-		if (tool.run_in_background === true) {
-			return deny("Subagents run in the foreground: set run_in_background to false (models.md).")
+		if (!tool.subagent_type && project && existsSync(join(project, ".claude", "agents", "part.md"))) {
+			return deny(
+				"Agent call without subagent_type: name subagent_type \"part\" (general-purpose only for a tool part lacks) (models.md)."
+			)
 		}
-		if (!hook.agent_id && !PART_EXEMPT.test(String(tool.description ?? ""))) {
-			const size = context_size(hook.transcript_path)
-			const start = start_size(hook.transcript_path)
-			const limit = Math.max(FLOOR_PARTS, start + ROOM_PARTS)
-			if (size > limit) {
-				return deny(
-					`Context is ${size} tokens (past ${limit}: start ${start} + ${ROOM_PARTS}, ${FLOOR_PARTS} at least): the main session starts no new part, follow-ups included; commit what works, write what is left into TODO.md (edit it yourself: TODO*.md and .tmp/ edits stay open at any size) and end with the bold **END** line; only a part described "Full check ..." or "Notes for .claude ..." still runs (models.md).`
-				)
-			}
-		}
-		return ""
+		return tool.run_in_background === true
+			? deny("Subagents run in the foreground: set run_in_background to false (models.md).")
+			: ""
 	}
-	if (hook.agent_id || (name != "Edit" && name != "Write" && name != "NotebookEdit")) {
-		return ""
-	}
-	const path = name == "NotebookEdit" ? tool.notebook_path : tool.file_path
-	if (typeof path == "string" && (TODO_FILE.test(basename(path)) || TMP_FOLDER.test(path))) {
-		return ""
-	}
-	const size = context_size(hook.transcript_path)
-	const limit = Math.max(FLOOR_MAIN, start_size(hook.transcript_path) + ROOM_MAIN)
-	if (size > limit) {
-		return deny(
-			`Context is ${size} tokens (past ${limit}: start ${start_size(hook.transcript_path)} + ${ROOM_MAIN}, ${FLOOR_MAIN} at least): the main session edits nothing itself now; hand this edit to a haiku subagent with the exact file, old and new text (models.md).`
+	return name == "Write" && typeof tool.file_path == "string" && shadows_module(tool.file_path)
+		? deny(
+			"A scratch script named like a Python standard library module is refused: Python puts the script's folder first on the path, so the next script there imports it and fails. Pick another name."
 		)
-	}
-	const big = name == "Edit"
-		? line_count(tool.new_string) > MAX_LINES
-		: name == "NotebookEdit"
-			? line_count(tool.new_source) > MAX_LINES
-			: line_count(tool.content) > MAX_LINES || (typeof path == "string" && existsSync(path))
-	if (big) {
-		return deny(
-			"The main session edits itself only a change of a line or two; hand this settled change to a subagent (haiku with exact text, sonnet when it needs choices) (models.md)."
-		)
-	}
-	return ""
-}
-/**
- * @param {string | undefined} path
- * @returns {number} the prompt size of the transcript's last assistant turn, -1 when unknown
- */
-function context_size(path) {
-	if (!path) {
-		return -1
-	}
-	try {
-		const lines = read_tail(path).split("\n")
-		for (let index = lines.length - 1; index >= 0; index--) {
-			const text = lines[index] ?? ""
-			if (!text.includes("\"usage\"")) {
-				continue
-			}
-			try {
-				const entry = JSON.parse(text)
-				const usage = entry.type == "assistant" ? entry.message?.usage : null
-				if (usage) {
-					return (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0)
-				}
-			} catch {
-				continue
-			}
-		}
-	} catch {
-		return -1
-	}
-	return -1
+		: ""
 }
 /**
  * @param {string} reason
- * @returns {string} the hook's deny answer
+ * @returns {string}
  */
 function deny(reason) {
 	return JSON.stringify(
@@ -146,125 +79,63 @@ function deny(reason) {
 	)
 }
 /**
- * @param {unknown} text
- * @returns {number}
- */
-function line_count(text) {
-	return typeof text == "string" ? text.split("\n").length : 0
-}
-/**
  * @param {string} path
- * @returns {string} the last 256 KB of the file
+ * @returns {boolean} whether writing it creates a `.tmp/` Python file that hides a standard module
  */
-function read_tail(path) {
-	const fd = openSync(path, "r")
-	try {
-		const length = fstatSync(fd).size
-		const start = Math.max(0, length - TAIL_BYTES)
-		const buffer = Buffer.alloc(length - start)
-		readSync(fd, buffer, 0, buffer.length, start)
-		return buffer.toString("utf8")
-	} finally {
-		closeSync(fd)
-	}
+function shadows_module(path) {
+	return TMP_FOLDER.test(path) && PYTHON_FILE.test(path)
+		&& STDLIB_MODULES.has(
+			basename(path).replace(PYTHON_FILE, "")
+				.toLowerCase()
+		)
+		&& !existsSync(path)
 }
 /**
- * @param {string | undefined} path
- * @returns {number} the prompt size of the transcript's first assistant turn, -1 when unknown
+ * @param {string | undefined} project
+ * @returns {boolean}
  */
-function start_size(path) {
-	if (!path) {
-		return -1
-	}
+function leaves_out_copies(project) {
 	try {
-		const fd = openSync(path, "r")
-		let text
-		try {
-			const buffer = Buffer.alloc(Math.min(TAIL_BYTES, fstatSync(fd).size))
-			readSync(fd, buffer, 0, buffer.length, 0)
-			text = buffer.toString("utf8")
-		} finally {
-			closeSync(fd)
-		}
-		for (const line of text.split("\n")) {
-			if (!line.includes("\"usage\"")) {
-				continue
-			}
-			try {
-				const entry = JSON.parse(line)
-				const usage = entry.type == "assistant" ? entry.message?.usage : null
-				if (usage) {
-					return (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0)
-				}
-			} catch {
-				continue
-			}
-		}
+		/** @type {{ claudeMdExcludes?: string[] }} */
+		const settings = JSON.parse(readFileSync(join(project ?? ".", ".claude", "settings.json"), "utf8"))
+		return settings.claudeMdExcludes?.includes(COPIES) ?? false
 	} catch {
-		return -1
+		return false
 	}
-	return -1
 }
 /**
- * @param {number} size
- * @param {string} rest
+ * @param {unknown} path
+ * @param {string | undefined} folder
+ * @param {boolean} readable whether the settings leave a worktree's own `CLAUDE.md` and rules out
  * @returns {string}
  */
-function stop_message(size, rest) {
-	return `This part passed the stop line (context ${size} tokens, line ${LIMIT_STOP}): finish the step in hand, commit what works, write what is done and what comes next into its TODO.md item, report and stop; ${rest}.`
-}
-/**
- * @param {{
- *   agent_id?: string,
- *   session_id?: string,
- *   tool_input?: { command?: unknown, file_path?: unknown },
- *   tool_name?: string,
- *   transcript_path?: string
- * }} hook
- * @returns {string} a deny answer when the subagent is past a stop line, empty otherwise
- */
-function subagent_stop(hook) {
-	const path = hook.transcript_path
-	if (!path || !hook.agent_id) {
+function worktree_copy(path, folder, readable) {
+	if (readable || typeof path != "string" || !path) {
 		return ""
 	}
-	const file = basename(path).startsWith("agent-")
-		? path
-		: join(
-			dirname(path),
-			hook.session_id ?? basename(path, ".jsonl"),
-			"subagents",
-			`agent-${hook.agent_id}.jsonl`
-		)
-	if (!existsSync(file)) {
+	const full = resolve(folder ?? ".", path)
+	const match = WORKTREE_COPY.exec(full)
+	if (!match) {
 		return ""
 	}
-	const size = context_size(file)
-	if (size <= LIMIT_STOP) {
+	const main = `${match[1]}${match[2]}`
+	if (!existsSync(full) || !existsSync(main)) {
 		return ""
 	}
-	const name = hook.tool_name ?? ""
-	const tool = hook.tool_input ?? {}
-	if (size <= LIMIT_HARD) {
-		return EXPLORE.has(name)
-			? deny(stop_message(size, "no new reading"))
-			: ""
-	}
-	if (name == "Bash" || name == "PowerShell") {
-		if (typeof tool.command == "string" && GIT_COMMAND.test(tool.command)) {
-			return ""
-		}
-	} else if (name == "Edit" || name == "Write") {
-		if (typeof tool.file_path == "string" && basename(tool.file_path) == "TODO.md") {
-			return ""
-		}
+	if (statSync(full).isDirectory() || !readFileSync(full).equals(readFileSync(main))) {
+		return PICTURE.test(full)
+			? ""
+			: deny(
+				"A Read or Grep under .tmp/wt/ loads every rule a second time: take this worktree's own text by `git diff` or `git grep -n` run in it, and edit it by `node .claude/scripts/edit_files.js --in .tmp/wt/<name>`."
+			)
 	}
 	return deny(
-		stop_message(size, "only the git commit, the TODO.md note and the report are left")
+		`This worktree file is identical to the main tree's: use ${main.replaceAll("\\", "/")} instead (a path under .tmp/wt/ loads its rules a second time).`
 	)
 }
 if (process.argv[1] && import.meta.url == pathToFileURL(process.argv[1]).href) {
-	const output = answer(readFileSync(0, "utf8"))
+	// this script runs as <project>/.claude/scripts/delegate_guard.js
+	const output = answer(readFileSync(0, "utf8"), join(dirname(process.argv[1]), "..", ".."))
 	if (output) {
 		process.stdout.write(`${output}\n`)
 	}

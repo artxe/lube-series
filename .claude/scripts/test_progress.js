@@ -2,19 +2,14 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { join, relative } from "node:path"
 const LISTED = 5
 const EVERY = 1000
-/**
- * A vitest reporter: rewrites `.tmp/test-progress.txt` while a run goes and
- * writes `.tmp/test-durations.txt` at its end.
- * Use: `--reporter=dot --reporter=./.claude/scripts/test_progress.js`.
- */
 export default class TestProgress {
-	/** @param {{ now?: () => number }} [options] a clock to replace in tests */
+	/** @param {{ now?: () => number }} [options] */
 	constructor(options = {}) {
 		this.now = options.now ?? Date.now
 		this.root = process.cwd()
 		/** @type {number} */
 		this.total = 0
-		/** @type {Map<string, number>} running file -> start time */
+		/** @type {Map<string, number>} */
 		this.running = new Map()
 		/** @type {Map<string, { seconds: number, state: string }>} */
 		this.done = new Map()
@@ -23,11 +18,11 @@ export default class TestProgress {
 		/** @type {ReturnType<typeof setInterval> | undefined} */
 		this.timer = undefined
 	}
-	/** @param {{ config?: { root?: string } }} vitest the vitest context */
+	/** @param {{ config?: { root?: string } }} vitest */
 	onInit(vitest) {
 		this.root = vitest?.config?.root ?? this.root
 	}
-	/** @param {ReadonlyArray<unknown>} specifications the files of the run */
+	/** @param {ReadonlyArray<unknown>} specifications */
 	onTestRunStart(specifications) {
 		this.total = specifications.length
 		this.started = this.now()
@@ -36,8 +31,8 @@ export default class TestProgress {
 		this.tick()
 	}
 	/**
-	 * @param {{ moduleId: string, relativeModuleId?: string }} module a file
-	 * @returns {string} its path relative to the root, with slashes
+	 * @param {{ moduleId: string, relativeModuleId?: string }} module
+	 * @returns {string}
 	 */
 	name(module) {
 		return (
@@ -45,11 +40,11 @@ export default class TestProgress {
 				?? relative(this.root, module.moduleId)
 		).replaceAll("\\", "/")
 	}
-	/** @param {{ moduleId: string, relativeModuleId?: string }} module a file */
+	/** @param {{ moduleId: string, relativeModuleId?: string }} module */
 	onTestModuleStart(module) {
 		this.running.set(this.name(module), this.now())
 	}
-	/** @param {{ moduleId: string, relativeModuleId?: string, state: () => string }} module a file */
+	/** @param {{ moduleId: string, relativeModuleId?: string, state: () => string }} module */
 	onTestModuleEnd(module) {
 		const name = this.name(module)
 		const start = this.running.get(name) ?? this.now()
@@ -61,15 +56,15 @@ export default class TestProgress {
 		this.done.set(name, { seconds: (this.now() - start) / 1000, state })
 		this.tick()
 	}
-	/** @param {string} text the new content of the progress file */
+	/** @param {string} text */
 	write(text) {
 		const dir = join(this.root, ".tmp")
 		mkdirSync(dir, { recursive: true })
 		writeFileSync(join(dir, "test-progress.txt"), `${text}\n`)
 	}
 	/**
-	 * @param {string} [tail] extra text for the end of the line
-	 * @returns {string} the progress line
+	 * @param {string} [tail]
+	 * @returns {string}
 	 */
 	line(tail = "") {
 		const now = this.now()
@@ -83,11 +78,10 @@ export default class TestProgress {
 				+ tail
 		)
 	}
-	/** Rewrites the progress file. */
 	tick() {
 		this.write(this.line())
 	}
-	/** @param {ReadonlyArray<{ moduleId: string, relativeModuleId?: string, state: () => string }>} modules the files of the run */
+	/** @param {ReadonlyArray<{ moduleId: string, relativeModuleId?: string, state: () => string }>} modules */
 	onTestRunEnd(modules) {
 		clearInterval(this.timer)
 		for (const module of modules) {

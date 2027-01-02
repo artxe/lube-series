@@ -6,4 +6,6 @@ paths:
 
 # Edits under .claude/
 
-Edits under `.claude/` ask every time (Claude Code's safety check, which no allow rule turns off; its prompt offers only answers for the session). Make them together, so the owner answers once: in a request of one task, in that task's commit; in a request of several, once after the last task. Until then each task writes the notes it owes under `## Notes for .claude/` in `TODO.md` in its own commit (the file and what to add or change there), and the last step makes them all in one batch of edits, deletes the applied lines (the section once empty) and commits both. A section of more than ten items (a Grep `-c` of its lines) goes to a `sonnet` part, the main session keeping none of the edits, which deletes only the lines it applied, matched by their text.
+In auto mode an edit under `.claude/` is judged by the classifier and not put to the owner: it is made with the task that needs it, in that task's commit, never saved up. One it refuses becomes a line under `## Notes for .claude/` in `TODO.md` (create the section at its end if missing; the line starts with the file, never with an item's `[id]`, and says what to add or change there) and is named in the report.
+
+A session that finds that section applies its lines with its own task, deletes them (the section once empty) and commits both.
